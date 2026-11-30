@@ -1,3 +1,4 @@
+
 package com.apigateway.wakeup;
 
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -35,16 +36,13 @@ public class ServiceWakeUpFilter implements GlobalFilter, Ordered {
     private static final String COMMON_URL =
             "https://common-service-tc3i.onrender.com";
 
-    private static final Duration WAKE_TIMEOUT =
-            Duration.ofSeconds(10);
+    private static final Duration HTTP_TIMEOUT =
+            Duration.ofSeconds(90);
 
-    private static final Duration POLL_TIMEOUT =
-            Duration.ofSeconds(5);
-
-    private static final Duration RETRY_DELAY =
+    private static final Duration POLL_DELAY =
             Duration.ofSeconds(2);
 
-    private static final int MAX_ATTEMPTS = 45;
+    private static final int MAX_ATTEMPTS = 30;
 
     private final WebClient webClient;
 
@@ -70,196 +68,189 @@ public class ServiceWakeUpFilter implements GlobalFilter, Ordered {
                 .then(chain.filter(exchange));
     }
 
-    /**
-     * Wake Eureka first.
-     * Gateway has local configuration, so Config Server
-     * does not have to be available for Gateway startup.
-     */
     private Mono<Void> wakeInfrastructure() {
 
-        return wakeAndWaitForHttp(EUREKA_URL)
-                .then(wakeAndWaitForHttp(CONFIG_URL));
+        return wakeService(
+                EUREKA_URL,
+                "/eureka/apps",
+                null
+        )
+                .then(waitForEureka())
+                .then(
+                        wakeService(
+                                CONFIG_URL,
+                                "/user-service/default",
+                                null
+                        )
+                );
     }
 
     private Mono<Void> wakeRequiredServices(String path) {
 
+        // Login / Register / User APIs
         if (path.startsWith("/user/")) {
-
-            return wakeServiceAndWaitForRegistration(
+            return wakeService(
                     AUTH_URL,
+                    "/auth/token",
                     "AUTH-SERVICE"
-            ).then(
-                    wakeServiceAndWaitForRegistration(
-                            USER_URL,
-                            "USER-SERVICE"
-                    )
-            );
+            )
+                    .then(
+                            wakeService(
+                                    USER_URL,
+                                    "/user/login",
+                                    "USER-SERVICE"
+                            )
+                    );
         }
 
+        // Auth APIs
         if (path.startsWith("/auth/")) {
-
-            return wakeServiceAndWaitForRegistration(
+            return wakeService(
                     AUTH_URL,
+                    "/auth/token",
                     "AUTH-SERVICE"
             );
         }
 
+        // Shift dropdown requires Master Service
+        if (path.equals("/shift/dropdown-options")) {
+            return wakeService(
+                    AUTH_URL,
+                    "/auth/token",
+                    "AUTH-SERVICE"
+            )
+                    .then(
+                            wakeService(
+                                    MASTER_URL,
+                                    "/dropdown/types",
+                                    "MASTER-SERVICE"
+                            )
+                    )
+                    .then(
+                            wakeService(
+                                    SHIFT_URL,
+                                    "/shift/internal/validate",
+                                    "SHIFT-SERVICE"
+                            )
+                    );
+        }
+
+        // Shift history requires User Service
+        if (path.startsWith("/shift/history/")) {
+            return wakeService(
+                    AUTH_URL,
+                    "/auth/token",
+                    "AUTH-SERVICE"
+            )
+                    .then(
+                            wakeService(
+                                    USER_URL,
+                                    "/user/login",
+                                    "USER-SERVICE"
+                            )
+                    )
+                    .then(
+                            wakeService(
+                                    SHIFT_URL,
+                                    "/shift/internal/validate",
+                                    "SHIFT-SERVICE"
+                            )
+                    );
+        }
+
+        // Other Shift APIs
         if (path.startsWith("/shift/")) {
-
-            return wakeServiceAndWaitForRegistration(
+            return wakeService(
                     AUTH_URL,
+                    "/auth/token",
                     "AUTH-SERVICE"
-            ).then(
-                    wakeServiceAndWaitForRegistration(
-                            SHIFT_URL,
-                            "SHIFT-SERVICE"
-                    )
-            );
+            )
+                    .then(
+                            wakeService(
+                                    SHIFT_URL,
+                                    "/shift/internal/validate",
+                                    "SHIFT-SERVICE"
+                            )
+                    );
         }
 
+        // Master APIs
         if (path.startsWith("/master/")) {
-
-            return wakeServiceAndWaitForRegistration(
+            return wakeService(
                     AUTH_URL,
+                    "/auth/token",
                     "AUTH-SERVICE"
-            ).then(
-                    wakeServiceAndWaitForRegistration(
-                            MASTER_URL,
-                            "MASTER-SERVICE"
-                    )
-            );
+            )
+                    .then(
+                            wakeService(
+                                    MASTER_URL,
+                                    "/dropdown/types",
+                                    "MASTER-SERVICE"
+                            )
+                    );
         }
 
+        // Common APIs -> Common Service -> Shift Service
         if (path.startsWith("/common/")) {
-
-            return wakeServiceAndWaitForRegistration(
+            return wakeService(
                     AUTH_URL,
+                    "/auth/token",
                     "AUTH-SERVICE"
-            ).then(
-                    wakeServiceAndWaitForRegistration(
-                            SHIFT_URL,
-                            "SHIFT-SERVICE"
+            )
+                    .then(
+                            wakeService(
+                                    SHIFT_URL,
+                                    "/shift/internal/validate",
+                                    "SHIFT-SERVICE"
+                            )
                     )
-            ).then(
-                    wakeServiceAndWaitForRegistration(
-                            COMMON_URL,
-                            "COMMON-SERVICE"
-                    )
-            );
+                    .then(
+                            wakeService(
+                                    COMMON_URL,
+                                    "/common/shift/template",
+                                    "COMMON-SERVICE"
+                            )
+                    );
         }
 
         return Mono.empty();
     }
 
-    /**
-     * Sends a request to Render to wake the service.
-     *
-     * Any HTTP response means the Render service is reachable.
-     * We do not require 2xx here because a service may return
-     * 404/401/etc. on its root URL while still being fully alive.
-     */
-    private Mono<Void> wakeService(String serviceUrl) {
-
-        return webClient
-                .get()
-                .uri(serviceUrl)
-                .exchangeToMono(response ->
-                        response.releaseBody()
-                )
-                .timeout(WAKE_TIMEOUT)
-                .onErrorResume(exception -> Mono.empty());
-    }
-
-    /**
-     * Wake the service and then wait until its Eureka
-     * registration is available.
-     */
-    private Mono<Void> wakeServiceAndWaitForRegistration(
+    private Mono<Void> wakeService(
             String serviceUrl,
-            String serviceId) {
+            String wakePath,
+            String eurekaServiceId) {
 
-        return wakeService(serviceUrl)
-                .then(waitForRegistration(serviceId));
-    }
-
-    /**
-     * Wake infrastructure service and wait until it actually
-     * responds to HTTP.
-     */
-    private Mono<Void> wakeAndWaitForHttp(String serviceUrl) {
-
-        return wakeService(serviceUrl)
-                .then(waitForHttp(serviceUrl, MAX_ATTEMPTS));
-    }
-
-    /**
-     * Wait until Eureka/Config/other infrastructure service
-     * starts responding.
-     *
-     * HTTP status does not matter here. A response itself means
-     * the Render container is awake.
-     */
-    private Mono<Void> waitForHttp(
-            String url,
-            int attemptsLeft) {
-
-        return webClient
+        Mono<Void> wake = webClient
                 .get()
-                .uri(url)
+                .uri(serviceUrl + wakePath)
                 .exchangeToMono(response ->
                         response.releaseBody()
-                                .thenReturn(true)
                 )
-                .timeout(POLL_TIMEOUT)
-                .onErrorReturn(false)
-                .flatMap(available -> {
+                .timeout(HTTP_TIMEOUT)
+                .onErrorResume(exception ->
+                        Mono.empty()
+                );
 
-                    if (available) {
-                        return Mono.empty();
-                    }
+        if (eurekaServiceId == null) {
+            return wake;
+        }
 
-                    if (attemptsLeft <= 1) {
-                        return Mono.error(
-                                new IllegalStateException(
-                                        "Infrastructure service did not become available: "
-                                                + url
-                                )
-                        );
-                    }
-
-                    return Mono.delay(RETRY_DELAY)
-                            .then(
-                                    waitForHttp(
-                                            url,
-                                            attemptsLeft - 1
-                                    )
-                            );
-                });
+        return wake.then(
+                waitForRegistration(eurekaServiceId)
+        );
     }
 
-    private Mono<Void> waitForRegistration(
-            String serviceId) {
+    private Mono<Void> waitForEureka() {
 
-        return pollRegistration(
-                EUREKA_URL + "/eureka/apps/" + serviceId,
-                serviceId,
+        return pollUrl(
+                EUREKA_URL + "/eureka/apps",
                 MAX_ATTEMPTS
         );
     }
 
-    /**
-     * Wait specifically for the service to appear in Eureka.
-     *
-     * This is required because User Service uses:
-     *
-     * @FeignClient(name = "auth-service")
-     *
-     * so Auth Service must be registered in Eureka before
-     * User Service can generate the token.
-     */
-    private Mono<Void> pollRegistration(
+    private Mono<Void> pollUrl(
             String url,
-            String serviceId,
             int attemptsLeft) {
 
         return webClient
@@ -272,7 +263,60 @@ public class ServiceWakeUpFilter implements GlobalFilter, Ordered {
                                                 .is2xxSuccessful()
                                 )
                 )
-                .timeout(POLL_TIMEOUT)
+                .timeout(HTTP_TIMEOUT)
+                .onErrorReturn(false)
+                .flatMap(available -> {
+
+                    if (available) {
+                        return Mono.empty();
+                    }
+
+                    if (attemptsLeft <= 1) {
+                        return Mono.empty();
+                    }
+
+                    return Mono.delay(POLL_DELAY)
+                            .then(
+                                    pollUrl(
+                                            url,
+                                            attemptsLeft - 1
+                                    )
+                            );
+                });
+    }
+
+    private Mono<Void> waitForRegistration(
+            String serviceId) {
+
+        return pollRegistration(
+                serviceId,
+                MAX_ATTEMPTS
+        );
+    }
+
+    private Mono<Void> pollRegistration(
+            String serviceId,
+            int attemptsLeft) {
+
+        return webClient
+                .get()
+                .uri(
+                        EUREKA_URL +
+                                "/eureka/apps/" +
+                                serviceId
+                )
+                .header(
+                        "Accept",
+                        "application/json"
+                )
+                .exchangeToMono(response ->
+                        response.releaseBody()
+                                .thenReturn(
+                                        response.statusCode()
+                                                .is2xxSuccessful()
+                                )
+                )
+                .timeout(HTTP_TIMEOUT)
                 .onErrorReturn(false)
                 .flatMap(registered -> {
 
@@ -281,19 +325,12 @@ public class ServiceWakeUpFilter implements GlobalFilter, Ordered {
                     }
 
                     if (attemptsLeft <= 1) {
-                        return Mono.error(
-                                new IllegalStateException(
-                                        serviceId
-                                                + " is not registered in Eureka: "
-                                                + url
-                                )
-                        );
+                        return Mono.empty();
                     }
 
-                    return Mono.delay(RETRY_DELAY)
+                    return Mono.delay(POLL_DELAY)
                             .then(
                                     pollRegistration(
-                                            url,
                                             serviceId,
                                             attemptsLeft - 1
                                     )
