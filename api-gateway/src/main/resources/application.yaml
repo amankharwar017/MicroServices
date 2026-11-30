@@ -3,19 +3,61 @@ spring:
     name: api-gateway
 
   config:
-    import: "configserver:https://config-server-2pkz.onrender.com"
+    import: "optional:configserver:https://config-server-2pkz.onrender.com"
 
   cloud:
     gateway:
       server:
         webflux:
+          globalcors:
+            cors-configurations:
+              "[/**]":
+                allowedOrigins:
+                  - "https://shift-master-ui.vercel.app"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - PATCH
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
+
           discovery:
             locator:
               enabled: true
               lower-case-service-id: true
 
+          routes:
+            - id: auth-service
+              uri: https://auth-service-fr33.onrender.com
+              predicates:
+                - Path=/auth/**
+
+            - id: user-service
+              uri: https://user-service-4h9p.onrender.com
+              predicates:
+                - Path=/user/**
+
+            - id: shift-service
+              uri: https://shift-service-3be9.onrender.com
+              predicates:
+                - Path=/shift/**
+
+            - id: master-service
+              uri: https://master-service-6mja.onrender.com
+              predicates:
+                - Path=/master/**
+
+            - id: common-service
+              uri: https://common-service-tc3i.onrender.com
+              predicates:
+                - Path=/common/**
+
 server:
-  port: 8086
+  port: ${PORT:8086}
 
 eureka:
   client:
@@ -23,4 +65,3 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: https://eureka-service-0gqf.onrender.com/eureka/
-
