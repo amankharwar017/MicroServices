@@ -392,7 +392,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
           {activeFilters.length === 0 ? (
             <Typography sx={{ fontSize: "0.8rem", color: "#64748b", fontStyle: "italic" }}>All records showing (No filters active)</Typography>
           ) : activeFilters.map((filter, index) => (
-            <Chip key={`${filter.key}-${filter.value}-${index}`} size="small" variant="outlined" label={`${filter.label}: ${filter.value}`} {...((filter.key === "createdDateFrom" && filter.value === initialFormData.createdDateFrom) || (filter.key === "createdDateTo" && filter.value === initialFormData.createdDateTo) ? {} : { onDelete: () => handleRemoveFilter(filter.key, "itemValue" in filter ? String(filter.itemValue) : undefined) })} sx={{ height: 25, fontSize: "0.73rem", backgroundColor: "#f8fafc", borderColor: "#cbd5e1", color: "#475569" }} />
+           <Chip key={`${filter.key}-${filter.value}-${index}`} size="small" variant="outlined" label={`${filter.label}: ${filter.value}`} {...((filter.key === "createdDateFrom" || filter.key === "createdDateTo") ? {} : { onDelete: () => handleRemoveFilter(filter.key, "itemValue" in filter ? String(filter.itemValue) : undefined) })} sx={{ height: 25, fontSize: "0.73rem", backgroundColor: "#f8fafc", borderColor: "#cbd5e1", color: "#475569" }} />
           ))}
           <Typography sx={{ fontSize: "0.75rem", color: "#475569", whiteSpace: "nowrap", ml: "auto" }}>{totalRows} records found</Typography>
         </Box>
