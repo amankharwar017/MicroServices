@@ -233,6 +233,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
 
     const nextData = {
       ...formDataRef.current,
+      searchText: "",
       status: true,
       nightShift: "all",
       shiftType: []
