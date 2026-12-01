@@ -27,11 +27,12 @@ interface ShiftSearchFormProps {
   onFiltersChange?: (filters: SearchData, removeFilter: (key: string, value?: string) => void) => void;
   showSearchText?: boolean;
   dashboardLayout?: boolean;
+  reloadToBeginning: number;
 }
 
 type SearchData = Record<string, any>;
 
-function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false }: ShiftSearchFormProps) {
+function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning }: ShiftSearchFormProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [showMoreFilters, setShowMoreFilters] = useState(dashboardLayout);
   const [totalShifts, setTotalShifts] = useState(0);
@@ -91,6 +92,21 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
   const [formData, setFormData] = useState(initialFormData);
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+
+  useEffect(() => {
+    if (!reloadToBeginning) return;
+
+    const resetData = {
+      ...initialFormData,
+      createdDateFrom: getDate(7),
+      createdDateTo: getDate(),
+    };
+
+    setSummaryMode("beginning");
+    formDataRef.current = resetData;
+    setFormData(resetData);
+    selectedSummaryRef.current = "active";
+  }, [reloadToBeginning]);
 
   useEffect(() => {
     let cancelled = false;
@@ -230,18 +246,9 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
 
   const handleSummaryModeChange = (mode: "beginning" | "date") => {
     setSummaryMode(mode);
-
-    const nextData = {
-      ...formDataRef.current,
-      searchText: "",
-      status: true,
-      nightShift: "all",
-      shiftType: []
-    };
-
+    const nextData = { ...formDataRef.current, searchText: "", status: true, nightShift: "all", shiftType: [] };
     formDataRef.current = nextData;
     setFormData(nextData);
-
     const nextFilters = buildFilters(nextData, mode);
     onFiltersChange?.(buildFilters(nextData, "date"), handleRemoveFilter);
     searchIfChanged(nextFilters);

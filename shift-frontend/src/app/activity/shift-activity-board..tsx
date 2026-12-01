@@ -135,6 +135,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const [sortModel, setSortModel] = useState<GridSortModel>([{ field: "id", sort: "asc" }]);
     const [totalRows, setTotalRows] = useState(0);
     const [summaryCountsRefresh, setSummaryCountsRefresh] = useState(0);
+    const [reloadToBeginning, setReloadToBeginning] = useState(0);
     const [summaryCountsUpdate, setSummaryCountsUpdate] = useState({ version: 0, totalDelta: 0, activeDelta: 0, inactiveDelta: 0, nightDelta: 0 });
     const [historyShiftId, setHistoryShiftId] = useState<number | null>(null);
     const [historyShiftCode, setHistoryShiftCode] = useState("");
@@ -277,6 +278,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         setSearchParams({ status: true });
         setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
         setSummaryCountsRefresh((previous) => previous + 1);
+        setReloadToBeginning((previous) => previous + 1);
         window.dispatchEvent(new Event("shift-notification-update"));
     };
     const handleCloseHistory = () => { setHistoryShiftId(null); setHistoryShiftCode(""); };
@@ -558,7 +560,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                     </IconButton>
                                 </Tooltip>
                             </Paper>
-                            <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate} />
+                            <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate}  reloadToBeginning={reloadToBeginning}/>
                             <Box className="shift-table-card" sx={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}>
                                 <Box className="shift-table-card-content">
                                     <Table<ShiftResponse>
