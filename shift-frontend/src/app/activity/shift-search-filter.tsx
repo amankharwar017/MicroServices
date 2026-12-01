@@ -13,6 +13,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { type Dayjs } from "dayjs";
+import CloseIcon from "@mui/icons-material/Close";
 import { searchShifts, getShiftSummary } from "../shift-api";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch } from "../../redux/store";
@@ -306,7 +307,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
                   <Box sx={{ display: dashboardLayout ? "grid" : "block", gridTemplateColumns: dashboardLayout ? "repeat(5, minmax(0, 1fr))" : undefined, gap: dashboardLayout ? 1.5 : undefined, alignItems: "end" }}>
                     <Box className="shift-search-fields" sx={{ position: "relative", display: dashboardLayout ? "contents" : undefined }} onKeyDown={handleKeyDown}>
                       {showSearchText && (
-                        <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange} inputRef={searchInputRef} endIcon={<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} />} />
+                        <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange} inputRef={searchInputRef} endIcon={<Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>{formData.searchText.trim() && <CloseIcon onClick={() => handleRemoveFilter("searchText")} sx={{ cursor: "pointer", fontSize: 20, color: "#64748b" }} />}<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} /></Box>} />
                       )}
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">From Date</Typography>
