@@ -153,31 +153,19 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
     const fetchShifts = async () => {
         try {
-            const sort = sortModel.length > 0 ? `${sortModel[0].field},${sortModel[0].sort}` : "id,asc";
+            const sort = sortModel.length > 0
+                    ? `${sortModel[0].field},${sortModel[0].sort}`
+                    : "id,asc";
+
             const filters = { ...searchParams };
-            if (Object.keys(filters).length > 0) {
-                let response;
-                if (filters.searchText?.trim()) {
-                    const searchText = filters.searchText.trim();
-                    const { searchText: _, ...otherParams } = filters;
-                    response = await searchShifts({ ...otherParams, shiftCode: searchText }, paginationModel.page, paginationModel.pageSize, sort);
-                    let filteredContent = (response.data?.content ?? []).filter((shift: ShiftResponse) => shift.shiftCode?.toLowerCase() === searchText.toLowerCase());
-                    if (filteredContent.length === 0) {
-                        response = await searchShifts({ ...otherParams, shiftName: searchText }, paginationModel.page, paginationModel.pageSize, sort);
-                        filteredContent = (response.data?.content ?? []).filter((shift: ShiftResponse) => shift.shiftName?.toLowerCase() === searchText.toLowerCase());
-                    }
-                    dispatch(setShifts(filteredContent));
-                    setTotalRows(response.data?.totalElements ?? filteredContent.length);
-                } else {
-                    response = await searchShifts(filters, paginationModel.page, paginationModel.pageSize, sort);
-                    dispatch(setShifts(response.data?.content ?? []));
-                    setTotalRows(response.data?.totalElements ?? 0);
-                }
-            } else {
-                const response = await searchShifts({}, paginationModel.page, paginationModel.pageSize, sort);
-                dispatch(setShifts(response.data?.content ?? []));
-                setTotalRows(response.data?.totalElements ?? 0);
-            }
+            const response = await searchShifts(
+                filters,
+                paginationModel.page,
+                paginationModel.pageSize,
+                sort
+            );
+            dispatch(setShifts(response.data?.content ?? []));
+            setTotalRows(response.data?.totalElements ?? 0);
         } catch (error) {
             console.error("Failed to fetch shifts:", error);
         }
@@ -282,7 +270,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const handleSearch = (searchData: Record<string, any>) => {
         setSearchParams(searchData);
         setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
-        
+
     };
     const handleCloseHistory = () => { setHistoryShiftId(null); setHistoryShiftCode(""); };
     const handleDownloadMenuOpen = (event: MouseEvent<HTMLElement>) => setDownloadMenuAnchor(event.currentTarget);

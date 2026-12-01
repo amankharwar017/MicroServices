@@ -46,10 +46,21 @@ public class ShiftUtil {
         Specification<Shift> specification;
         specification = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+
+            if (StringUtils.hasText(request.getSearchText())) {
+                String search = request.getSearchText().trim().toLowerCase();
+                predicates.add(cb.or(
+                        cb.equal(cb.lower(root.get("shiftCode")), search),
+                        cb.equal(cb.lower(root.get("shiftName")), search)
+                ));
+            }
+
             if (StringUtils.hasText(request.getShiftCode()))
                 predicates.add(cb.like(cb.lower(root.get("shiftCode")), "%" + request.getShiftCode().toLowerCase() + "%"));
+
             if (StringUtils.hasText(request.getShiftName()))
                 predicates.add(cb.like(cb.lower(root.get("shiftName")), "%" + request.getShiftName().toLowerCase() + "%"));
+
             if (request.getShiftType() != null && !request.getShiftType().isEmpty())
                 predicates.add(root.get("shiftType").in(request.getShiftType().stream().map(String::toUpperCase).toList()));
             if (request.getCreatedDateFrom() != null)

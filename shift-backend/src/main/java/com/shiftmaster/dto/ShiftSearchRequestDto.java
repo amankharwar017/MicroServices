@@ -14,6 +14,8 @@ import java.util.List;
 @NoArgsConstructor
 public class ShiftSearchRequestDto {
 
+    private String searchText;
+
     private String shiftCode;
 
     private String shiftName;

@@ -309,11 +309,11 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
                         <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange} inputRef={searchInputRef} endIcon={<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} />} />
                       )}
                       <Box className="shift-search-date-field">
-                        <Typography className="shift-search-date-label">Created From</Typography>
+                        <Typography className="shift-search-date-label">From Date</Typography>
                         <DatePicker value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} maxDate={dayjs(getDate())} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true } }} />
                       </Box>
                       <Box className="shift-search-date-field">
-                        <Typography className="shift-search-date-label">Created To</Typography>
+                        <Typography className="shift-search-date-label">To Date</Typography>
                         <DatePicker value={formData.createdDateTo ? dayjs(formData.createdDateTo) : null} onChange={value => handleDateChange("createdDateTo", value)} minDate={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : undefined} maxDate={dayjs(getDate())} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true } }} />
                       </Box>
                     </Box>
