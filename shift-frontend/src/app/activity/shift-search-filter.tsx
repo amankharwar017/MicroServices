@@ -128,7 +128,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     return () => {
       cancelled = true;
     };
-  }, [refreshSummaryCounts, summaryMode]);
+  }, [refreshSummaryCounts, summaryMode,reloadToBeginning]);
 
   const filterLabels: Record<string, string> = {
     searchText: "Search",
