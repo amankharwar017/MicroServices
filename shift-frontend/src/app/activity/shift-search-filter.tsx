@@ -112,7 +112,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     return () => {
       cancelled = true;
     };
-  }, [refreshSummaryCounts , summaryMode]);
+  }, [refreshSummaryCounts, summaryMode]);
 
   const filterLabels: Record<string, string> = {
     searchText: "Search",
@@ -156,18 +156,37 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
   };
 
   const handleRemoveFilter = (key: string, value?: string) => {
+    const currentFilters = buildFilters(formDataRef.current, "date");
+
+    const searchWasApplied =
+      key === "searchText" &&
+      lastSearchRef.current === JSON.stringify(currentFilters);
+
     const nextFormData = { ...formDataRef.current };
-    if (key === "shiftType" && value !== undefined) nextFormData.shiftType = nextFormData.shiftType.filter(type => type !== value);
-    else if (key === "searchText") nextFormData.searchText = "";
-    else if (key === "createdDateFrom") nextFormData.createdDateFrom = initialFormData.createdDateFrom;
-    else if (key === "createdDateTo") nextFormData.createdDateTo = initialFormData.createdDateTo;
-    else if (key === "nightShift") nextFormData.nightShift = "all";
-    else if (key === "status") nextFormData.status = null;
+
+    if (key === "shiftType" && value !== undefined)
+      nextFormData.shiftType = nextFormData.shiftType.filter(type => type !== value);
+    else if (key === "searchText")
+      nextFormData.searchText = "";
+    else if (key === "createdDateFrom")
+      nextFormData.createdDateFrom = initialFormData.createdDateFrom;
+    else if (key === "createdDateTo")
+      nextFormData.createdDateTo = initialFormData.createdDateTo;
+    else if (key === "nightShift")
+      nextFormData.nightShift = "all";
+    else if (key === "status")
+      nextFormData.status = null;
+
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
+
     const nextFilters = buildFilters(nextFormData);
+
     onFiltersChange?.(nextFilters, handleRemoveFilter);
-    onSearch(nextFilters);
+
+    if (key !== "searchText" || searchWasApplied) {
+      onSearch(nextFilters);
+    }
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -392,7 +411,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
           {activeFilters.length === 0 ? (
             <Typography sx={{ fontSize: "0.8rem", color: "#64748b", fontStyle: "italic" }}>All records showing (No filters active)</Typography>
           ) : activeFilters.map((filter, index) => (
-           <Chip key={`${filter.key}-${filter.value}-${index}`} size="small" variant="outlined" label={`${filter.label}: ${filter.value}`} {...((filter.key === "createdDateFrom" || filter.key === "createdDateTo") ? {} : { onDelete: () => handleRemoveFilter(filter.key, "itemValue" in filter ? String(filter.itemValue) : undefined) })} sx={{ height: 25, fontSize: "0.73rem", backgroundColor: "#f8fafc", borderColor: "#cbd5e1", color: "#475569" }} />
+            <Chip key={`${filter.key}-${filter.value}-${index}`} size="small" variant="outlined" label={`${filter.label}: ${filter.value}`} {...((filter.key === "createdDateFrom" || filter.key === "createdDateTo") ? {} : { onDelete: () => handleRemoveFilter(filter.key, "itemValue" in filter ? String(filter.itemValue) : undefined) })} sx={{ height: 25, fontSize: "0.73rem", backgroundColor: "#f8fafc", borderColor: "#cbd5e1", color: "#475569" }} />
           ))}
           <Typography sx={{ fontSize: "0.75rem", color: "#475569", whiteSpace: "nowrap", ml: "auto" }}>{totalRows} records found</Typography>
         </Box>
