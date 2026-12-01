@@ -273,6 +273,12 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
 
     };
+    const handleReload = () => {
+        setSearchParams({ status: true });
+        setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
+        setSummaryCountsRefresh((previous) => previous + 1);
+        window.dispatchEvent(new Event("shift-notification-update"));
+    };
     const handleCloseHistory = () => { setHistoryShiftId(null); setHistoryShiftCode(""); };
     const handleDownloadMenuOpen = (event: MouseEvent<HTMLElement>) => setDownloadMenuAnchor(event.currentTarget);
     const handleDownloadMenuClose = () => setDownloadMenuAnchor(null);
@@ -547,7 +553,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                     <Typography variant="body2" color="text.secondary">Manage shift details, operational status and records</Typography>
                                 </Box>
                                 <Tooltip title="Reload">
-                                    <IconButton onClick={() => { setSearchParams({ status: true }); setPaginationModel({ page: 0, pageSize: paginationModel.pageSize }); }}>
+                                    <IconButton onClick={handleReload}>
                                         <RefreshIcon />
                                     </IconButton>
                                 </Tooltip>
