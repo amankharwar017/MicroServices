@@ -277,7 +277,6 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const handleReload = () => {
         setSearchParams({ status: true });
         setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
-        setSummaryCountsRefresh((previous) => previous + 1);
         setReloadToBeginning((previous) => previous + 1);
         window.dispatchEvent(new Event("shift-notification-update"));
     };
