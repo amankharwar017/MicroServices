@@ -22,6 +22,7 @@ import type { ShiftResponse } from "../../types/shift";
 import { shiftResponseHeaders } from "../../types/shift";
 import type { RootState } from "../../redux/store";
 import { setShifts } from "../../redux/shiftSlice";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import Swal from "sweetalert2";
 import ShiftHistory from "./shift-history";
 import * as XLSX from "xlsx";
@@ -154,8 +155,8 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const fetchShifts = async () => {
         try {
             const sort = sortModel.length > 0
-                    ? `${sortModel[0].field},${sortModel[0].sort}`
-                    : "id,asc";
+                ? `${sortModel[0].field},${sortModel[0].sort}`
+                : "id,asc";
 
             const filters = { ...searchParams };
             const response = await searchShifts(
@@ -540,9 +541,16 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                 <Box className="dashboard-content">
                     {activePage === "master" ? (
                         <>
-                            <Paper elevation={0} sx={{ p: 2, mb: 2, border: "1px solid #e2e8f0", borderRadius: 3, backgroundColor: "#fff" }}>
-                                <Typography variant="h5" sx={{ fontWeight: 800 }}>Shift Master</Typography>
-                                <Typography variant="body2" color="text.secondary">Manage shift details, operational status and records</Typography>
+                            <Paper elevation={0} sx={{ p: 2, mb: 2, border: "1px solid #e2e8f0", borderRadius: 3, backgroundColor: "#fff", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <Box>
+                                    <Typography variant="h5" sx={{ fontWeight: 800 }}>Shift Master</Typography>
+                                    <Typography variant="body2" color="text.secondary">Manage shift details, operational status and records</Typography>
+                                </Box>
+                                <Tooltip title="Reload">
+                                    <IconButton onClick={() => { setSearchParams({ status: true }); setPaginationModel({ page: 0, pageSize: paginationModel.pageSize }); }}>
+                                        <RefreshIcon />
+                                    </IconButton>
+                                </Tooltip>
                             </Paper>
                             <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate} />
                             <Box className="shift-table-card" sx={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}>
