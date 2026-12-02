@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
-import { Box, Button, Card, CardContent, Chip, Grid, IconButton, Paper, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, Chip, Grid, Paper, Typography } from "@mui/material";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -14,7 +14,7 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { type Dayjs } from "dayjs";
 import CloseIcon from "@mui/icons-material/Close";
-import { searchShifts, getShiftSummary } from "../shift-api";
+import {  getShiftSummary } from "../shift-api";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch } from "../../redux/store";
 import { fetchShiftDropdownOptions, selectFreshDropdownOptions, } from "../../redux/cacheSlice";
@@ -121,7 +121,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     setFormData(resetData);
     selectedSummaryRef.current = "active";
   }, [reloadToBeginning]);
-  
+
   useEffect(() => {
     let cancelled = false;
     const fetchSummaryCounts = async () => {
