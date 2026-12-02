@@ -40,6 +40,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
   const [inactiveShifts, setInactiveShifts] = useState(0);
   const [nightShifts, setNightShifts] = useState(0);
   const [summaryMode, setSummaryMode] = useState<"beginning" | "date">("beginning");
+  const previousReloadRef = useRef(reloadToBeginning);
 
   useEffect(() => {
     if (!summaryCountsUpdate || summaryCountsUpdate.version === 0) return;
@@ -128,7 +129,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     return () => {
       cancelled = true;
     };
-  }, [refreshSummaryCounts, summaryMode,reloadToBeginning]);
+  }, [refreshSummaryCounts, summaryMode]);
 
   const filterLabels: Record<string, string> = {
     searchText: "Search",
