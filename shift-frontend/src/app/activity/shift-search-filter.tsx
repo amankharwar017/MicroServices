@@ -103,12 +103,25 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
       createdDateTo: getDate(),
     };
 
+    if (summaryMode === "beginning") {
+      void getShiftSummary()
+        .then((response) => {
+          setTotalShifts(response.data?.total ?? 0);
+          setActiveShifts(response.data?.active ?? 0);
+          setInactiveShifts(response.data?.inactive ?? 0);
+          setNightShifts(response.data?.nightShift ?? 0);
+        })
+        .catch((error) => {
+          console.error("Failed to fetch shift analytics:", error);
+        });
+    }
+
     setSummaryMode("beginning");
     formDataRef.current = resetData;
     setFormData(resetData);
     selectedSummaryRef.current = "active";
   }, [reloadToBeginning]);
-
+  
   useEffect(() => {
     let cancelled = false;
     const fetchSummaryCounts = async () => {
