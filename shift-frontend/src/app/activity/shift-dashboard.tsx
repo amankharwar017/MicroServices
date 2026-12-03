@@ -83,7 +83,8 @@ export default function ShiftDashboard() {
     ) => {
         const response = await getCreationTrends(level, getTrendFilterParams(level, activeFilters));
         setTrendLevel(level);
-        setAnalytics(prev => ({...(prev ?? { total: 0, active: 0, inactive: 0, shiftsByType: [], nightDistribution: [] }),
+        setAnalytics(prev => ({
+            ...(prev ?? { total: 0, active: 0, inactive: 0, shiftsByType: [], nightDistribution: [] }),
             creationTrends: response.data ?? []
         }));
     };
@@ -91,7 +92,13 @@ export default function ShiftDashboard() {
     // ---- API 1: Dashboard Counts (tiles only) ----
     const fetchDashboardCounts = useCallback(async () => {
         try {
-            const response = await getDashboardCounts();
+            const response = await getShiftSummary({
+                shiftType: undefined,
+                status: undefined,
+                nightShift: undefined,
+                createdDateFrom: undefined,
+                createdDateTo: undefined
+            });
             const data = response.data;
             setSummaryCounts({
                 total: data.total,
