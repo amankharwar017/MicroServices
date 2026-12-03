@@ -1,13 +1,9 @@
 package com.shiftmaster.repository;
 
+
 import com.shiftmaster.dto.ShiftDashboardCountDto;
-import com.shiftmaster.entity.Shift;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Expression;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -19,32 +15,25 @@ public class ShiftCountRepository {
     private EntityManager entityManager;
 
     public ShiftDashboardCountDto getCounts() {
-        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-        long total = count(cb, false, null);
-        long active = count(cb, false, true);
-        long inactive = count(cb, false, false);
-        long nightShift = count(cb, true, null);
-        CriteriaQuery<Object[]> query = cb.createQuery(Object[].class);
-        Root<Shift> root = query.from(Shift.class);
-        Expression<Long> activeCount = cb.sum(cb.<Long>selectCase().when(cb.isTrue(root.get("status")), 1L).otherwise(0L));
-        Expression<Long> inactiveCount = cb.sum(cb.<Long>selectCase().when(cb.isFalse(root.get("status")), 1L).otherwise(0L));
-        query.select(cb.array(root.get("shiftType"), cb.count(root), activeCount, inactiveCount));
-        query.where(cb.isFalse(root.get("isDeleted")));
-        query.groupBy(root.get("shiftType"));
-        query.orderBy(cb.asc(root.get("shiftType")));
+        long total = count(false, null);
+        long active = count(false, true);
+        long inactive = count(false, false);
+        long nightShift = count(true, null);
 
         List<ShiftDashboardCountDto.ShiftTypeCountDto> shiftsByType =
-                entityManager.createQuery(query)
-                        .getResultList()
-                        .stream()
-                        .map(row -> new ShiftDashboardCountDto.ShiftTypeCountDto(
-                                row[0] == null ? "Unspecified" : row[0].toString(),
-                                ((Number) row[1]).longValue(),
-                                ((Number) row[2]).longValue(),
-                                ((Number) row[3]).longValue()
-                        ))
-                        .toList();
-
+                entityManager.createQuery("""
+                        SELECT s.shiftType , COUNT(s),
+                             SUM(CASE WHEN s.status = true THEN 1 ELSE 0 END),
+                             SUM(CASE WHEN s.status = false THEN 1 ELSE 0 END)
+                        FROM Shift s
+                        WHERE s.isDeleted = false
+                        GROUP BY s.shiftType
+                        ORDER BY s.shiftType
+                        """, Object[].class).getResultList().stream().map(row -> new ShiftDashboardCountDto.ShiftTypeCountDto(
+                        row[0] == null ? "Unspecified" : row[0].toString(),
+                        ((Number) row[1]).longValue(),
+                        ((Number) row[2]).longValue(),
+                        ((Number) row[3]).longValue())).toList();
         long dayShift = Math.max(0, total - nightShift);
         List<ShiftDashboardCountDto.NightDistributionDto> nightDistribution = List.of(
                 new ShiftDashboardCountDto.NightDistributionDto("Night Shift", nightShift),
@@ -53,18 +42,12 @@ public class ShiftCountRepository {
         return new ShiftDashboardCountDto(total, active, inactive, nightShift, shiftsByType, nightDistribution);
     }
 
-    private long count(CriteriaBuilder cb, boolean night, Boolean status) {
-        CriteriaQuery<Long> query = cb.createQuery(Long.class);
-        Root<Shift> root = query.from(Shift.class);
-        query.select(cb.count(root));
-        var predicates = cb.and(cb.isFalse(root.get("isDeleted")));
-        if (night) {
-            predicates = cb.and(predicates, cb.isTrue(root.get("nightShift")));
-        }
-        if (status != null) {
-            predicates = cb.and(predicates, status ? cb.isTrue(root.get("status")) : cb.isFalse(root.get("status")));
-        }
-        query.where(predicates);
-        return entityManager.createQuery(query).getSingleResult();
+
+    public long count(boolean night, Boolean status) {
+        StringBuilder jpql = new StringBuilder("""
+                SELECT COUNT(s) FROM Shift s WHERE s.isDeleted = false""");
+        if (night) jpql.append(" AND s.nightShift = true");
+        if (status != null) jpql.append(status ? " AND s.status = true" : " AND s.status = false");
+        return entityManager.createQuery(jpql.toString(), Long.class).getSingleResult();
     }
 }

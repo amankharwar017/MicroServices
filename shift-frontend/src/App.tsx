@@ -26,11 +26,7 @@ function App() {
         localStorage.getItem("username")
     );
 
-    const handleLoginSuccess = (
-        newToken: string,
-        newRole: string,
-        newUsername: string
-    ) => {
+    const handleLoginSuccess = ( newToken: string, newRole: string, newUsername: string) => {
         localStorage.setItem("token", newToken);
         localStorage.setItem("role", newRole);
         localStorage.setItem("username", newUsername);

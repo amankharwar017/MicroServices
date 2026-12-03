@@ -104,9 +104,7 @@ public class ShiftController {
 
 
     @GetMapping("creation-trends")
-    public ResponseEntity<List<Map<String, Object>>> getCreationTrends(
-            @RequestParam String level,
-            ShiftSearchRequestDto filters) {
+    public ResponseEntity<List<Map<String, Object>>> getCreationTrends(@RequestParam String level, ShiftSearchRequestDto filters) {
         return ResponseEntity.ok(shiftService.getCreationTrends(level, filters));
     }
 
@@ -123,10 +121,7 @@ public class ShiftController {
     }
 
     @GetMapping("/summary-count")
-    public ResponseEntity<ShiftAnalyticsDto> getShiftAnalytics(
-            ShiftSearchRequestDto filters,
-            @RequestParam(required = false) LocalDate dateFrom,
-            @RequestParam(required = false) LocalDate dateTo) {
+    public ResponseEntity<ShiftAnalyticsDto> getShiftAnalytics(ShiftSearchRequestDto filters, @RequestParam(required = false) LocalDate dateFrom, @RequestParam(required = false) LocalDate dateTo) {
         if (filters.getCreatedDateFrom() == null && dateFrom != null) {
             filters.setCreatedDateFrom(dateFrom);
         }

@@ -7,6 +7,7 @@ import com.shiftmaster.dto.ShiftRequestDto;
 import com.shiftmaster.dto.ShiftResponseDto;
 import com.shiftmaster.dto.ShiftSearchRequestDto;
 import com.shiftmaster.entity.Shift;
+import com.shiftmaster.exception.InvalidShiftRequestException;
 import com.shiftmaster.exception.ShiftNotFoundException;
 import com.shiftmaster.mapper.ShiftMapper;
 import com.shiftmaster.repository.ShiftAnalyticsRepository;
@@ -51,45 +52,10 @@ public class ShiftService {
     private final ShiftNotificationService shiftNotificationService;
     private final ShiftAnalyticsRepository shiftAnalyticsRepository;
 
-
-//    @Transactional
-//    @CacheEvict(value = "shiftList", allEntries = true)
-//    public ResponseEntity<ApiResponseDto> saveMultipleShifts(List<ShiftRequestDto> requests) {
-//        if (requests == null || requests.isEmpty())
-//            throw new IllegalArgumentException("At least one shift is required");
-//        List<ShiftResponseDto> savedShifts = requests.stream().map(request -> {
-//            boolean isNew = request.getId() == null;
-//            Shift shift = isNew ? new Shift() : shiftRepository.findById(request.getId()).orElseThrow(() -> new ShiftNotFoundException("Shift not found with id: " + request.getId()));
-//            ShiftResponseDto oldValues = isNew ? null : shiftMapper.toResponse(shift);
-//            String operation = isNew ? "CREATE" : !oldValues.isStatus() && Boolean.TRUE.equals(request.getStatus()) ? "REACTIVATED" : "UPDATE";
-//            if (isNew)
-//                shiftValidator.validateShiftForSave(request);
-//            else
-//                shiftValidator.validateShiftForUpdate(request.getId(), request);
-//            BeanUtils.copyProperties(request, shift);
-//            if (Boolean.TRUE.equals(request.getStatus())) shift.setDeleted(false);
-//            shiftUtil.setApplicableDays(request, shift);
-//            shift.setWorkingHours(shiftUtil.calculateWorkingHours(request.getStartTime(), request.getEndTime()));
-//            Shift savedShift = shiftRepository.save(shift);
-//            ShiftResponseDto response = shiftMapper.toResponse(savedShift);
-//            shiftHistoryService.recordHistory(savedShift.getId(), savedShift.getShiftCode(), operation, oldValues, response);
-//            sendEmailAfterCommit(response, operation);
-//            String notificationTitle = "CREATE".equals(operation) ? "Shift Created" : "REACTIVATED".equals(operation) ? "Shift Reactivated" : "Shift Updated";
-//            String notificationMessage = "Shift " + savedShift.getShiftCode() + " (" + savedShift.getShiftName() + ") was " + ("CREATE".equals(operation) ? "created" : "REACTIVATED".equals(operation) ? "reactivated" : "updated") + " successfully.";
-//            shiftNotificationService.createNotification(notificationTitle, notificationMessage, operation, savedShift.getId());
-//            return response;
-//        }).toList();
-//        boolean hasUpdate = requests.stream().anyMatch(request -> request.getId() != null);
-//        String operation = requests.size() == 1 && hasUpdate && !savedShifts.getFirst().isStatus() ? "UPDATE" : requests.size() == 1 && hasUpdate ? "REACTIVATED" : "UPDATE";
-//        if (requests.size() == 1 && hasUpdate) {
-//            return ResponseEntity.ok(new ApiResponseDto(HttpStatus.OK.value(), "REACTIVATED".equals(operation) ? "Shift reactivated successfully" : "Shift updated successfully"));
-//        }
-//        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponseDto(HttpStatus.CREATED.value(), savedShifts.size() + " shifts saved successfully"));
-//    }
     @Transactional
     @CacheEvict(value = "shiftList", allEntries = true)
     public ResponseEntity<ApiResponseDto> saveMultipleShifts(List<ShiftRequestDto> requests){
-        if(requests == null || requests.isEmpty()) throw new IllegalArgumentException("Atleast one shift is required");
+        if(requests == null || requests.isEmpty()) throw new InvalidShiftRequestException("Atleast one shift is required");
         List<String> operations = new ArrayList<>();
         List<ShiftResponseDto> savedShifts = requests.stream().map(request ->{
             boolean isNew = request.getId() == null;

@@ -44,6 +44,15 @@ public class GlobalExceptionHandler {
         return createErrorResponse(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 
+    @ExceptionHandler(ShiftNotFoundException.class)
+    public ResponseEntity<Map<String,Object>> handleShiftNotFoundException(ShiftNotFoundException exception){
+        return createErrorResponse(HttpStatus.NOT_FOUND,exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidShiftRequestException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidShiftRequest(InvalidShiftRequestException exception) {
+        return createErrorResponse(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
 
     private ResponseEntity<Map<String, Object>> createErrorResponse(HttpStatus status, String message) {
         Map<String, Object> response = new HashMap<>();

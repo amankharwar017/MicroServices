@@ -155,17 +155,9 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
     const fetchShifts = async () => {
         try {
-            const sort = sortModel.length > 0
-                ? `${sortModel[0].field},${sortModel[0].sort}`
-                : "id,asc";
-
+            const sort = sortModel.length > 0 ? `${sortModel[0].field},${sortModel[0].sort}`: "id,asc";
             const filters = { ...searchParams };
-            const response = await searchShifts(
-                filters,
-                paginationModel.page,
-                paginationModel.pageSize,
-                sort
-            );
+            const response = await searchShifts( filters, paginationModel.page, paginationModel.pageSize, sort );
             dispatch(setShifts(response.data?.content ?? []));
             setTotalRows(response.data?.totalElements ?? 0);
         } catch (error) {
