@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Box, Dialog, DialogContent, IconButton, Typography } from "@mui/material";
+import { Alert, Box, Dialog, DialogContent, IconButton, Chip, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import type { MRT_ColumnDef } from "material-react-table";
 import Table from "../../components/Table";
@@ -47,30 +47,36 @@ export const historyFields: { header: string; accessorKey: string }[] = [
     { header: "Status", accessorKey: "status" },
     { header: "Created By", accessorKey: "createdBy" },
     { header: "Created On", accessorKey: "createdAt" },
-    { header: "Updated On", accessorKey: "updatedAt" },
     { header: "Updated By", accessorKey: "updatedBy" }
 ];
 
 const formatHistoryValue = (value: unknown, key: string): string => {
-    if(value === null || value === undefined || value === "") return "N/A";
-    if(typeof value === "boolean"){
-        if(key === "status") return value ? "Active" : "Inactive";
-        return  value ? "Yes" : "No";
+    if (value === null || value === undefined || value === "") return "N/A";
+    if (typeof value === "boolean") {
+        if (key === "status") return value ? "Active" : "Inactive";
+        return value ? "Yes" : "No";
     }
-    if(Array.isArray(value)) return value.length ? value.join(", ") : "N/A";
-    if(typeof value === "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return value.length ? value.join(", ") : "N/A";
+    if (typeof value === "object") return JSON.stringify(value);
 
     return String(value);
 }
 
-const isHistoryValueChanged = (oldValue: unknown, newValue: unknown): boolean =>
-    JSON.stringify(oldValue ?? null) !== JSON.stringify(newValue ?? null);
+const isHistoryValueChanged = (oldValue: unknown, newValue: unknown): boolean => JSON.stringify(oldValue ?? null) !== JSON.stringify(newValue ?? null);
 
 const formatHistoryDateTime = (value: unknown) => {
-    if (value === null || value === undefined || value === "") return { date: "-", time: "-" };
+    if (!value) return { date: "N/A", time: "N/A" };
     const date = new Date(String(value));
-    if (Number.isNaN(date.getTime())) return { date: String(value), time: "-" };
-    return { date: date.toLocaleDateString(), time: date.toLocaleTimeString() };
+    if (Number.isNaN(date.getTime())) {
+        return { date: String(value), time: "N/A" };
+    }
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
+    return {
+        date: `${day}-${month}-${year}`,
+        time: date.toLocaleTimeString("en-GB", { hour12: false })
+    };
 };
 
 const renderHistoryDateTimeCell = (value: unknown) => {
@@ -106,6 +112,7 @@ const getHistoryFieldValue = (record: ShiftHistoryRecord, key: string) => {
         ? record.newValues[key]
         : record.oldValues?.[key];
 };
+const isTrue = (value: unknown): boolean => value === true || ["true", "yes", "active"].includes(String(value).toLowerCase());
 
 const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
     const value = getHistoryFieldValue(record, key);
@@ -113,7 +120,11 @@ const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
     const hasNewValue = record.newValues !== null && Object.prototype.hasOwnProperty.call(record.newValues, key);
     const newValue = hasNewValue ? record.newValues?.[key] : undefined;
     const changed = record.operation === "UPDATE" && hasNewValue && isHistoryValueChanged(oldValue, newValue);
-
+    if (key === "status") {
+        if (value == null) return "N/A";
+        const active = isTrue(value);
+        return (<Chip label={active ? "Active" : "Inactive"} size="small" sx={{ backgroundClip: active ? "#0b8e14" : "#ea0b0b", color: "#fff" }} />)
+    }
     const sx = {
         px: changed ? 0.75 : 0,
         py: changed ? 0.4 : 0,
