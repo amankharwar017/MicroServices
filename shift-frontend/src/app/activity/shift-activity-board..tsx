@@ -28,6 +28,7 @@ import ShiftHistory from "./shift-history";
 import * as XLSX from "xlsx";
 import { shiftValidationSchema } from "../shift-validation";
 import { historyFields } from "./shift-history";
+import { invalidateShiftById } from "../../redux/cacheSlice";
 import ExcelJS from "exceljs";
 
 const showTimedAlert = (title: string, text: string, icon: "success" | "error") => Swal.fire({ title, text, icon, timer: 2000, timerProgressBar: true, showConfirmButton: false, heightAuto: false, didOpen: (popup) => popup.parentElement!.style.zIndex = "20000" });
@@ -155,9 +156,9 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
     const fetchShifts = async () => {
         try {
-            const sort = sortModel.length > 0 ? `${sortModel[0].field},${sortModel[0].sort}`: "id,asc";
+            const sort = sortModel.length > 0 ? `${sortModel[0].field},${sortModel[0].sort}` : "id,asc";
             const filters = { ...searchParams };
-            const response = await searchShifts( filters, paginationModel.page, paginationModel.pageSize, sort );
+            const response = await searchShifts(filters, paginationModel.page, paginationModel.pageSize, sort);
             dispatch(setShifts(response.data?.content ?? []));
             setTotalRows(response.data?.totalElements ?? 0);
         } catch (error) {
@@ -176,9 +177,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
     const handleBackToList = () => { setShowForm(false); setEditShiftId(null); };
     const handleFormError = (message: string) => { void showTimedAlert("Error!", message, "error"); };
-    type SummaryCountKey = "total" | "active" | "inactive" | "night";
-    const refreshSummaryCards = (_keys: SummaryCountKey[]) => { setSummaryCountsRefresh((previous) => previous + 1); };
-    const refreshShiftData = async () => { await fetchShifts(); };
+    const refreshSummaryCards = () => { setSummaryCountsRefresh((previous) => previous + 1); };
 
 
     const handleFormSuccess = async (
@@ -198,15 +197,16 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
         if (currentEditId === null) {
             await fetchShifts();
-            refreshSummaryCards(["total", "active", "inactive", "night"]);
+            refreshSummaryCards();
         } else if (updatedData) {
-            const previousShift = shifts.find( (shift) => shift.id === currentEditId );
+            const previousShift = shifts.find((shift) => shift.id === currentEditId);
 
             if (previousShift) {
                 const updatedShift = { ...previousShift, ...updatedData, isDeleted: updatedData.status === true ? false : previousShift.isDeleted } as ShiftResponse;
                 const updatedShifts = shifts.map((shift) => shift.id === currentEditId ? updatedShift : shift).filter((shift) =>
                     searchParams.status === true ? shift.status === true : searchParams.status === false ? shift.status === false : true);
                 dispatch(setShifts(updatedShifts));
+                dispatch(invalidateShiftById(currentEditId));
                 if (changes) {
                     const activeDelta = Number(updatedShift.status) - Number(previousShift.status);
                     const inactiveDelta = Number(!updatedShift.status) - Number(!previousShift.status);
@@ -521,7 +521,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             setExcelDialogOpen(false);
             setExcelValidRows([]);
             setExcelInvalidRows([]);
-            await refreshShiftData();
+            await fetchShifts();
             await showTimedAlert("Success!", response.data?.message ?? "Valid shifts saved successfully.", "success");
         } catch (error) {
             console.error("Failed to save Excel records:", error);
@@ -550,7 +550,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                     </IconButton>
                                 </Tooltip>
                             </Paper>
-                            <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate}  reloadToBeginning={reloadToBeginning}/>
+                            <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate} reloadToBeginning={reloadToBeginning} />
                             <Box className="shift-table-card" sx={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}>
                                 <Box className="shift-table-card-content">
                                     <Table<ShiftResponse>
@@ -561,20 +561,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                                 ? ({ row }) => (
                                                     <Typography
                                                         component="button"
-                                                        onClick={() => handleViewHistory(row.original.id)}
-                                                        sx={{
-                                                            border: 0,
-                                                            background: "transparent",
-                                                            padding: 0,
-                                                            color: "#1976d2",
-                                                            fontWeight: 600,
-                                                            cursor: "pointer",
-                                                            fontFamily: "inherit",
-                                                            fontSize: "inherit",
-                                                            textAlign: "left",
-                                                            "&:hover": { textDecoration: "underline" }
-                                                        }}
-                                                    >
+                                                        onClick={() => handleViewHistory(row.original.id)}  sx={{  border: 0,   background: "transparent",  padding: 0, color: "#1976d2",  fontWeight: 600, cursor: "pointer", fontFamily: "inherit",  fontSize: "inherit", textAlign: "left", "&:hover": { textDecoration: "underline" }}} >
                                                         {row.original.shiftCode}
                                                     </Typography>
                                                 )

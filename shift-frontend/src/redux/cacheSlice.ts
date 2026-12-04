@@ -75,6 +75,13 @@ const cacheSlice = createSlice({
                 entry.stale = true;
             });
         },
+        invalidateShiftById: (state, action: PayloadAction<number>) => {
+            const entry = state.shiftsById[action.payload];
+            if (entry) {
+                entry.stale = true;
+            }
+        },
+
     },
     extraReducers: (builder) => {
         builder.addCase(fetchShiftDropdownOptions.fulfilled, (state, action) => {
@@ -95,7 +102,7 @@ const cacheSlice = createSlice({
     },
 });
 
-export const { setDropdownOptions, invalidateDropdownOptions, invalidateAll, } = cacheSlice.actions;
+export const { setDropdownOptions, invalidateDropdownOptions, invalidateAll, invalidateShiftById } = cacheSlice.actions;
 
 export const selectDropdownOptions = (state: RootState) => state.cache.dropdownOptions;
 

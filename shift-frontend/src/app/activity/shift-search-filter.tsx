@@ -24,7 +24,6 @@ interface ShiftSearchFormProps {
   refreshSummaryCounts: number;
   summaryCountsUpdate?: { version: number; activeDelta: number; inactiveDelta: number; nightDelta: number };
   onSearch: (searchData: Record<string, any>) => void;
-  onFiltersChange?: (filters: SearchData, removeFilter: (key: string, value?: string) => void) => void;
   showSearchText?: boolean;
   dashboardLayout?: boolean;
   reloadToBeginning: number;
@@ -32,15 +31,13 @@ interface ShiftSearchFormProps {
 
 type SearchData = Record<string, any>;
 
-function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning }: ShiftSearchFormProps) {
-  const searchInputRef = useRef<HTMLInputElement>(null);
+function ShiftSearchForm({ onSearch,  totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning }: ShiftSearchFormProps) {
   const [showMoreFilters, setShowMoreFilters] = useState(dashboardLayout);
   const [totalShifts, setTotalShifts] = useState(0);
   const [activeShifts, setActiveShifts] = useState(0);
   const [inactiveShifts, setInactiveShifts] = useState(0);
   const [nightShifts, setNightShifts] = useState(0);
   const [summaryMode, setSummaryMode] = useState<"beginning" | "date">("beginning");
-  const previousReloadRef = useRef(reloadToBeginning);
 
   useEffect(() => {
     if (!summaryCountsUpdate || summaryCountsUpdate.version === 0) return;
@@ -123,7 +120,6 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
   }, [reloadToBeginning]);
   
   useEffect(() => {
-    let cancelled = false;
     const fetchSummaryCounts = async () => {
       try {
         const response = summaryMode === "date"
@@ -139,9 +135,6 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
       }
     };
     void fetchSummaryCounts();
-    return () => {
-      cancelled = true;
-    };
   }, [refreshSummaryCounts, summaryMode]);
 
   const filterLabels: Record<string, string> = {
@@ -151,27 +144,20 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     shiftType: "Shift Type",
     status: "Status",
     nightShift: "Night Shift",
-    overtimeAllowed: "Overtime",
-    weeklyOff: "Weekly Off",
     createdDateFrom: "Created From",
     createdDateTo: "Created To",
-    createdAtFrom: "Created From",
-    createdAtTo: "Created To",
-    startTime: "Start Time",
-    endTime: "End Time",
-    applicableDays: "Applicable Days"
   };
 
   const formatFilterValue = (value: unknown): string => {
     if (typeof value === "boolean") return value ? "Active" : "Inactive";
     if (Array.isArray(value)) return value.join(", ");
-    if (value instanceof Set) return [...value].join(", ");
     if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
       return dayjs(value).format("DD-MM-YYYY");
     }
     return String(value);
   };
-
+ 
+  //converting form value into required api value
   const buildFilters = (data: typeof formData, mode = summaryMode): SearchData => {
     const filters: SearchData = {};
     if (data.searchText.trim()) filters.searchText = data.searchText.trim();
@@ -187,11 +173,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
 
   const handleRemoveFilter = (key: string, value?: string) => {
     const currentFilters = buildFilters(formDataRef.current, "date");
-
-    const searchWasApplied =
-      key === "searchText" &&
-      lastSearchRef.current === JSON.stringify(currentFilters);
-
+    const searchWasApplied = key === "searchText" && lastSearchRef.current === JSON.stringify(currentFilters);
     const nextFormData = { ...formDataRef.current };
 
     if (key === "shiftType" && value !== undefined)
@@ -212,8 +194,6 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
 
     const nextFilters = buildFilters(nextFormData);
 
-    onFiltersChange?.(nextFilters, handleRemoveFilter);
-
     if (key !== "searchText" || searchWasApplied) {
       onSearch(nextFilters);
     }
@@ -221,12 +201,9 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
-    const today = getDate();
-    if ((name === "createdDateFrom" || name === "createdDateTo") && value && /^\d{4}-\d{2}-\d{2}$/.test(value) && value > today) return;
     const nextFormData = { ...formData, [name]: value };
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
-    onFiltersChange?.(buildFilters(nextFormData), handleRemoveFilter);
   };
 
   const handleDateChange = (name: "createdDateFrom" | "createdDateTo", value: Dayjs | null) => {
@@ -237,7 +214,6 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     const nextFormData = { ...formDataRef.current, [name]: dateValue };
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
-    onFiltersChange?.(buildFilters(nextFormData, "date"), handleRemoveFilter);
   };
 
   const lastSearchRef = useRef<string | null>(null);
@@ -247,12 +223,10 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     lastSearchRef.current = key;
     onSearch(filters);
   };
+
   const handleSearch = () => {
     if (formDataRef.current.createdDateFrom && formDataRef.current.createdDateTo && formDataRef.current.createdDateFrom > formDataRef.current.createdDateTo) return;
     const searchData = buildFilters(formDataRef.current, "date");
-    const searchKey = JSON.stringify(searchData);
-    if (lastSearchRef.current === searchKey) return;
-    onFiltersChange?.(searchData, handleRemoveFilter);
     searchIfChanged(searchData);
     if (!dashboardLayout) setShowMoreFilters(false);
   };
@@ -264,7 +238,6 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     formDataRef.current = nextData;
     setFormData(nextData);
     const nextFilters = buildFilters(nextData, mode);
-    onFiltersChange?.(buildFilters(nextData, "date"), handleRemoveFilter);
     searchIfChanged(nextFilters);
   };
 
@@ -289,7 +262,6 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     formDataRef.current = resetData;
     setFormData(resetData);
     selectedSummaryRef.current = "active";
-    onFiltersChange?.(buildFilters(resetData, "date"), handleRemoveFilter);
     setShowMoreFilters(false);
     searchIfChanged(resetFilters);
   };
@@ -301,16 +273,13 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
     const nextFormData = { ...formDataRef.current, status: filter === "active" ? true : filter === "inactive" ? false : null, nightShift: filter === "night" ? "true" : "all" };
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
-    const displayFilters = buildFilters(nextFormData, "date");
     const apiFilters = buildFilters(nextFormData, summaryMode);
-    onFiltersChange?.(displayFilters, handleRemoveFilter);
     searchIfChanged(apiFilters);
   };
 
   const updateFilter = (nextFormData: typeof formData) => {
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
-    onFiltersChange?.(buildFilters(nextFormData), handleRemoveFilter);
   };
 
   const handleShiftTypeChange = (value: string | string[]) => {
@@ -348,7 +317,7 @@ function ShiftSearchForm({ onSearch, onFiltersChange, totalRows, refreshSummaryC
                   <Box sx={{ display: dashboardLayout ? "grid" : "block", gridTemplateColumns: dashboardLayout ? "repeat(5, minmax(0, 1fr))" : undefined, gap: dashboardLayout ? 1.5 : undefined, alignItems: "end" }}>
                     <Box className="shift-search-fields" sx={{ position: "relative", display: dashboardLayout ? "contents" : undefined }} onKeyDown={handleKeyDown}>
                       {showSearchText && (
-                        <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange} inputRef={searchInputRef} endIcon={<Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>{formData.searchText.trim() && <CloseIcon onClick={() => handleRemoveFilter("searchText")} sx={{ cursor: "pointer", fontSize: 20, color: "#64748b" }} />}<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} /></Box>} />
+                        <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange}  endIcon={<Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>{formData.searchText.trim() && <CloseIcon onClick={() => handleRemoveFilter("searchText")} sx={{ cursor: "pointer", fontSize: 20, color: "#64748b" }} />}<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} /></Box>} />
                       )}
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">From Date</Typography>
