@@ -53,7 +53,7 @@ public class ShiftService {
     private final ShiftAnalyticsRepository shiftAnalyticsRepository;
 
     @Transactional
-    @CacheEvict(value = "shiftList", allEntries = true)
+    @CacheEvict(value = {"shiftList","shiftById"}, allEntries = true)
     public ResponseEntity<ApiResponseDto> saveMultipleShifts(List<ShiftRequestDto> requests) {
         if (requests == null || requests.isEmpty())
             throw new InvalidShiftRequestException("Atleast one shift is required");
