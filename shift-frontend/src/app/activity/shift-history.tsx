@@ -123,7 +123,7 @@ const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
     if (key === "status") {
         if (value == null) return "N/A";
         const active = isTrue(value);
-        return (<Chip label={active ? "Active" : "Inactive"} size="small" sx={{ backgroundClip: active ? "#0b8e14" : "#ea0b0b", color: "#fff" }} />)
+        return (<Chip label={active ? "Active" : "Inactive"} size="small" sx={{ backgroundColor: active ? "#0b8e14" : "#ea0b0b", color: "#fff" }} />)
     }
     const sx = {
         px: changed ? 0.75 : 0,
