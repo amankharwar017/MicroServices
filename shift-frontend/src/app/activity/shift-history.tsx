@@ -47,16 +47,21 @@ export const historyFields: { header: string; accessorKey: string }[] = [
     { header: "Status", accessorKey: "status" },
     { header: "Created By", accessorKey: "createdBy" },
     { header: "Created On", accessorKey: "createdAt" },
+    { header: "Updated On", accessorKey: "updatedAt" },
     { header: "Updated By", accessorKey: "updatedBy" }
 ];
 
-const formatHistoryValue = (value: unknown): string => {
-    if (value === null || value === undefined || value === "") return "N/A";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
-    if (Array.isArray(value)) return value.length ? value.join(", ") : "N/A";
-    if (typeof value === "object") return JSON.stringify(value);
+const formatHistoryValue = (value: unknown, key: string): string => {
+    if(value === null || value === undefined || value === "") return "N/A";
+    if(typeof value === "boolean"){
+        if(key === "status") return value ? "Active" : "Inactive";
+        return  value ? "Yes" : "No";
+    }
+    if(Array.isArray(value)) return value.length ? value.join(", ") : "N/A";
+    if(typeof value === "object") return JSON.stringify(value);
+
     return String(value);
-};
+}
 
 const isHistoryValueChanged = (oldValue: unknown, newValue: unknown): boolean =>
     JSON.stringify(oldValue ?? null) !== JSON.stringify(newValue ?? null);
@@ -132,7 +137,7 @@ const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
 
     return (
         <Box component="span" sx={{ ...sx, display: "inline-block", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {formatHistoryValue(value)}
+            {formatHistoryValue(value, key)}
         </Box>
     );
 };
