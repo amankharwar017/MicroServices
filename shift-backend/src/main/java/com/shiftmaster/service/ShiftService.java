@@ -2,7 +2,6 @@ package com.shiftmaster.service;
 
 import com.shiftmaster.dto.ApiResponseDto;
 import com.shiftmaster.dto.ShiftAnalyticsDto;
-import com.shiftmaster.dto.ShiftDashboardCountDto;
 import com.shiftmaster.dto.ShiftRequestDto;
 import com.shiftmaster.dto.ShiftResponseDto;
 import com.shiftmaster.dto.ShiftSearchRequestDto;
@@ -11,7 +10,6 @@ import com.shiftmaster.exception.InvalidShiftRequestException;
 import com.shiftmaster.exception.ShiftNotFoundException;
 import com.shiftmaster.mapper.ShiftMapper;
 import com.shiftmaster.repository.ShiftAnalyticsRepository;
-import com.shiftmaster.repository.ShiftCountRepository;
 import com.shiftmaster.repository.ShiftRepository;
 import com.shiftmaster.util.ShiftUtil;
 import com.shiftmaster.validator.ShiftValidator;
@@ -31,9 +29,12 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -47,28 +48,28 @@ public class ShiftService {
     private final ShiftHistoryService shiftHistoryService;
     private final ObjectMapper objectMapper;
     private final Validator beanValidator;
-    private final ShiftCountRepository shiftCountRepository;
     private final ShiftEmailService shiftEmailService;
     private final ShiftNotificationService shiftNotificationService;
     private final ShiftAnalyticsRepository shiftAnalyticsRepository;
 
     @Transactional
     @CacheEvict(value = "shiftList", allEntries = true)
-    public ResponseEntity<ApiResponseDto> saveMultipleShifts(List<ShiftRequestDto> requests){
-        if(requests == null || requests.isEmpty()) throw new InvalidShiftRequestException("Atleast one shift is required");
+    public ResponseEntity<ApiResponseDto> saveMultipleShifts(List<ShiftRequestDto> requests) {
+        if (requests == null || requests.isEmpty())
+            throw new InvalidShiftRequestException("Atleast one shift is required");
         List<String> operations = new ArrayList<>();
-        List<ShiftResponseDto> savedShifts = requests.stream().map(request ->{
+        List<ShiftResponseDto> savedShifts = requests.stream().map(request -> {
             boolean isNew = request.getId() == null;
-            Shift shift = isNew ? new Shift() : shiftRepository.findById(request.getId()).orElseThrow(()-> new ShiftNotFoundException("shift not found with id :" + request.getId()));
+            Shift shift = isNew ? new Shift() : shiftRepository.findById(request.getId()).orElseThrow(() -> new ShiftNotFoundException("shift not found with id :" + request.getId()));
             ShiftResponseDto odlValues = isNew ? null : shiftMapper.toResponse(shift);
             String operation = isNew ? "CREATE" : !odlValues.isStatus() && Boolean.TRUE.equals(request.getStatus()) ? "REACTIVATED" : "UPDATE";
             operations.add(operation);
-            if(isNew){
+            if (isNew) {
                 shiftValidator.validateShiftForSave(request);
-            }else{
+            } else {
                 shiftValidator.validateShiftForUpdate(request.getId(), request);
             }
-            BeanUtils.copyProperties(request,shift);
+            BeanUtils.copyProperties(request, shift);
             if (Boolean.TRUE.equals(request.getStatus()))
                 shift.setDeleted(false);
             shiftUtil.setApplicableDays(request, shift);
@@ -129,17 +130,68 @@ public class ShiftService {
 
 
     public List<Map<String, Object>> getCreationTrends(String level, ShiftSearchRequestDto filters) {
-        return shiftAnalyticsRepository.getCreationTrends(level, filters);
+
+        ShiftSearchRequestDto safeFilters = filters != null ? filters : new ShiftSearchRequestDto();
+        LocalDateTime createdDateFrom = safeFilters.getCreatedDateFrom() != null ? safeFilters.getCreatedDateFrom().atStartOfDay() : null;
+        LocalDateTime createdDateTo = safeFilters.getCreatedDateTo() != null ? safeFilters.getCreatedDateTo().plusDays(1).atStartOfDay() : null;
+        List<String> shiftTypes = safeFilters.getShiftType() == null || safeFilters.getShiftType().isEmpty() ? null : safeFilters.getShiftType().stream().map(String::toUpperCase).toList();
+
+        String normalizedLevel = level == null ? "" : level.trim().toUpperCase(Locale.ROOT);
+        List<ShiftAnalyticsRepository.TrendCount> trends;
+
+        switch (normalizedLevel) {
+
+            case "YEARLY" ->
+                    trends = shiftAnalyticsRepository.getYearlyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "MONTHLY" ->
+                    trends = shiftAnalyticsRepository.getMonthlyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "WEEKLY" ->
+                    trends = shiftAnalyticsRepository.getWeeklyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "DAILY" ->
+                    trends = shiftAnalyticsRepository.getDailyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            default -> throw new IllegalArgumentException("Invalid trend level. Use YEARLY, MONTHLY, WEEKLY or DAILY");
+        }
+
+        return trends.stream().map(row -> {
+            Map<String, Object> data = new java.util.HashMap<>();
+            data.put("month", row.getPeriod());
+            data.put("count", row.getCount());
+            return data;
+        }).toList();
     }
 
-    @Transactional(readOnly = true)
-    public ShiftDashboardCountDto getCounts() {
-        return shiftCountRepository.getCounts();
-    }
 
     public ShiftAnalyticsDto getShiftAnalytics(ShiftSearchRequestDto filters) {
-        return shiftAnalyticsRepository.getShiftAnalytics(filters);
+
+        ShiftSearchRequestDto safeFilters = filters != null ? filters : new ShiftSearchRequestDto();
+        LocalDateTime createdDateFrom = safeFilters.getCreatedDateFrom() != null ? safeFilters.getCreatedDateFrom().atStartOfDay() : null;
+        LocalDateTime createdDateTo = safeFilters.getCreatedDateTo() != null ? safeFilters.getCreatedDateTo().plusDays(1).atStartOfDay() : null;
+        List<String> shiftTypes = safeFilters.getShiftType() == null || safeFilters.getShiftType().isEmpty()
+                ? null : safeFilters.getShiftType().stream().map(String::toUpperCase).toList();
+
+        long total = shiftAnalyticsRepository.getTotal(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+        Map<String, Long> shiftsByType = new LinkedHashMap<>();
+        for (ShiftAnalyticsRepository.ShiftTypeCount row : shiftAnalyticsRepository.getCountByType(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift())) {
+            shiftsByType.put(row.getShiftType(), row.getCount());
+        }
+
+        Map<String, Long> activeByType = new LinkedHashMap<>();
+        for (ShiftAnalyticsRepository.ShiftTypeCount row : shiftAnalyticsRepository.getCountByTypeAndStatus(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift(), true)) {
+            activeByType.put(row.getShiftType(), row.getCount());
+        }
+
+        Map<String, Long> inactiveByType = new LinkedHashMap<>();
+        for (ShiftAnalyticsRepository.ShiftTypeCount row : shiftAnalyticsRepository.getCountByTypeAndStatus(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift(), false)) {
+            inactiveByType.put(row.getShiftType(), row.getCount());
+        }
+
+        long active = activeByType.values().stream().mapToLong(Long::longValue).sum();
+        long inactive = inactiveByType.values().stream().mapToLong(Long::longValue).sum();
+        long nightShift = shiftAnalyticsRepository.getNightShiftCount(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+
+        return new ShiftAnalyticsDto(total, active, inactive, nightShift, shiftsByType, activeByType, inactiveByType);
     }
+
 
     public List<String> validateSingleShift(Map<String, Object> row) {
         Set<String> errors = new LinkedHashSet<>();

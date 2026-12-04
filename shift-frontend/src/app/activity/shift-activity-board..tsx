@@ -200,9 +200,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             await fetchShifts();
             refreshSummaryCards(["total", "active", "inactive", "night"]);
         } else if (updatedData) {
-            const previousShift = shifts.find(
-                (shift) => shift.id === currentEditId
-            );
+            const previousShift = shifts.find( (shift) => shift.id === currentEditId );
 
             if (previousShift) {
                 const updatedShift = { ...previousShift, ...updatedData, isDeleted: updatedData.status === true ? false : previousShift.isDeleted } as ShiftResponse;
@@ -261,11 +259,12 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             setDeleteDialogOpen(true);
         }
     };
+
     const handleSearch = (searchData: Record<string, any>) => {
         setSearchParams(searchData);
         setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
-
     };
+
     const handleReload = () => {
         setSearchParams({ status: true });
         setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });

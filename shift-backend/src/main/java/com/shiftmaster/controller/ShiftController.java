@@ -3,7 +3,6 @@ package com.shiftmaster.controller;
 import com.shiftmaster.dto.ApiResponseDto;
 import com.shiftmaster.dto.DropdownOptionsDto;
 import com.shiftmaster.dto.ShiftAnalyticsDto;
-import com.shiftmaster.dto.ShiftDashboardCountDto;
 import com.shiftmaster.dto.ShiftHistoryResponseDto;
 import com.shiftmaster.dto.ShiftRequestDto;
 import com.shiftmaster.dto.ShiftResponseDto;
@@ -102,22 +101,15 @@ public class ShiftController {
         return ResponseEntity.ok(dropdownService.getDropdownOptions());
     }
 
-
     @GetMapping("creation-trends")
     public ResponseEntity<List<Map<String, Object>>> getCreationTrends(@RequestParam String level, ShiftSearchRequestDto filters) {
         return ResponseEntity.ok(shiftService.getCreationTrends(level, filters));
     }
 
-
     @PostMapping("/internal/validate")
     public ResponseEntity<List<String>> validateShift(
             @RequestBody Map<String, Object> request) {
         return ResponseEntity.ok(shiftService.validateSingleShift(request));
-    }
-
-    @GetMapping("/dashboard-counts")
-    public ResponseEntity<ShiftDashboardCountDto> getDashboardCounts() {
-        return ResponseEntity.ok(shiftService.getCounts());
     }
 
     @GetMapping("/summary-count")
