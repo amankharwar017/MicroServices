@@ -44,9 +44,13 @@ public class UserService {
 
     public LoginResponseDto authenticate(LoginRequestDto request) {
         AppUser user = appUserRepository.findByUsername(request.getUsername()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not a valid user."));
-        if (!user.isEnabled()) {throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User is inactive. Please contact your administrator.");}
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password.");}
-        TokenRequestDto tokenRequest = new TokenRequestDto(user.getUsername(), user.getRole(),user.getId());
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User is inactive. Please contact your administrator.");
+        }
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password.");
+        }
+        TokenRequestDto tokenRequest = new TokenRequestDto(user.getUsername(), user.getRole(), user.getId());
         Map<String, String> tokenResponse = authServiceClient.generateToken(tokenRequest);
         return new LoginResponseDto(user.getUsername(), user.getRole(), tokenResponse.get("token"), tokenResponse.get("tokenType"));
     }

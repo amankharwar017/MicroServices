@@ -31,7 +31,7 @@ interface ShiftSearchFormProps {
 
 type SearchData = Record<string, any>;
 
-function ShiftSearchForm({ onSearch,  totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning }: ShiftSearchFormProps) {
+function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning }: ShiftSearchFormProps) {
   const [showMoreFilters, setShowMoreFilters] = useState(dashboardLayout);
   const [totalShifts, setTotalShifts] = useState(0);
   const [activeShifts, setActiveShifts] = useState(0);
@@ -118,7 +118,7 @@ function ShiftSearchForm({ onSearch,  totalRows, refreshSummaryCounts, summaryCo
     setFormData(resetData);
     selectedSummaryRef.current = "active";
   }, [reloadToBeginning]);
-  
+
   useEffect(() => {
     const fetchSummaryCounts = async () => {
       try {
@@ -156,7 +156,7 @@ function ShiftSearchForm({ onSearch,  totalRows, refreshSummaryCounts, summaryCo
     }
     return String(value);
   };
- 
+
   //converting form value into required api value
   const buildFilters = (data: typeof formData, mode = summaryMode): SearchData => {
     const filters: SearchData = {};
@@ -317,7 +317,7 @@ function ShiftSearchForm({ onSearch,  totalRows, refreshSummaryCounts, summaryCo
                   <Box sx={{ display: dashboardLayout ? "grid" : "block", gridTemplateColumns: dashboardLayout ? "repeat(5, minmax(0, 1fr))" : undefined, gap: dashboardLayout ? 1.5 : undefined, alignItems: "end" }}>
                     <Box className="shift-search-fields" sx={{ position: "relative", display: dashboardLayout ? "contents" : undefined }} onKeyDown={handleKeyDown}>
                       {showSearchText && (
-                        <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange}  endIcon={<Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>{formData.searchText.trim() && <CloseIcon onClick={() => handleRemoveFilter("searchText")} sx={{ cursor: "pointer", fontSize: 20, color: "#64748b" }} />}<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} /></Box>} />
+                        <TextField label="Shift Code / Shift Name" name="searchText" value={formData.searchText} onChange={handleChange} endIcon={<Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>{formData.searchText.trim() && <CloseIcon onClick={() => handleRemoveFilter("searchText")} sx={{ cursor: "pointer", fontSize: 20, color: "#64748b" }} />}<SearchIcon onClick={handleSearch} sx={{ color: "#f8fcff", bgcolor: "#01070c", borderRadius: "50%", padding: "3px", cursor: "pointer" }} /></Box>} />
                       )}
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">From Date</Typography>

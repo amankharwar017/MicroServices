@@ -35,15 +35,15 @@ public interface ShiftAnalyticsRepository extends JpaRepository<Shift, Long> {
 
 
     @Query("""
-        SELECT s.shiftType AS shiftType, COUNT(s) AS count
-        FROM Shift s
-        WHERE (:createdDateFrom IS NULL OR s.createdAt >= :createdDateFrom)
-          AND (:createdDateTo IS NULL OR s.createdAt < :createdDateTo)
-          AND (:shiftTypes IS NULL OR UPPER(s.shiftType) IN :shiftTypes)
-          AND (:filterStatus IS NULL OR s.status = :filterStatus)
-          AND (:filterNightShift IS NULL OR s.nightShift = :filterNightShift)
-        GROUP BY s.shiftType
-        """)
+            SELECT s.shiftType AS shiftType, COUNT(s) AS countō
+            FROM Shift s
+            WHERE (:createdDateFrom IS NULL OR s.createdAt >= :createdDateFrom)
+              AND (:createdDateTo IS NULL OR s.createdAt < :createdDateTo)
+              AND (:shiftTypes IS NULL OR UPPER(s.shiftType) IN :shiftTypes)
+              AND (:filterStatus IS NULL OR s.status = :filterStatus)
+              AND (:filterNightShift IS NULL OR s.nightShift = :filterNightShift)
+            GROUP BY s.shiftType
+            """)
     List<ShiftTypeCount> getCountByType(@Param("createdDateFrom") LocalDateTime createdDateFrom, @Param("createdDateTo") LocalDateTime createdDateTo,
                                         @Param("shiftTypes") List<String> shiftTypes, @Param("filterStatus") Boolean filterStatus, @Param("filterNightShift") Boolean filterNightShift);
 

@@ -556,7 +556,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                                 ? ({ row }) => (
                                                     <Typography
                                                         component="button"
-                                                        onClick={() => handleViewHistory(row.original.id)}  sx={{  border: 0,   background: "transparent",  padding: 0, color: "#1976d2",  fontWeight: 600, cursor: "pointer", fontFamily: "inherit",  fontSize: "inherit", textAlign: "left", "&:hover": { textDecoration: "underline" }}} >
+                                                        onClick={() => handleViewHistory(row.original.id)} sx={{ border: 0, background: "transparent", padding: 0, color: "#1976d2", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", textAlign: "left", "&:hover": { textDecoration: "underline" } }} >
                                                         {row.original.shiftCode}
                                                     </Typography>
                                                 )

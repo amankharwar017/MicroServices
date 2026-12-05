@@ -26,7 +26,7 @@ type DashboardFilterBarProps = {
     optionsData: { shiftTypes?: Option[] } | null;
 };
 
-export default function DashboardFilterBar({ filters, appliedFilters,setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData}: DashboardFilterBarProps) {
+export default function DashboardFilterBar({ filters, appliedFilters, setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData }: DashboardFilterBarProps) {
     const chips: { label: string; type: string; value?: string }[] = [];
 
     appliedFilters.shiftTypes.forEach(value => {
@@ -50,7 +50,7 @@ export default function DashboardFilterBar({ filters, appliedFilters,setFilters,
     }
 
     const today = dayjs().format("YYYY-MM-DD");
-    
+
     //after cross button press in chip
     const removeFilter = (type: string, value?: string) => {
         let nextFilters: ShiftDashboardFilters = appliedFilters;
@@ -116,7 +116,7 @@ export default function DashboardFilterBar({ filters, appliedFilters,setFilters,
                         setFilters(prev => ({ ...prev, createdDateTo: value }));
                         setAppliedFilters(prev => ({ ...prev, createdDateTo: value }));
                     }}
-                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: filters.createdDateFrom || undefined,  max: today } }}
+                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: filters.createdDateFrom || undefined, max: today } }}
                 />
 
                 <MultiselectAutoComplete

@@ -32,7 +32,8 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
     const displayCount = isServerPagination ? totalCount : shifts.length;
 
     const columns: MRT_ColumnDef<ShiftResponse>[] = useMemo(() => [
-        { accessorKey: "shiftCode", header: "Shift Code", size: 130, enableSorting: true,
+        {
+            accessorKey: "shiftCode", header: "Shift Code", size: 130, enableSorting: true,
             Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => (
                 <Typography component="button" onClick={() => { setHistoryShiftId(row.original.id); setHistoryShiftCode(row.original.shiftCode ?? ""); }} sx={{ border: 0, background: "transparent", padding: 0, color: "#1976d2", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", textAlign: "left", "&:hover": { textDecoration: "underline" } }}>
                     {row.original.shiftCode}
@@ -44,16 +45,20 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
         { accessorKey: "startTime", header: "Start Time", size: 110 },
         { accessorKey: "endTime", header: "End Time", size: 110 },
         { accessorKey: "workingHours", header: "Working Hours", size: 130 },
-        { accessorKey: "nightShift",  header: "Night Shift", size: 110,
+        {
+            accessorKey: "nightShift", header: "Night Shift", size: 110,
             Cell: ({ row }) => <Chip label={row.original.nightShift ? "Yes" : "No"} size="small" color={row.original.nightShift ? "warning" : "default"} variant={row.original.nightShift ? "filled" : "outlined"} />
         },
-        { accessorKey: "overtimeAllowed", header: "Overtime", size: 110,
+        {
+            accessorKey: "overtimeAllowed", header: "Overtime", size: 110,
             Cell: ({ row }) => <Chip label={row.original.overtimeAllowed ? "Yes" : "No"} size="small" color={row.original.overtimeAllowed ? "success" : "default"} variant={row.original.overtimeAllowed ? "filled" : "outlined"} />
         },
-        { accessorKey: "status", header: "Status", size: 120,
+        {
+            accessorKey: "status", header: "Status", size: 120,
             Cell: ({ row }) => <Chip label={row.original.status ? "Active" : "Inactive"} size="small" sx={row.original.status ? { backgroundColor: "#0b8e14", color: "#fff" } : { backgroundColor: "#ea0b0b", color: "#fff" }} />
         },
-        { accessorKey: "createdAt", header: "Created At", size: 160, enableSorting: true,
+        {
+            accessorKey: "createdAt", header: "Created At", size: 160, enableSorting: true,
             Cell: ({ row }) => {
                 const value = row.original.createdAt;
                 if (!value) return "-";

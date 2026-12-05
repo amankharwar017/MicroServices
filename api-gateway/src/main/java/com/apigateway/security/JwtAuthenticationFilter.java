@@ -41,7 +41,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 .uri("https://auth-service-fr33.onrender.com/auth/validate")
                 .header("Authorization", authHeader)
                 .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {}
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {
+                            }
                 ).flatMap(authResponse -> {
                     Object usernameObject = authResponse.get("username");
                     Object roleObject = authResponse.get("role");
@@ -54,10 +55,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     String role = String.valueOf(roleObject);
                     String userId = String.valueOf(userIdObject);
                     ServerWebExchange modifiedExchange = exchange.mutate().request(request -> request.headers(headers -> {
-                                        headers.set("X-Username", username);
-                                        headers.set("X-Role", role);
-                                        headers.set("X-User-Id", userId);
-                                    })).build();
+                        headers.set("X-Username", username);
+                        headers.set("X-Role", role);
+                        headers.set("X-User-Id", userId);
+                    })).build();
                     return chain.filter(modifiedExchange);
                 }).onErrorResume(exception -> {
                     exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);

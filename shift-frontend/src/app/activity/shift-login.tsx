@@ -102,7 +102,7 @@ function ShiftLogin({ onLoginSuccess }: LoginProps) {
                 } else if (err.response?.status === 403) {
                     setError(typeof responseMessage === "string" ? responseMessage : "User is inactive. Please contact your administrator.");
                 } else if (err.response?.status === 401) {
-                    setError(typeof responseMessage === "string"? responseMessage: "Invalid username or password.");
+                    setError(typeof responseMessage === "string" ? responseMessage : "Invalid username or password.");
                 } else {
                     setError("Login failed. Please try again.");
                 }
