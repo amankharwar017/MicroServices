@@ -21,7 +21,7 @@ export type ShiftAnalytics = {
     total: number;
     active: number;
     inactive: number;
-    creationTrends: { month: string; count: number }[];
+    creationTrends: { period: string; count: number }[];
     shiftsByType: { name: string; count: number; active: number; inactive: number }[];
     nightDistribution: { name: string; count: number }[];
 };

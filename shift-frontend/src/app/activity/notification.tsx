@@ -47,11 +47,12 @@ function Notification() {
         return () => window.removeEventListener("shift-notification-update", handleShiftNotificationUpdate);
     }, [fetchNotifications, page]);
 
-    useEffect(() => { if (open) void fetchNotifications(page);}, [open, fetchNotifications, page]);
+    useEffect(() => { if (open) void fetchNotifications(page); }, [open, fetchNotifications, page]);
 
-    useEffect(() => {void fetchNotifications(0);}, []);
+    useEffect(() => { void fetchNotifications(0); }, []);
 
     const handleNotificationClick = (event: MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
+
     const handleMarkAsRead = async (notification: ShiftNotification) => {
         if (isNotificationRead(notification)) return;
         setMarkingId(notification.id);
@@ -65,10 +66,12 @@ function Notification() {
             setMarkingId(null);
         }
     };
+
     const handleNotificationSelect = (notification: ShiftNotification) => {
         setSelectedNotification(notification);
         void handleMarkAsRead(notification);
     };
+
     const handleMarkAllAsRead = async () => {
         if (unreadCount === 0) return;
         setMarkingAll(true);
@@ -82,15 +85,18 @@ function Notification() {
             setMarkingAll(false);
         }
     };
+
     const handlePageChange = (newPage: number) => {
         if (newPage < 0 || newPage >= totalPages || loading) return;
         setPage(newPage);
     };
+
     const formatDate = (date: string) => {
         const parsedDate = new Date(date);
         if (Number.isNaN(parsedDate.getTime())) return date;
         return parsedDate.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     };
+
     return (
         <>
             <Tooltip title="Notifications">

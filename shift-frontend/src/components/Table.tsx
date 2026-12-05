@@ -5,6 +5,7 @@ import { MaterialReactTable, useMaterialReactTable } from "material-react-table"
 import type { MRT_ColumnDef, MRT_TableOptions } from "material-react-table";
 import type { ReactNode } from "react";
 import type { SxProps, Theme } from "@mui/material/styles";
+
 interface TableProps<TData extends object> {
   data: TData[];
   columns: MRT_ColumnDef<TData>[];
@@ -24,29 +25,13 @@ interface TableProps<TData extends object> {
   countSx?: SxProps<Theme>;
   tableOptions?: Partial<MRT_TableOptions<TData>>;
 }
+
 const combineSx = (base: SxProps<Theme>, custom?: SxProps<Theme>): SxProps<Theme> => {
   if (!custom) return base;
   return [base, ...(Array.isArray(custom) ? custom : [custom])] as SxProps<Theme>;
 };
-function Table<TData extends object>({
-  data,
-  columns,
-  getRowId,
-  renderRowActions,
-  title,
-  subtitle,
-  recordCount,
-  countText,
-  emptyMessage = "No records found",
-  enableRowActions = false,
-  enablePagination = true,
-  maxHeight = 500,
-  headerSx,
-  titleSx,
-  subtitleSx,
-  countSx,
-  tableOptions = {},
-}: TableProps<TData>) {
+
+function Table<TData extends object>({ data, columns, getRowId, renderRowActions, title, subtitle, recordCount, countText, emptyMessage = "No records found", enableRowActions = false, enablePagination = true, maxHeight = 500, headerSx, titleSx, subtitleSx, countSx,tableOptions = {},}: TableProps<TData>) {
   const table = useMaterialReactTable<TData>({
     positionActionsColumn: "first",
     positionGlobalFilter: "left",
@@ -74,11 +59,7 @@ function Table<TData extends object>({
       size: "small",
       slotProps: {
         input: {
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon fontSize="small" />
-            </InputAdornment>
-          ),
+          startAdornment: ( <InputAdornment position="start"> <SearchIcon fontSize="small" /> </InputAdornment> ),
           endAdornment: table.getState().globalFilter ? (
             <InputAdornment position="end">
               <IconButton size="small" aria-label="Clear search" onClick={() => table.setGlobalFilter("")} edge="end">
@@ -88,39 +69,13 @@ function Table<TData extends object>({
           ) : undefined,
         },
       },
-      sx: {
-        width: "100%",
-        maxWidth: 280,
-        minWidth: 0,
-        "& .MuiOutlinedInput-root": { height: 40, backgroundColor: "#ffffff" },
-        "& .MuiInputAdornment-root": { color: "#64748b" },
-      },
+      sx: { width: "100%", maxWidth: 280, minWidth: 0, "& .MuiOutlinedInput-root": { height: 40, backgroundColor: "#ffffff" }, "& .MuiInputAdornment-root": { color: "#64748b" }, },
     }),
-    muiTopToolbarProps: {
-      sx: {
-        minHeight: "56px",
-        backgroundColor: "#ffffff",
-        padding: { xs: "4px 8px", sm: "4px 16px" },
-        "& .MuiBox-root": { alignItems: "center", flexWrap: "wrap", minWidth: 0 },
-        "& .MuiCollapse-root": { minWidth: 0 },
-      },
-    },
+    muiTopToolbarProps: { sx: { minHeight: "56px", backgroundColor: "#ffffff", padding: { xs: "4px 8px", sm: "4px 16px" }, "& .MuiBox-root": { alignItems: "center", flexWrap: "wrap", minWidth: 0 }, "& .MuiCollapse-root": { minWidth: 0 }, },},
     muiTableContainerProps: { sx: { maxHeight, overflow: "auto" } },
     muiTablePaperProps: { elevation: 0, sx: { width: "100%", boxShadow: "none" } },
     muiTableBodyRowProps: { hover: true },
-    muiTableHeadCellProps: {
-      sx: {
-        fontSize: "0.78rem",
-        fontWeight: 700,
-        color: "#ffffff",
-        backgroundColor: "#111111",
-        borderBottom: "none",
-        "& .Mui-TableHeadCell-Content": { color: "#ffffff" },
-        "& .MuiTableSortLabel-root": { color: "#ffffff" },
-        "& .MuiTableSortLabel-icon": { color: "#ffffff !important" },
-        "& .MuiButtonBase-root": { color: "#ffffff" },
-      },
-    },
+    muiTableHeadCellProps: { sx: { fontSize: "0.78rem", fontWeight: 700, color: "#ffffff", backgroundColor: "#111111", borderBottom: "none", "& .Mui-TableHeadCell-Content": { color: "#ffffff" }, "& .MuiTableSortLabel-root": { color: "#ffffff" }, "& .MuiTableSortLabel-icon": { color: "#ffffff !important" }, "& .MuiButtonBase-root": { color: "#ffffff" }, }, },
     muiTableBodyCellProps: { sx: { fontSize: "14px" } },
     muiBottomToolbarProps: {
       sx: {
@@ -136,9 +91,7 @@ function Table<TData extends object>({
       },
     },
     muiPaginationProps: { rowsPerPageOptions: [5, 10, 20, 50], showRowsPerPage: true, shape: "rounded" },
-    renderEmptyRowsFallback: () => (
-      <Box sx={{ p: 4, textAlign: "center", color: "text.secondary" }}>{emptyMessage}</Box>
-    ),
+    renderEmptyRowsFallback: () => (<Box sx={{ p: 4, textAlign: "center", color: "text.secondary" }}>{emptyMessage}</Box>),
     ...tableOptions,
     columns,
     data,
@@ -166,4 +119,5 @@ function Table<TData extends object>({
     </>
   );
 }
+
 export default Table;

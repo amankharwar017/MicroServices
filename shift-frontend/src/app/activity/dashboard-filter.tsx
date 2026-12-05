@@ -26,16 +26,7 @@ type DashboardFilterBarProps = {
     optionsData: { shiftTypes?: Option[] } | null;
 };
 
-export default function DashboardFilterBar({
-    filters,
-    appliedFilters,
-    setFilters,
-    setAppliedFilters,
-    onApply,
-    onReset,
-    onRemoveChip,
-    optionsData
-}: DashboardFilterBarProps) {
+export default function DashboardFilterBar({ filters, appliedFilters,setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData}: DashboardFilterBarProps) {
     const chips: { label: string; type: string; value?: string }[] = [];
 
     appliedFilters.shiftTypes.forEach(value => {
@@ -59,7 +50,8 @@ export default function DashboardFilterBar({
     }
 
     const today = dayjs().format("YYYY-MM-DD");
-
+    
+    //after cross button press in chip
     const removeFilter = (type: string, value?: string) => {
         let nextFilters: ShiftDashboardFilters = appliedFilters;
 
@@ -108,10 +100,7 @@ export default function DashboardFilterBar({
                         if (value > today) return;
                         setFilters(prev => ({ ...prev, createdDateFrom: value }));
                     }}
-                    slotProps={{
-                        inputLabel: { shrink: true },
-                        htmlInput: { max: today }
-                    }}
+                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
                 />
 
                 <TextField

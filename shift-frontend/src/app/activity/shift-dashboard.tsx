@@ -40,7 +40,6 @@ export default function ShiftDashboard() {
     const [failed, setFailed] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [summaryCounts, setSummaryCounts] = useState<{ total: number; active: number; inactive: number; night: number; } | null>(null);
-    const dispatch = useDispatch<AppDispatch>();
     const dropdownOptions = useSelector(selectFreshDropdownOptions);
     const [filters, setFilters] = useState<ShiftDashboardFilters>(defaultFilters);
     const [appliedFilters, setAppliedFilters] = useState<ShiftDashboardFilters>(defaultFilters);
@@ -54,6 +53,7 @@ export default function ShiftDashboard() {
     const [drilldownPageSize, setDrilldownPageSize] = useState(10);
     const [drilldownSearchParams, setDrilldownSearchParams] = useState<Record<string, unknown>>({});
     const abortControllerRef = useRef<AbortController | null>(null);
+    const dispatch = useDispatch<AppDispatch>();
 
     useEffect(() => {
         void dispatch(fetchShiftDropdownOptions());
@@ -79,8 +79,7 @@ export default function ShiftDashboard() {
     // ---- API 2: Creation Trends ----
     const fetchCreationTrends = async (
         level: "YEARLY" | "MONTHLY" | "WEEKLY" | "DAILY",
-        activeFilters: ShiftDashboardFilters = appliedFilters
-    ) => {
+        activeFilters: ShiftDashboardFilters = appliedFilters) => {
         const response = await getCreationTrends(level, getTrendFilterParams(level, activeFilters));
         setTrendLevel(level);
         setAnalytics(prev => ({
@@ -374,7 +373,7 @@ export default function ShiftDashboard() {
     // 1. Shift Creation Trends Table Data
     const trendsTableData: TableBreakdownRow[] = useMemo(() => {
         if (!analytics?.creationTrends) return [];
-        return analytics.creationTrends.map(item => ({ category: item.month, count: item.count }));
+        return analytics.creationTrends.map(item => ({ category: item.period, count: item.count }));
     }, [analytics]);
 
     // 2. Shifts by Type Table Data
@@ -512,7 +511,7 @@ export default function ShiftDashboard() {
                         <ColumnChart
                             title="Shift Creation Trends"
                             data={analytics.creationTrends}
-                            categoryField="month"
+                            categoryField="period"
                             valueFields={[{ field: "count", name: "Shifts", color: "#1976d2" }]}
                             drillDown
                             engine={engine}
