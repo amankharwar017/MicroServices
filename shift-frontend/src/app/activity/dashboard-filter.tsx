@@ -108,7 +108,10 @@ export default function DashboardFilterBar({
                         if (value > today) return;
                         setFilters(prev => ({ ...prev, createdDateFrom: value }));
                     }}
-                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+                    slotProps={{
+                        inputLabel: { shrink: true },
+                        htmlInput: { max: today }
+                    }}
                 />
 
                 <TextField
@@ -120,10 +123,11 @@ export default function DashboardFilterBar({
                     onChange={event => {
                         const value = event.target.value;
                         if (value > today) return;
+                        if (filters.createdDateFrom && value < filters.createdDateFrom) return;
                         setFilters(prev => ({ ...prev, createdDateTo: value }));
                         setAppliedFilters(prev => ({ ...prev, createdDateTo: value }));
                     }}
-                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: filters.createdDateFrom || undefined,  max: today } }}
                 />
 
                 <MultiselectAutoComplete

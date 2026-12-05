@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 
 @Service
@@ -35,7 +36,7 @@ public class ShiftNotificationService {
         notification.setType(type);
         notification.setShiftId(shiftId);
         notification.setRead(false);
-        notification.setCreatedAt(LocalDateTime.now());
+        notification.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
         entityManager.persist(notification);
     }
 

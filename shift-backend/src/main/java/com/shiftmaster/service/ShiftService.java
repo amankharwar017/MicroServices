@@ -138,23 +138,17 @@ public class ShiftService {
 
         String normalizedLevel = level == null ? "" : level.trim().toUpperCase(Locale.ROOT);
         List<ShiftAnalyticsRepository.TrendCount> trends;
-
         switch (normalizedLevel) {
-
-            case "YEARLY" ->
-                    trends = shiftAnalyticsRepository.getYearlyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
-            case "MONTHLY" ->
-                    trends = shiftAnalyticsRepository.getMonthlyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
-            case "WEEKLY" ->
-                    trends = shiftAnalyticsRepository.getWeeklyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
-            case "DAILY" ->
-                    trends = shiftAnalyticsRepository.getDailyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "YEARLY" -> trends = shiftAnalyticsRepository.getYearlyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "MONTHLY" -> trends = shiftAnalyticsRepository.getMonthlyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "WEEKLY" -> trends = shiftAnalyticsRepository.getWeeklyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
+            case "DAILY" -> trends = shiftAnalyticsRepository.getDailyCreationTrends(createdDateFrom, createdDateTo, shiftTypes, safeFilters.getStatus(), safeFilters.getNightShift());
             default -> throw new IllegalArgumentException("Invalid trend level. Use YEARLY, MONTHLY, WEEKLY or DAILY");
         }
 
         return trends.stream().map(row -> {
             Map<String, Object> data = new java.util.HashMap<>();
-            data.put("month", row.getPeriod());
+            data.put("period", row.getPeriod());
             data.put("count", row.getCount());
             return data;
         }).toList();

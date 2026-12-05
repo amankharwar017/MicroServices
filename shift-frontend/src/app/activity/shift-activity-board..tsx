@@ -187,20 +187,16 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         const currentEditId = editShiftId;
         setShowForm(false);
         setEditShiftId(null);
-
         if (message === "No changes detected.") {
             await showTimedAlert("Info!", message, "success");
             return;
         }
-
         window.dispatchEvent(new Event("shift-notification-update"));
-
         if (currentEditId === null) {
             await fetchShifts();
             refreshSummaryCards();
         } else if (updatedData) {
             const previousShift = shifts.find((shift) => shift.id === currentEditId);
-
             if (previousShift) {
                 const updatedShift = { ...previousShift, ...updatedData, isDeleted: updatedData.status === true ? false : previousShift.isDeleted } as ShiftResponse;
                 const updatedShifts = shifts.map((shift) => shift.id === currentEditId ? updatedShift : shift).filter((shift) =>
@@ -217,7 +213,6 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                 }
             }
         }
-
         await showTimedAlert("Success!", message, "success");
     };
 
