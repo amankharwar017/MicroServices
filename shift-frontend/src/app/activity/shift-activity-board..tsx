@@ -280,7 +280,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             const allShifts = shifts;
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet("Shift Master");
-            const headers = shiftResponseHeaders.filter((header) => header !== "id" && header !== "isDeleted" && allShifts.some((shift) => header in shift));
+            const headers = shiftResponseHeaders.filter((header) => !["id", "isDeleted", "createdBy", "updatedBy", "updatedAt"].includes(header) && allShifts.some((shift) => header in shift));
             worksheet.addRow(headers.map(h => h.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())));
             allShifts.forEach((shift) => worksheet.addRow(headers.map((header) => { const value = shift[header as keyof ShiftResponse]; return header === "createdAt" || header === "updatedAt" ? formatExcelDateTime(value as string) : header === "status" ? (value ? "Active" : "Inactive") : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(header) ? (value ? "Yes" : "No") : Array.isArray(value) ? value.join(", ") : value ?? ""; })));
             const headerRow = worksheet.getRow(1);
@@ -317,7 +317,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             const backendWorksheet = backendWorkbook.getWorksheet("Shift Template");
             if (!backendWorksheet) throw new Error("Shift Template worksheet not found");
             const rowValues = backendWorksheet.getRow(1).values as (string | number | boolean | null | undefined)[];
-            const headers: string[] = rowValues.slice(1).map((header) => String(header ?? ""));
+            const headers: string[] = rowValues.slice(1).map((header) => String(header ?? "")).filter((header) => !["createdBy", "updatedBy", "updatedAt"].includes(header));
             const mandatoryHeaders = new Set<string>(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet("Shift Template");
