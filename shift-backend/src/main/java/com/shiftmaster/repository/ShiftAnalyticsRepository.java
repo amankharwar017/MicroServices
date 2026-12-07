@@ -35,7 +35,7 @@ public interface ShiftAnalyticsRepository extends JpaRepository<Shift, Long> {
 
 
     @Query("""
-            SELECT s.shiftType AS shiftType, COUNT(s) AS countō
+            SELECT s.shiftType AS shiftType, COUNT(s) AS count
             FROM Shift s
             WHERE (:createdDateFrom IS NULL OR s.createdAt >= :createdDateFrom)
               AND (:createdDateTo IS NULL OR s.createdAt < :createdDateTo)
