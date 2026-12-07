@@ -73,7 +73,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
     const mapOptions = (options: DropdownOptionResponse[]) =>
       options.map((option) => ({
         label: option.name === "ALL" ? "All" : option.name,
-        value: option.name,
+        value: option.name.toUpperCase(),
       }));
     setShiftTypeOptions(mapOptions(dropdownOptions.shiftTypes));
     setDayOptions(mapOptions(dropdownOptions.applicableDays));
@@ -223,7 +223,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
             nightShift: shift.nightShift ?? false,
             weeklyOff: shift.weeklyOff ?? false,
             shiftColor: shift.shiftColor ?? "#000000",
-            applicableDays: shift.applicableDays ?? [],
+            applicableDays: (shift.applicableDays ?? []).map((day) => day.toUpperCase()),
             description: shift.description ?? "",
             attachment: shift.attachment ?? "",
             remarks: shift.remarks ?? "",
