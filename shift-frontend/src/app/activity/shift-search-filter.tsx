@@ -195,6 +195,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     const nextFilters = buildFilters(nextFormData);
 
     if (key !== "searchText" || searchWasApplied) {
+      lastSearchRef.current = JSON.stringify(nextFilters);
       onSearch(nextFilters);
     }
   };
