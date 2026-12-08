@@ -81,7 +81,8 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
             const worksheet = workbook.addWorksheet("Shift Master");
             const mandatoryHeaders = new Set<string>(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
             const headers = shiftResponseHeaders.filter(
-                header => !["id", "isDeleted","createdAt", "createdBy", "updatedBy", "updatedAt",].includes(header) &&
+                header => !["id", "isDeleted","createdAt",
+                     "createdBy", "updatedBy", "updatedAt",].includes(header) &&
                     shifts.some(shift => header in shift)
             );
 

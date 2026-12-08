@@ -271,7 +271,33 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
               <TextField label="Grace In" name="graceIn" value={formData.graceIn === null ? "" : String(formData.graceIn)} onChange={handleNumberChange} type="number" error={Boolean(errors.graceIn)} helperText={errors.graceIn} />
               <TextField label="Grace Out" name="graceOut" value={formData.graceOut === null ? "" : String(formData.graceOut)} onChange={handleNumberChange} type="number" error={Boolean(errors.graceOut)} helperText={errors.graceOut} />
               {text("Shift Color", "shiftColor")}
-              <MultiselectAutoComplete label="Applicable Days" name="applicableDays" value={formData.applicableDays} options={dayOptions} multiple={true} onChange={(value) => updateField("applicableDays", Array.isArray(value) ? value : value ? [value] : [])} error={Boolean(errors.applicableDays)} helperText={errors.applicableDays} />
+
+              <MultiselectAutoComplete
+                label="Applicable Days"
+                name="applicableDays"
+                value={formData.applicableDays}
+                options={dayOptions}
+                multiple={true}
+                onChange={(value) => {
+                  const selectedDays = Array.isArray(value)
+                    ? value
+                    : value ? [value] : [];
+
+                  const allDays = dayOptions
+                    .filter((day) => day.value !== "ALL")
+                    .map((day) => day.value);
+
+                  updateField(
+                    "applicableDays",
+                    selectedDays.includes("ALL")
+                      ? (formData.applicableDays.length === allDays.length ? [] : allDays)
+                      : selectedDays
+                  );
+                }}
+                error={Boolean(errors.applicableDays)}
+                helperText={errors.applicableDays}
+              />
+
             </Box>
           </CardContent>
         </Card>
