@@ -38,6 +38,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const [inactiveShifts, setInactiveShifts] = useState(0);
   const [nightShifts, setNightShifts] = useState(0);
   const [summaryMode, setSummaryMode] = useState<"beginning" | "date">("beginning");
+  const [summaryRefreshKey, setSummaryRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!summaryCountsUpdate || summaryCountsUpdate.version === 0) return;
@@ -135,7 +136,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
       }
     };
     void fetchSummaryCounts();
-  }, [refreshSummaryCounts, summaryMode]);
+  }, [refreshSummaryCounts, summaryMode, summaryRefreshKey]);
 
   const filterLabels: Record<string, string> = {
     searchText: "Search",
@@ -229,6 +230,9 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     if (formDataRef.current.createdDateFrom && formDataRef.current.createdDateTo && formDataRef.current.createdDateFrom > formDataRef.current.createdDateTo) return;
     const searchData = buildFilters(formDataRef.current, "date");
     searchIfChanged(searchData);
+    if (summaryMode === "date") {
+      setSummaryRefreshKey(prev => prev + 1);
+    }
     if (!dashboardLayout) setShowMoreFilters(false);
   };
 
