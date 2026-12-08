@@ -156,8 +156,11 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     createdDateTo: "Created To",
   };
 
-  const formatFilterValue = (value: unknown): string => {
-    if (typeof value === "boolean") return value ? "Active" : "Inactive";
+  const formatFilterValue = (key: string, value: unknown): string => {
+    if (typeof value === "boolean") {
+      if (key === "status") return value ? "Active" : "Inactive";
+      if (key === "nightShift") return value ? "Yes" : "No";
+    }
     if (Array.isArray(value)) return value.join(", ");
     if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
       return dayjs(value).format("DD-MM-YYYY");
@@ -266,7 +269,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     .flatMap(([key, value]) => {
       const label = filterLabels[key] ?? key.replace(/([A-Z])/g, " $1").replace(/^./, letter => letter.toUpperCase());
       if (Array.isArray(value)) return value.map(item => ({ key, itemValue: String(item), label, value: String(item) }));
-      return [{ key, label, value: formatFilterValue(value) }];
+      return [{ key, label, value: formatFilterValue(key , value) }];
     });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
