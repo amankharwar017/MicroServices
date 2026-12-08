@@ -75,7 +75,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
         label: option.name === "ALL" ? "All" : option.name,
         value: option.name.toUpperCase(),
       }));
-    setShiftTypeOptions(mapOptions(dropdownOptions.shiftTypes));
+    setShiftTypeOptions(dropdownOptions.shiftTypes.map((option) => ({label : option.name , value : option.name})));
     setDayOptions(mapOptions(dropdownOptions.applicableDays));
     setOvertimeOptions(
       dropdownOptions.overtimeOptions.map((option) => ({
