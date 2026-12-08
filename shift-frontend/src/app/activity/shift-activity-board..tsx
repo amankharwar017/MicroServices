@@ -133,7 +133,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const [editShiftId, setEditShiftId] = useState<number | null>(null);
     const [searchParams, setSearchParams] = useState<Record<string, any>>({ status: true });
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
-    const [sortModel, setSortModel] = useState<GridSortModel>([{ field: "id", sort: "asc" }]);
+    const [sortModel, setSortModel] = useState<GridSortModel>([{ field: "id", sort: "desc" }]);
     const [totalRows, setTotalRows] = useState(0);
     const [summaryCountsRefresh, setSummaryCountsRefresh] = useState(0);
     const [reloadToBeginning, setReloadToBeginning] = useState(0);
