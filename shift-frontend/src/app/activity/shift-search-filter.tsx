@@ -269,6 +269,9 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     selectedSummaryRef.current = "active";
     setShowMoreFilters(false);
     searchIfChanged(resetFilters);
+    if (summaryMode === "date") {
+      setSummaryRefreshKey(prev => prev + 1);
+    }
   };
 
   const selectedSummaryRef = useRef<string>("active");
