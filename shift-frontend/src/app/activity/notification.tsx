@@ -22,7 +22,10 @@ function Notification() {
     const [selectedNotification, setSelectedNotification] = useState<ShiftNotification | null>(null);
     const pageSize = 10;
     const open = Boolean(anchorEl);
+
+    //diff between read and unread
     const isNotificationRead = (notification: ShiftNotification) => notification.isRead ?? notification.read ?? false;
+
     const fetchNotifications = useCallback(async (pageNumber: number = page) => {
         setLoading(true);
         try {

@@ -267,6 +267,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         window.dispatchEvent(new Event("shift-notification-update"));
     };
     const handleCloseHistory = () => { setHistoryShiftId(null); setHistoryShiftCode(""); };
+
     const handleDownloadMenuOpen = (event: MouseEvent<HTMLElement>) => setDownloadMenuAnchor(event.currentTarget);
     const handleDownloadMenuClose = () => setDownloadMenuAnchor(null);
     const formatExcelDateTime = (value?: string | null) => {

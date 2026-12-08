@@ -8,9 +8,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.DayOfWeek;
 import java.util.Collections;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -24,7 +22,8 @@ public class ShiftMapper {
         response.setShiftType(shift.getShiftType());
         try {
             if (shift.getApplicableDays() != null) {
-                response.setApplicableDays(objectMapper.readValue(shift.getApplicableDays(), new TypeReference<Set<DayOfWeek>>() {}));
+                response.setApplicableDays(objectMapper.readValue(shift.getApplicableDays(), new TypeReference<>() {
+                }));
             } else {
                 response.setApplicableDays(Collections.emptySet());
             }

@@ -298,9 +298,14 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
 
   const selectedSummaryRef = useRef<string>("active");
   const handleSummaryClick = (filter: "all" | "active" | "inactive" | "night") => {
-    if (selectedSummaryRef.current === filter) return;
     selectedSummaryRef.current = filter;
-    const nextFormData = { ...formDataRef.current, status: filter === "active" ? true : filter === "inactive" ? false : null, nightShift: filter === "night" ? "true" : "all" };
+    const nextFormData = {
+      ...formDataRef.current,
+      searchText: "",
+      shiftType: [],
+      status: filter === "active" ? true : filter === "inactive" ? false : null,
+      nightShift: filter === "night" ? "true" : "all"
+    };
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
     const apiFilters = buildFilters(nextFormData, summaryMode);
