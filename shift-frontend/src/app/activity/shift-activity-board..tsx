@@ -232,7 +232,8 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             try {
                 await deleteShift(selectedShiftId);
                 window.dispatchEvent(new Event("shift-notification-update"));
-                dispatch(setShifts(shifts.filter((item) => item.id !== selectedShiftId)));
+                const updatedShifts = shifts.map((item) => item.id === selectedShiftId ? { ...item, status: false } : item).filter((item) => searchParams.status === true ? item.status === true : searchParams.status === false ? item.status === false : true);
+                dispatch(setShifts(updatedShifts));
                 if (deletedShift.status) {
                     setSummaryCountsUpdate((previous) => ({
                         ...previous,
