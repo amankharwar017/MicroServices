@@ -91,6 +91,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const [formData, setFormData] = useState(initialFormData);
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+  const summaryDateRangeRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!reloadToBeginning) return;
@@ -121,6 +122,12 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   }, [reloadToBeginning]);
 
   useEffect(() => {
+    if (summaryMode === "date") {
+      summaryDateRangeRef.current = JSON.stringify([
+        formData.createdDateFrom,
+        formData.createdDateTo,
+      ]);
+    }
     const fetchSummaryCounts = async () => {
       try {
         const response = summaryMode === "date"
@@ -231,8 +238,16 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     const searchData = buildFilters(formDataRef.current, "date");
     searchIfChanged(searchData);
     if (summaryMode === "date") {
-      setSummaryRefreshKey(prev => prev + 1);
+      const currentDateRange = JSON.stringify([
+        formDataRef.current.createdDateFrom,
+        formDataRef.current.createdDateTo,
+      ]);
+
+      if (summaryDateRangeRef.current !== currentDateRange) {
+        setSummaryRefreshKey(prev => prev + 1);
+      }
     }
+
     if (!dashboardLayout) setShowMoreFilters(false);
   };
 
@@ -270,7 +285,14 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     setShowMoreFilters(false);
     searchIfChanged(resetFilters);
     if (summaryMode === "date") {
-      setSummaryRefreshKey(prev => prev + 1);
+      const resetDateRange = JSON.stringify([
+        resetData.createdDateFrom,
+        resetData.createdDateTo,
+      ]);
+
+      if (summaryDateRangeRef.current !== resetDateRange) {
+        setSummaryRefreshKey(prev => prev + 1);
+      }
     }
   };
 
