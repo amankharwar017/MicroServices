@@ -53,6 +53,7 @@ export default function ShiftDashboard() {
     const [drilldownPageSize, setDrilldownPageSize] = useState(10);
     const [drilldownSearchParams, setDrilldownSearchParams] = useState<Record<string, unknown>>({});
     const abortControllerRef = useRef<AbortController | null>(null);
+    const lastAppliedFiltersRef = useRef<string | null>(null);
     const dispatch = useDispatch<AppDispatch>();
 
     useEffect(() => {
@@ -151,6 +152,7 @@ export default function ShiftDashboard() {
     const loadInitialDashboard = useCallback(async (activeFilters: ShiftDashboardFilters) => {
         setLoading(true);
         setFailed(false);
+        lastAppliedFiltersRef.current = JSON.stringify(activeFilters);
 
         try {
             await Promise.all([
@@ -183,33 +185,45 @@ export default function ShiftDashboard() {
 
     const handleApplyFilters = () => {
         const nextFilters = { ...filters };
+        const nextFiltersKey = JSON.stringify(nextFilters);
+        if (nextFiltersKey === lastAppliedFiltersRef.current) return;
+        lastAppliedFiltersRef.current = nextFiltersKey;
         setLoading(true);
         setAppliedFilters(nextFilters);
-        // Only search + creation trends — counts sirf initial load pe chalti hai
         void Promise.all([
             fetchAnalytics(nextFilters),
             fetchCreationTrends(trendLevel, nextFilters)
-        ]).finally(() => { setLoading(false); });
+        ]).finally(() => {
+            setLoading(false);
+        });
     };
 
     const handleResetFilters = () => {
         const def = defaultFilters();
-        setLoading(true);
         setFilters(def);
+        const defaultFiltersKey = JSON.stringify(def);
+        if (defaultFiltersKey === lastAppliedFiltersRef.current) return;
+        lastAppliedFiltersRef.current = defaultFiltersKey;
+        setLoading(true);
         setAppliedFilters(def);
-
         void Promise.all([
             fetchAnalytics(def),
             fetchCreationTrends(trendLevel, def)
-        ]).finally(() => { setLoading(false); });
+        ]).finally(() => {
+            setLoading(false);
+        });
     };
-
     const handleRemoveChip = (nextFilters: ShiftDashboardFilters) => {
+        const nextFiltersKey = JSON.stringify(nextFilters);
+        if (nextFiltersKey === lastAppliedFiltersRef.current) return;
+        lastAppliedFiltersRef.current = nextFiltersKey;
         setLoading(true);
         void Promise.all([
             fetchAnalytics(nextFilters),
             fetchCreationTrends(trendLevel, nextFilters)
-        ]).finally(() => { setLoading(false); });
+        ]).finally(() => {
+            setLoading(false);
+        });
     };
 
     const handleTileClick = (type: TileType) => {
@@ -251,7 +265,9 @@ export default function ShiftDashboard() {
                 ...baseDateFilters
             };
         }
-
+        const nextFiltersKey = JSON.stringify(nextFilters);
+        if (nextFiltersKey === lastAppliedFiltersRef.current) return;
+        lastAppliedFiltersRef.current = nextFiltersKey;
         setLoading(true);
         setFilters(nextFilters);
         setAppliedFilters(nextFilters);
