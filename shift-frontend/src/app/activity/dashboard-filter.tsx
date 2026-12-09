@@ -27,9 +27,10 @@ type DashboardFilterBarProps = {
     onReset: () => void;
     onRemoveChip?: (nextFilters: ShiftDashboardFilters) => void;
     optionsData: { shiftTypes?: Option[] } | null;
+    recordCount: number;
 };
 
-export default function DashboardFilterBar({ filters, appliedFilters, setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData }: DashboardFilterBarProps) {
+export default function DashboardFilterBar({ filters, appliedFilters, setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData, recordCount }: DashboardFilterBarProps) {
     const chips: { label: string; type: string; value?: string }[] = [];
 
     appliedFilters.shiftTypes.forEach(value => {
@@ -178,8 +179,8 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
 
                 {chips.length > 0 ? (
                     <Paper elevation={0} sx={{ mt: 2, p: 1.5, border: "1px solid #e2e8f0", borderRadius: 3, bgcolor: "#fff" }}>
-                        <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", alignItems: "center" }}>
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: "#17324d" }}>Applied Filters:</Typography>
+                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: "#17324d" }}>Active Filters:</Typography>
                             {chips.map((chip, index) => (
                                 <Chip
                                     key={`${chip.type}-${chip.value ?? index}`}
@@ -189,9 +190,12 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                                 />
                             ))}
                         </Box>
+                        <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                            {recordCount} records found
+                        </Typography>
                     </Paper>
                 ) : null}
             </Paper>
-           </LocalizationProvider> 
-            );
+        </LocalizationProvider>
+    );
 }

@@ -512,6 +512,7 @@ export default function ShiftDashboard() {
                 onReset={handleResetFilters}
                 onRemoveChip={handleRemoveChip}
                 optionsData={dropdownOptions}
+                recordCount={analytics?.total ?? 0}
             />
             {/* Loading Indicator */}
             {loading && !analytics ? (<Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", py: 10 }}><CircularProgress size={48} sx={{ color: "#17324d" }} /> </Box>
