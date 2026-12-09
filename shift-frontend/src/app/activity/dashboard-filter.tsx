@@ -142,22 +142,22 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                 <MultiselectAutoComplete
                     label="Status"
                     name="status"
-                    value={filters.status}
+                    value={filters.status[0] ?? ""}
                     options={[{ label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }]}
-                    multiple
+                    multiple={false}
                     onChange={value => {
-                        setFilters(prev => ({ ...prev, status: Array.isArray(value) ? value : [] }));
+                        setFilters(prev => ({ ...prev, status: value ? [value as string] : [] }));
                     }}
                 />
 
                 <MultiselectAutoComplete
                     label="Night Shift"
                     name="nightShift"
-                    value={filters.nightShift}
+                    value={filters.nightShift[0] ?? ""}
                     options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]}
-                    multiple
+                    multiple={false}
                     onChange={value => {
-                        setFilters(prev => ({ ...prev, nightShift: Array.isArray(value) ? value : [] }));
+                        setFilters(prev => ({ ...prev, nightShift: value ? [value as string] : [] }));
                     }}
                 />
             </Box>
