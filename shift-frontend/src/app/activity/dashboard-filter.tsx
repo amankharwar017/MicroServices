@@ -179,8 +179,11 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
 
                 {chips.length > 0 ? (
                     <Paper elevation={0} sx={{ mt: 2, p: 1.5, border: "1px solid #e2e8f0", borderRadius: 3, bgcolor: "#fff" }}>
-                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: "#17324d" }}>Active Filters:</Typography>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", width: "100%" }}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: "#17324d", whiteSpace: "nowrap" }}>
+                                Active Filters:
+                            </Typography>
+
                             {chips.map((chip, index) => (
                                 <Chip
                                     key={`${chip.type}-${chip.value ?? index}`}
@@ -189,10 +192,11 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                                     onDelete={() => removeFilter(chip.type, chip.value)}
                                 />
                             ))}
+
+                            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap", ml: "auto" }}>
+                                {recordCount} records found
+                            </Typography>
                         </Box>
-                        <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
-                            {recordCount} records found
-                        </Typography>
                     </Paper>
                 ) : null}
             </Paper>
