@@ -408,10 +408,21 @@ body {
   color: #334155;
 }
 
+/* Vertically center TextField labels */
+.custom-text-field .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
+  top: 50%;
+  transform: translate(14px, -50%) scale(1);
+}
+
 .custom-text-field .MuiInputLabel-root,
 .custom-text-area .MuiInputLabel-root,
 .custom-multiselect-autocomplete .MuiInputLabel-root {
   font-size: 0.75rem;
+}
+/* Required asterisk color */
+.custom-text-field .MuiFormLabel-asterisk,
+.custom-multiselect-autocomplete .MuiFormLabel-asterisk {
+  color: #ff0000 !important;
 }
 
 .custom-text-field .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline,
@@ -539,9 +550,13 @@ body {
   align-items: center;
   gap: 14px;
   margin-bottom: 12px;
+  min-height: 74px;
+  box-sizing: border-box;
 }
 
 .shift-form-heading-text {
+  display: flex;
+  align-items: center;
   min-width: 0;
 }
 
@@ -549,7 +564,11 @@ body {
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
+
 
 .shift-form-field-icon {
   display: flex;
@@ -559,6 +578,10 @@ body {
   height: 42px;
   flex: 0 0 42px;
   border-radius: 10px;
+}
+.shift-form-heading-icon svg {
+  display: block;
+  font-size: 24px;
 }
 
 .shift-form-field-icon svg {

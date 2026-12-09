@@ -3,6 +3,7 @@ import type { ChangeEvent } from "react";
 import { Box, Button, CardContent, Card, Paper, Typography } from "@mui/material";
 import AddBoxOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
+import CloseIcon from "@mui/icons-material/Close";
 import TextField from "../../components/TextField";
 import TextArea from "../../components/TextArea";
 import MultiselectAutoComplete from "../../components/MultiselectAutoComplete";
@@ -207,6 +208,9 @@ function AddShiftForm({ onSuccess, onError, onBack }: AddShiftFormProps) {
           <Box className="shift-form-heading-text" sx={{ color: "#ffffff" }}>
             <Typography variant="h6">Add Shift</Typography>
           </Box>
+          <IconButton type="button" onClick={onBack} aria-label="Close Add Shift Form" sx={{ color: "#ffffff", ml: "auto" }}>
+            <CloseIcon />
+          </IconButton>
         </Box>
         {shifts.map((shift, index) => (
           <Box key={index} sx={{ mb: 2 }}>
