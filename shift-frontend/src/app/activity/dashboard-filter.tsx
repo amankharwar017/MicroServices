@@ -88,7 +88,7 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2 }}>
                     <Box>
                         <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Dashboard Filters</Typography>
-                        <Typography variant="caption" color="text.secondary">Filter the dashboard and recalculate all cards, charts and tables.</Typography>
+                        <Typography variant="caption" color="text.secondary">Filter the dashboard and recalculate all cards and charts.</Typography>
                     </Box>
                 </Box>
 

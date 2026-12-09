@@ -554,7 +554,6 @@ export default function ShiftDashboard() {
                                 categoryField="category"
                                 valueFields={[{ field: "count", name: "Shifts", color: "#2563eb" }]}
                                 engine={engine}
-                                onBarClick={cat => { void handleDrilldown({ source: "type", title: `Shifts — ${cat}`, label: cat, value: cat }); }}
                             />
                         </DashboardChartCard>
                         <DashboardChartCard
@@ -570,7 +569,6 @@ export default function ShiftDashboard() {
                                 max={100}
                                 suffix="% Active"
                                 engine={engine}
-                                onClick={() => { void handleDrilldown({ source: "status", title: "Active Shifts", label: "Active", value: "Active", count: analytics.active }); }}
                             />
                         </DashboardChartCard>
                         {/* Chart 4: Active vs Inactive by Shift Type — from search API data */}
@@ -604,7 +602,6 @@ export default function ShiftDashboard() {
                                 ]}
                                 stacked
                                 engine={engine}
-                                onBarClick={(cat, field) => { void handleDrilldown({ source: "type", title: `${field === "inactive" ? "Inactive" : "Active"} Shifts in ${cat}`, label: cat, value: cat, field }); }}
                             />
                         </DashboardChartCard>
                         {/* Chart 5: Night Shift Distribution — from search API data */}
@@ -627,7 +624,6 @@ export default function ShiftDashboard() {
                                 categoryField="category"
                                 valueField="count"
                                 engine={engine}
-                                onSliceClick={cat => { void handleDrilldown({ source: "night", title: `${cat} Records`, label: cat, value: cat }); }}
                             />
                         </DashboardChartCard>
                     </Box>
