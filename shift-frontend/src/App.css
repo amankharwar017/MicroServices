@@ -408,10 +408,10 @@ body {
   color: #334155;
 }
 
-/* Vertically center TextField labels */
-.custom-text-field .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
-  top: 50%;
-  transform: translate(14px, -50%) scale(1);
+/* Keep form TextField labels vertically centered during validation */
+.shift-form-fields .custom-text-field .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
+  top: 0;
+  transform: translate(14px, 9px) scale(1);
 }
 
 .custom-text-field .MuiInputLabel-root,
