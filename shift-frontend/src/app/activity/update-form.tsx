@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Box, Button, CardContent, Card, Paper, Typography, IconButton } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import AddBoxOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
+import EditOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -252,7 +252,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
       <form onSubmit={handleFormSubmit(submitValidForm, handleInvalidForm)} noValidate>
         <Box className="shift-form-header" sx={{ backgroundColor: "#000000", color: "#ffffff", padding: "16px 20px" }}>
           <Box className="shift-form-heading-icon">
-            <AddBoxOutlinedIcon />
+            <EditOutlinedIcon />
           </Box>
           <Box className="shift-form-heading-text" sx={{ color: "#ffffff" }}>
             <Typography variant="h6">Update Shift</Typography>
