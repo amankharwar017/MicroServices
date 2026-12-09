@@ -163,7 +163,7 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
             </Box>
 
             <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}>
-                <Button size="small" variant="outlined" onClick={onReset} sx={{ textTransform: "none" }}>Reset</Button>
+                <Button size="small" variant="contained" onClick={onReset} sx={{ textTransform: "none", backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}>Reset</Button>
                 <Button size="small" variant="contained" onClick={onApply} sx={{ textTransform: "none", bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
             </Box>
 
