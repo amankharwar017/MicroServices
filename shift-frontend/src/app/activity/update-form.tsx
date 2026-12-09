@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Box, Button, CardContent, Card, Paper, Typography } from "@mui/material";
+import { Box, Button, CardContent, Card, Paper, Typography, IconButton } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import AddBoxOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import { useForm } from "react-hook-form";
@@ -9,7 +10,7 @@ import TextField from "../../components/TextField";
 import TextArea from "../../components/TextArea";
 import MultiselectAutoComplete from "../../components/MultiselectAutoComplete";
 import Attachment from "../../components/Attachment";
-import { getShiftById, updateShift } from "../shift-api";
+import { updateShift } from "../shift-api";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "../../redux/store";
 import { fetchShiftDropdownOptions, selectFreshDropdownOptions, fetchShiftById, selectShiftById } from "../../redux/cacheSlice";
@@ -75,7 +76,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
         label: option.name === "ALL" ? "All" : option.name,
         value: option.name.toUpperCase(),
       }));
-    setShiftTypeOptions(dropdownOptions.shiftTypes.map((option) => ({label : option.name , value : option.name})));
+    setShiftTypeOptions(dropdownOptions.shiftTypes.map((option) => ({ label: option.name, value: option.name })));
     setDayOptions(mapOptions(dropdownOptions.applicableDays));
     setOvertimeOptions(
       dropdownOptions.overtimeOptions.map((option) => ({
@@ -256,6 +257,9 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
           <Box className="shift-form-heading-text" sx={{ color: "#ffffff" }}>
             <Typography variant="h6">Update Shift</Typography>
           </Box>
+          <IconButton type="button" onClick={onBack} aria-label="Close Update Shift Form" sx={{ color: "#ffffff", ml: "auto" }} >
+            <CloseIcon />
+          </IconButton>
         </Box>
         <Card elevation={0} className="shift-search-card" sx={{ backgroundColor: "#ffffff !important" }}>
           <CardContent className="shift-search-card-content" sx={{ backgroundColor: "#ffffff !important" }}>
