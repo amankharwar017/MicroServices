@@ -166,7 +166,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         }
     };
 
-    useEffect(() => { fetchShifts(); }, [paginationModel, sortModel, searchParams]);
+    useEffect(() => { if(activePage === "master"){fetchShifts();} }, [activePage , paginationModel, sortModel, searchParams]);
     const handleAddShift = () => { setEditShiftId(null); setShowForm(true); };
     const handleEdit = (shiftId: number) => { setEditShiftId(shiftId); setShowForm(true); };
     const handleViewHistory = (shiftId: number) => {
@@ -179,6 +179,13 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const handleFormError = (message: string) => { void showTimedAlert("Error!", message, "error"); };
     const refreshSummaryCards = () => { setSummaryCountsRefresh((previous) => previous + 1); };
 
+    const handlePageChange = (page: PageType) => {
+        if (page === "master" && activePage !== "master") {
+            setSearchParams({ status: true });
+            setPaginationModel({ page: 0, pageSize: 10 });
+        }
+        onPageChange(page);
+    };
 
     const handleFormSuccess = async (
         message: string,
@@ -283,6 +290,8 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet("Shift Master");
             const headers = shiftResponseHeaders.filter((header) => !["id", "isDeleted", "createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header) && allShifts.some((shift) => header in shift));
+            const mandatoryHeaders = new Set(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
+            worksheet.addRow(headers.map(header => mandatoryHeaders.has(header) ? "MANDATORY" : "OPTIONAL"));
             worksheet.addRow(headers.map(h => h.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())));
             allShifts.forEach((shift) => worksheet.addRow(headers.map((header) => { const value = shift[header as keyof ShiftResponse]; return header === "createdAt" || header === "updatedAt" ? formatExcelDateTime(value as string) : header === "status" ? (value ? "Active" : "Inactive") : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(header) ? (value ? "Yes" : "No") : Array.isArray(value) ? value.join(", ") : value ?? ""; })));
             const headerRow = worksheet.getRow(1);
@@ -319,7 +328,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             const backendWorksheet = backendWorkbook.getWorksheet("Shift Template");
             if (!backendWorksheet) throw new Error("Shift Template worksheet not found");
             const rowValues = backendWorksheet.getRow(1).values as (string | number | boolean | null | undefined)[];
-            const headers: string[] = rowValues.slice(1).map((header) => String(header ?? "")).filter((header) => !["createdAt","createdBy", "updatedBy", "updatedAt"].includes(header));
+            const headers: string[] = rowValues.slice(1).map((header) => String(header ?? "")).filter((header) => !["createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header));
             const mandatoryHeaders = new Set<string>(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet("Shift Template");
@@ -530,7 +539,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     const sorting: MRT_SortingState = sortModel.map((item) => ({ id: item.field, desc: item.sort === "desc" }));
     return (<>
         <Box className="dashboard-layout">
-            <Sidebar activePage={activePage} onPageChange={onPageChange} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <Sidebar activePage={activePage} onPageChange={handlePageChange} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
             <Box component="main" className="dashboard-main" sx={{ ml: sidebarOpen ? "240px" : 0, width: sidebarOpen ? "calc(100% - 240px)" : "100%", transition: "all 0.3s ease" }}>
                 <Header username={username} role={role} anchorEl={profileAnchorEl} onProfileClick={handleProfileClick} onProfileClose={handleProfileClose} onLogout={onLogout} onMenuClick={() => setSidebarOpen((previous) => !previous)} />
                 <Box className="dashboard-content">
