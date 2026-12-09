@@ -22,11 +22,13 @@ function ShiftLogin({ onLoginSuccess }: LoginProps) {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const [loading, setLoading] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState({ username: "", password: "" });
 
     const handleModeChange = (_: React.MouseEvent<HTMLElement>, value: "login" | "register" | null) => {
         if (!value || loading) return;
         setMode(value);
         setError("");
+        setFieldErrors({ username: "", password: "" });
         setSuccess("");
         setPassword("");
         setConfirmPassword("");
@@ -39,9 +41,21 @@ function ShiftLogin({ onLoginSuccess }: LoginProps) {
         const cleanUsername = username.trim();
         const cleanEmail = email.trim();
 
-        if (!cleanUsername) {
-            setError("Username is required.");
-            return;
+        if (mode === "login") {
+            const errors = {
+                username: !cleanUsername ? "Username is required." : "",
+                password: !password ? "Password is required." : ""
+            };
+            setFieldErrors(errors);
+            if (errors.username || errors.password) {
+                return;
+            }
+        } else {
+            setFieldErrors({ username: "", password: "" });
+            if (!cleanUsername) {
+                setError("Username is required.");
+                return;
+            }
         }
 
         if (mode === "register") {
@@ -130,12 +144,12 @@ function ShiftLogin({ onLoginSuccess }: LoginProps) {
                 </ToggleButtonGroup>
                 {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>}
                 {success && <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }}>{success}</Alert>}
-                <Box component="form" onSubmit={handleSubmit}>
-                    <TextField fullWidth label="Username" value={username} onChange={(event) => setUsername(event.target.value)} margin="normal" required autoComplete="username" slotProps={{ htmlInput: { maxLength: 50 }, input: { startAdornment: <InputAdornment position="start"><PersonOutline color="action" /></InputAdornment> } }} />
+                <Box component="form" onSubmit={handleSubmit} noValidate>
+                    <TextField fullWidth label="Username" value={username} onChange={(event) => { setUsername(event.target.value); setFieldErrors((prev) => ({ ...prev, username: "" })); }} margin="normal" required error={!!fieldErrors.username} helperText={fieldErrors.username} autoComplete="username" slotProps={{ htmlInput: { maxLength: 50 }, input: { startAdornment: <InputAdornment position="start"><PersonOutline color="action" /></InputAdornment> } }} />
                     {mode === "register" && (
                         <TextField fullWidth label="Email address" type="email" value={email} onChange={(event) => setEmail(event.target.value)} margin="normal" required autoComplete="email" slotProps={{ input: { startAdornment: <InputAdornment position="start"><EmailOutlined color="action" /></InputAdornment> } }} />
                     )}
-                    <TextField fullWidth label="Password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} margin="normal" required autoComplete={mode === "login" ? "current-password" : "new-password"} slotProps={{ htmlInput: { minLength: mode === "register" ? 8 : undefined }, input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle password visibility" onClick={() => setShowPassword((previous) => !previous)} edge="end">{showPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
+                    <TextField fullWidth label="Password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => { setPassword(event.target.value); setFieldErrors((prev) => ({ ...prev, password: "" })); }} margin="normal" required error={!!fieldErrors.password} helperText={fieldErrors.password} autoComplete={mode === "login" ? "current-password" : "new-password"} slotProps={{ htmlInput: { minLength: mode === "register" ? 8 : undefined }, input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle password visibility" onClick={() => setShowPassword((previous) => !previous)} edge="end">{showPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
                     {mode === "register" && (
                         <TextField fullWidth label="Confirm Password" type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} margin="normal" required autoComplete="new-password" slotProps={{ input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle confirm password visibility" onClick={() => setShowConfirmPassword((previous) => !previous)} edge="end">{showConfirmPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
                     )}
