@@ -519,7 +519,11 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
-
+/* Keep Search Form label vertically centered */
+.shift-search-fields > .custom-text-field .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
+  top: 50%;
+  transform: translate(14px, -50%) scale(1);
+}
 .shift-form-textareas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
