@@ -166,7 +166,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         }
     };
 
-    useEffect(() => { if(activePage === "master"){fetchShifts();} }, [activePage , paginationModel, sortModel, searchParams]);
+    useEffect(() => { if (activePage === "master") { fetchShifts(); } }, [activePage, paginationModel, sortModel, searchParams]);
     const handleAddShift = () => { setEditShiftId(null); setShowForm(true); };
     const handleEdit = (shiftId: number) => { setEditShiftId(shiftId); setShowForm(true); };
     const handleViewHistory = (shiftId: number) => {
@@ -294,16 +294,24 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             worksheet.addRow(headers.map(header => mandatoryHeaders.has(header) ? "MANDATORY" : "OPTIONAL"));
             worksheet.addRow(headers.map(h => h.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())));
             allShifts.forEach((shift) => worksheet.addRow(headers.map((header) => { const value = shift[header as keyof ShiftResponse]; return header === "createdAt" || header === "updatedAt" ? formatExcelDateTime(value as string) : header === "status" ? (value ? "Active" : "Inactive") : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(header) ? (value ? "Yes" : "No") : Array.isArray(value) ? value.join(", ") : value ?? ""; })));
-            const headerRow = worksheet.getRow(1);
-            headerRow.height = 28;
-            headerRow.eachCell((cell) => {
-                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF000000" } };
-                cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-                cell.alignment = { horizontal: "center", vertical: "middle" };
-                cell.border = { bottom: { style: "thin", color: { argb: "FF808080" } } };
+            [1, 2].forEach((rowNum) => {
+                const row = worksheet.getRow(rowNum);
+                row.height = rowNum === 1 ? 24 : 28;
+                row.eachCell((cell, colNumber) => {
+                    if (rowNum === 1) {
+                        const isMandatory = mandatoryHeaders.has(headers[colNumber - 1]);
+                        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE5E5" } };
+                        cell.font = { bold: true, color: { argb: isMandatory ? "FFFF0000" : "FF1565C0" }, size: 10 };
+                    } else {
+                        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF000000" } };
+                        cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+                        cell.border = { bottom: { style: "thin", color: { argb: "FF808080" } } };
+                    }
+                    cell.alignment = { horizontal: "center", vertical: "middle" };
+                });
             });
             headers.forEach((header, index) => { worksheet.getColumn(index + 1).width = Math.max(header.length + 4, 16); });
-            worksheet.views = [{ state: "frozen", ySplit: 1 }];
+            worksheet.views = [{ state: "frozen", ySplit: 2 }];
             const buffer = await workbook.xlsx.writeBuffer();
             const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
             const url = window.URL.createObjectURL(blob);
