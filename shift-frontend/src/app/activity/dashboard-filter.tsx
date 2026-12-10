@@ -1,8 +1,7 @@
 import { Box, Button, Chip, Paper, Typography } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
-import TextField from "../../components/TextField";
 import MultiselectAutoComplete from "../../components/MultiselectAutoComplete";
-import dayjs from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -54,6 +53,30 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
     }
 
     const today = dayjs().format("YYYY-MM-DD");
+    const fromDateError = Boolean(
+        filters.createdDateFrom &&
+        filters.createdDateTo &&
+        filters.createdDateFrom > filters.createdDateTo
+    );
+
+    const toDateFutureError = Boolean(
+        filters.createdDateTo &&
+        filters.createdDateTo > today
+    );
+
+    const handleDateChange = (
+        name: "createdDateFrom" | "createdDateTo",
+        value: Dayjs | null
+    ) => {
+        const dateValue = value && value.isValid()
+            ? value.format("YYYY-MM-DD")
+            : "";
+
+        setFilters(prev => ({
+            ...prev,
+            [name]: dateValue
+        }));
+    };
 
     //after cross button press in chip
     const removeFilter = (type: string, value?: string) => {
@@ -94,40 +117,8 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                 </Box>
 
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" }, gap: 2, "& .MuiInputLabel-root": { fontWeight: 700, color: "#17324d" } }}>
-                    <DatePicker
-                        label="Created From"
-                        value={filters.createdDateFrom ? dayjs(filters.createdDateFrom) : null}
-                        onChange={value => {
-                            const date = value?.format("YYYY-MM-DD") ?? "";
-                            if (date && date > today) return;
-                            setFilters(prev => ({ ...prev, createdDateFrom: date }));
-                        }}
-                        maxDate={dayjs(today)}
-                        format="DD-MM-YYYY"
-                        slotProps={{
-                            actionBar: { actions: ["today"] },
-                            textField: { size: "small", fullWidth: true }
-                        }}
-                    />
-                    <DatePicker
-                        label="Created To"
-                        value={filters.createdDateTo ? dayjs(filters.createdDateTo) : null}
-                        onChange={value => {
-                            const date = value?.format("YYYY-MM-DD") ?? "";
-                            if (date && date > today) return;
-                            if (date && filters.createdDateFrom && date < filters.createdDateFrom) return;
-
-                            setFilters(prev => ({ ...prev, createdDateTo: date }));
-                            setAppliedFilters(prev => ({ ...prev, createdDateTo: date }));
-                        }}
-                        minDate={filters.createdDateFrom ? dayjs(filters.createdDateFrom) : undefined}
-                        maxDate={dayjs(today)}
-                        format="DD-MM-YYYY"
-                        slotProps={{
-                            actionBar: { actions: ["today"] },
-                            textField: { size: "small", fullWidth: true }
-                        }}
-                    />
+                    <DatePicker label="Created From" value={filters.createdDateFrom ? dayjs(filters.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} shouldDisableDate={date => date.isAfter(dayjs(today), "day")} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
+                    <DatePicker label="Created To" value={filters.createdDateTo ? dayjs(filters.createdDateTo) : null} onChange={value => handleDateChange("createdDateTo", value)} shouldDisableDate={date => date.isAfter(dayjs(today), "day") || Boolean(filters.createdDateFrom && date.isBefore(dayjs(filters.createdDateFrom), "day"))} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: toDateFutureError, helperText: toDateFutureError ? "You cannot select future date" : "" } }} />
 
                     <MultiselectAutoComplete
                         label="Shift Type"

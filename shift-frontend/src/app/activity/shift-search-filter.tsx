@@ -91,10 +91,31 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const [formData, setFormData] = useState(initialFormData);
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+  const [invalidDates, setInvalidDates] = useState<{ createdDateFrom: boolean; createdDateTo: boolean }>({
+    createdDateFrom: false,
+    createdDateTo: false,
+  });
+  const invalidDatesRef = useRef(invalidDates);
+  invalidDatesRef.current = invalidDates;
   const summaryDateRangeRef = useRef<string | null>(null);
-  const toDateFutureError = Boolean(formData.createdDateTo && formData.createdDateTo > getDate());
+  const todayStr = getDate();
+  const toDateFutureError = Boolean(formData.createdDateTo && formData.createdDateTo > todayStr);
+  const fromDateGreaterError = Boolean(formData.createdDateFrom && formData.createdDateTo && formData.createdDateFrom > formData.createdDateTo);
+  const fromDateFutureError = Boolean(formData.createdDateFrom && formData.createdDateFrom > todayStr);
+  const fromDateError = fromDateGreaterError || fromDateFutureError;
 
-  const fromDateError = Boolean(formData.createdDateFrom && formData.createdDateTo && formData.createdDateFrom > formData.createdDateTo);
+  const hasInvalidDateRange = (data = formDataRef.current, invalid = invalidDatesRef.current) => {
+    const today = getDate();
+    const fromDate = data.createdDateFrom;
+    const toDate = data.createdDateTo;
+    return (
+      invalid.createdDateFrom ||
+      invalid.createdDateTo ||
+      Boolean(fromDate && fromDate > today) ||
+      Boolean(toDate && toDate > today) ||
+      Boolean(fromDate && toDate && fromDate > toDate)
+    );
+  };
   useEffect(() => {
     if (!reloadToBeginning) return;
 
@@ -118,6 +139,8 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     }
 
     setSummaryMode("beginning");
+    invalidDatesRef.current = { createdDateFrom: false, createdDateTo: false };
+    setInvalidDates({ createdDateFrom: false, createdDateTo: false });
     formDataRef.current = resetData;
     setFormData(resetData);
     selectedSummaryRef.current = "active";
@@ -125,6 +148,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
 
   useEffect(() => {
     if (summaryMode === "date") {
+      if (hasInvalidDateRange()) return;
       summaryDateRangeRef.current = JSON.stringify([
         formData.createdDateFrom,
         formData.createdDateTo,
@@ -221,8 +245,16 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   };
 
   const handleDateChange = (name: "createdDateFrom" | "createdDateTo", value: Dayjs | null) => {
-    const dateValue = value && value.isValid() ? value.format("YYYY-MM-DD") : "";
-    const today = getDate();
+    if (value && !value.isValid()) {
+      const nextInvalid = { ...invalidDatesRef.current, [name]: true };
+      invalidDatesRef.current = nextInvalid;
+      setInvalidDates(nextInvalid);
+      return;
+    }
+    const nextInvalid = { ...invalidDatesRef.current, [name]: false };
+    invalidDatesRef.current = nextInvalid;
+    setInvalidDates(nextInvalid);
+    const dateValue = value ? value.format("YYYY-MM-DD") : "";
     const nextFormData = { ...formDataRef.current, [name]: dateValue };
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
@@ -237,10 +269,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   };
 
   const handleSearch = () => {
-    const today = getDate();
-    const fromDate = formDataRef.current.createdDateFrom;
-    const toDate = formDataRef.current.createdDateTo;
-    if ( (fromDate && fromDate > today) || (toDate && toDate > today) || (fromDate && toDate && fromDate > toDate) ) {
+    if (hasInvalidDateRange()) {
       return;
     }
     const searchData = buildFilters(formDataRef.current, "date");
@@ -261,6 +290,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
 
 
   const handleSummaryModeChange = (mode: "beginning" | "date") => {
+    if (mode === "date" && hasInvalidDateRange()) return;
     setSummaryMode(mode);
     const nextData = { ...formDataRef.current, searchText: "", status: true, nightShift: "all", shiftType: [] };
     formDataRef.current = nextData;
@@ -287,6 +317,8 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const handleReset = () => {
     const resetData = { ...initialFormData, createdDateFrom: getDate(7), createdDateTo: getDate() };
     const resetFilters = buildFilters(resetData, summaryMode);
+    invalidDatesRef.current = { createdDateFrom: false, createdDateTo: false };
+    setInvalidDates({ createdDateFrom: false, createdDateTo: false });
     formDataRef.current = resetData;
     setFormData(resetData);
     selectedSummaryRef.current = "active";
@@ -306,6 +338,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
 
   const selectedSummaryRef = useRef<string>("active");
   const handleSummaryClick = (filter: "all" | "active" | "inactive" | "night") => {
+    if (summaryMode === "date" && hasInvalidDateRange()) return;
     selectedSummaryRef.current = filter;
     const nextFormData = {
       ...formDataRef.current,
@@ -364,11 +397,49 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
                       )}
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">From Date</Typography>
-                        <DatePicker value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} shouldDisableDate={date => date.isAfter(dayjs(getDate()), "day")} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
+                        <DatePicker
+                          value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null}
+                          onChange={value => handleDateChange("createdDateFrom", value)}
+                          shouldDisableDate={date =>
+                            date.isAfter(dayjs(getDate()), "day") ||
+                            Boolean(formData.createdDateTo && date.isAfter(dayjs(formData.createdDateTo), "day"))
+                          }
+                          format="DD-MM-YYYY"
+                          slotProps={{
+                            actionBar: { actions: ["today"] },
+                            textField: {
+                              size: "small",
+                              fullWidth: true,
+                              error: fromDateError,
+                              helperText: fromDateGreaterError
+                                ? "From date cannot be greater than To date"
+                                : fromDateFutureError
+                                  ? "You cannot select future date"
+                                  : ""
+                            }
+                          }}
+                        />
                       </Box>
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">To Date</Typography>
-                        <DatePicker value={formData.createdDateTo ? dayjs(formData.createdDateTo) : null} onChange={value => handleDateChange("createdDateTo", value)} shouldDisableDate={date => date.isAfter(dayjs(getDate()), "day") || Boolean(formData.createdDateFrom && date.isBefore(dayjs(formData.createdDateFrom), "day"))} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: toDateFutureError, helperText: toDateFutureError ? "You cannot select future date" : "" } }} />
+                        <DatePicker
+                          value={formData.createdDateTo ? dayjs(formData.createdDateTo) : null}
+                          onChange={value => handleDateChange("createdDateTo", value)}
+                          shouldDisableDate={date =>
+                            date.isAfter(dayjs(getDate()), "day") ||
+                            Boolean(formData.createdDateFrom && date.isBefore(dayjs(formData.createdDateFrom), "day"))
+                          }
+                          format="DD-MM-YYYY"
+                          slotProps={{
+                            actionBar: { actions: ["today"] },
+                            textField: {
+                              size: "small",
+                              fullWidth: true,
+                              error: toDateFutureError,
+                              helperText: toDateFutureError ? "You cannot select future date" : ""
+                            }
+                          }}
+                        />
                       </Box>
                     </Box>
                     {showMoreFilters && (

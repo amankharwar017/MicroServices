@@ -187,7 +187,6 @@ export default function ShiftDashboard() {
     const handleApplyFilters = () => {
         const nextFilters = { ...filters };
         const today = dayjs().format("YYYY-MM-DD");
-
         const fromDate = nextFilters.createdDateFrom;
         const toDate = nextFilters.createdDateTo;
 
@@ -201,11 +200,9 @@ export default function ShiftDashboard() {
 
         const nextFiltersKey = JSON.stringify(nextFilters);
         if (nextFiltersKey === lastAppliedFiltersRef.current) return;
-
         lastAppliedFiltersRef.current = nextFiltersKey;
         setLoading(true);
         setAppliedFilters(nextFilters);
-
         void Promise.all([
             fetchAnalytics(nextFilters),
             fetchCreationTrends(trendLevel, nextFilters)
@@ -213,7 +210,6 @@ export default function ShiftDashboard() {
             setLoading(false);
         });
     };
-
 
     const handleResetFilters = () => {
         const def = defaultFilters();
