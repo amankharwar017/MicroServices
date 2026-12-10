@@ -229,7 +229,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
 
-    const nextFilters = buildFilters(nextFormData);
+    const nextFilters = buildFilters(nextFormData, "date");
 
     if (key !== "searchText" || searchWasApplied) {
       lastSearchRef.current = JSON.stringify(nextFilters);
