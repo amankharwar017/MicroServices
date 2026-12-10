@@ -183,13 +183,29 @@ export default function ShiftDashboard() {
         };
     }, [loadInitialDashboard]);
 
+
     const handleApplyFilters = () => {
         const nextFilters = { ...filters };
+        const today = dayjs().format("YYYY-MM-DD");
+
+        const fromDate = nextFilters.createdDateFrom;
+        const toDate = nextFilters.createdDateTo;
+
+        if (
+            (fromDate && fromDate > today) ||
+            (toDate && toDate > today) ||
+            (fromDate && toDate && fromDate > toDate)
+        ) {
+            return;
+        }
+
         const nextFiltersKey = JSON.stringify(nextFilters);
         if (nextFiltersKey === lastAppliedFiltersRef.current) return;
+
         lastAppliedFiltersRef.current = nextFiltersKey;
         setLoading(true);
         setAppliedFilters(nextFilters);
+
         void Promise.all([
             fetchAnalytics(nextFilters),
             fetchCreationTrends(trendLevel, nextFilters)
@@ -197,6 +213,7 @@ export default function ShiftDashboard() {
             setLoading(false);
         });
     };
+
 
     const handleResetFilters = () => {
         const def = defaultFilters();
