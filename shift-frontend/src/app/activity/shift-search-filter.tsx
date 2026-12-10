@@ -92,6 +92,13 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
   const summaryDateRangeRef = useRef<string | null>(null);
+  const [toDateFutureError, setToDateFutureError] = useState(false);
+
+  const fromDateError = Boolean(
+    formData.createdDateFrom &&
+    formData.createdDateTo &&
+    formData.createdDateFrom > formData.createdDateTo
+  );
 
   useEffect(() => {
     if (!reloadToBeginning) return;
@@ -269,7 +276,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     .flatMap(([key, value]) => {
       const label = filterLabels[key] ?? key.replace(/([A-Z])/g, " $1").replace(/^./, letter => letter.toUpperCase());
       if (Array.isArray(value)) return value.map(item => ({ key, itemValue: String(item), label, value: String(item) }));
-      return [{ key, label, value: formatFilterValue(key , value) }];
+      return [{ key, label, value: formatFilterValue(key, value) }];
     });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -359,11 +366,11 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
                       )}
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">From Date</Typography>
-                        <DatePicker value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} maxDate={dayjs(getDate())} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true } }} />
+                        <DatePicker value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} maxDate={dayjs(getDate())} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
                       </Box>
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">To Date</Typography>
-                        <DatePicker value={formData.createdDateTo ? dayjs(formData.createdDateTo) : null} onChange={value => handleDateChange("createdDateTo", value)} minDate={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : undefined} maxDate={dayjs(getDate())} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true } }} />
+                        <DatePicker value={formData.createdDateTo ? dayjs(formData.createdDateTo) : null} onChange={value => handleDateChange("createdDateTo", value)} minDate={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : undefined} maxDate={dayjs(getDate())} format="DD-MM-YYYY" onError={(reason) => { setToDateFutureError(reason === "maxDate"); }} slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: toDateFutureError, helperText: toDateFutureError ? "You cannot select future date" : "" } }} />
                       </Box>
                     </Box>
                     {showMoreFilters && (
