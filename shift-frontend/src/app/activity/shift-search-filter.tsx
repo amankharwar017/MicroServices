@@ -300,7 +300,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   };
 
   const activeFilters = Object.entries(buildFilters(formData, "date"))
-    .filter(([, value]) => value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0))
+    .filter(([key, value]) => key !== "searchText" && value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0))
     .flatMap(([key, value]) => {
       const label = filterLabels[key] ?? key.replace(/([A-Z])/g, " $1").replace(/^./, letter => letter.toUpperCase());
       if (Array.isArray(value)) return value.map(item => ({ key, itemValue: String(item), label, value: String(item) }));
