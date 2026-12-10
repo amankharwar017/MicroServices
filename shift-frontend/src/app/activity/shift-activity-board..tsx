@@ -210,6 +210,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                     searchParams.status === true ? shift.status === true : searchParams.status === false ? shift.status === false : true);
                 dispatch(setShifts(updatedShifts));
                 dispatch(invalidateShiftById(currentEditId));
+                await fetchShifts();
                 if (changes) {
                     const activeDelta = Number(updatedShift.status) - Number(previousShift.status);
                     const inactiveDelta = Number(!updatedShift.status) - Number(!previousShift.status);
