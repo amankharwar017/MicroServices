@@ -91,6 +91,10 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const [formData, setFormData] = useState(initialFormData);
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+  const previousSearchRef = useRef<{ formData: typeof formData; filters: SearchData }>({
+    formData: { ...initialFormData },
+    filters: { status: true }
+  });
   const [invalidDates, setInvalidDates] = useState<{ createdDateFrom: boolean; createdDateTo: boolean }>({
     createdDateFrom: false,
     createdDateTo: false,
@@ -208,9 +212,26 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     return filters;
   };
 
+
   const handleRemoveFilter = (key: string, value?: string) => {
     const currentFilters = buildFilters(formDataRef.current, "date");
     const searchWasApplied = key === "searchText" && lastSearchRef.current === JSON.stringify(currentFilters);
+
+    if (key === "searchText" && searchWasApplied) {
+      const previous = previousSearchRef.current;
+      const restoredFormData = {
+        ...previous.formData,
+        shiftType: [...previous.formData.shiftType]
+      };
+
+      formDataRef.current = restoredFormData;
+      setFormData(restoredFormData);
+
+      lastSearchRef.current = JSON.stringify(previous.filters);
+      onSearch({ ...previous.filters });
+      return;
+    }
+
     const nextFormData = { ...formDataRef.current };
 
     if (key === "shiftType" && value !== undefined)
@@ -229,13 +250,11 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
 
-    const nextFilters = buildFilters(nextFormData, "date");
-
-    if (key !== "searchText" || searchWasApplied) {
-      lastSearchRef.current = JSON.stringify(nextFilters);
-      onSearch(nextFilters);
+    if (key !== "searchText") {
+      searchIfChanged(buildFilters(nextFormData, "date"));
     }
   };
+
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -262,6 +281,12 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
 
   const lastSearchRef = useRef<string | null>(null);
   const searchIfChanged = (filters: SearchData) => {
+    if (!filters.searchText) {
+      previousSearchRef.current = {
+        formData: { ...formDataRef.current, shiftType: [...formDataRef.current.shiftType] },
+        filters: { ...filters }
+      };
+    }
     const key = JSON.stringify(filters);
     if (lastSearchRef.current === key) return;
     lastSearchRef.current = key;
