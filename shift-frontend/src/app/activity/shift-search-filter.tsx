@@ -223,7 +223,6 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const handleDateChange = (name: "createdDateFrom" | "createdDateTo", value: Dayjs | null) => {
     const dateValue = value && value.isValid() ? value.format("YYYY-MM-DD") : "";
     const today = getDate();
-    if (name === "createdDateFrom" && dateValue && dateValue > today) return;
     const nextFormData = { ...formDataRef.current, [name]: dateValue };
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
@@ -238,7 +237,12 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   };
 
   const handleSearch = () => {
-    if (formDataRef.current.createdDateFrom && formDataRef.current.createdDateTo && formDataRef.current.createdDateFrom > formDataRef.current.createdDateTo) return;
+    const today = getDate();
+    const fromDate = formDataRef.current.createdDateFrom;
+    const toDate = formDataRef.current.createdDateTo;
+    if ( (fromDate && fromDate > today) || (toDate && toDate > today) || (fromDate && toDate && fromDate > toDate) ) {
+      return;
+    }
     const searchData = buildFilters(formDataRef.current, "date");
     searchIfChanged(searchData);
     if (summaryMode === "date") {
@@ -360,7 +364,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
                       )}
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">From Date</Typography>
-                        <DatePicker value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} maxDate={dayjs(getDate())} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
+                        <DatePicker value={formData.createdDateFrom ? dayjs(formData.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} shouldDisableDate={date => date.isAfter(dayjs(getDate()), "day")} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
                       </Box>
                       <Box className="shift-search-date-field">
                         <Typography className="shift-search-date-label">To Date</Typography>
