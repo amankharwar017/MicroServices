@@ -110,10 +110,36 @@ function AddShiftForm({ onSuccess, onError, onBack }: AddShiftFormProps) {
     setErrors((previous) => ({ ...previous, [`${index}-${name}`]: "" }));
   };
 
-  const handleChange = (index: number, event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target;
-    updateField(index, name as keyof ShiftFormData, value);
-  };
+  const handleChange = (
+  index: number,
+  event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+) => {
+  const { name, value } = event.target;
+
+  updateField(index, name as keyof ShiftFormData, value);
+
+  if (name === "startTime" || name === "endTime") {
+    const currentShift = {
+      ...shifts[index],
+      [name]: value,
+    };
+
+    if (currentShift.startTime && currentShift.endTime) {
+      setErrors((previous) => ({
+        ...previous,
+        [`${index}-endTime`]:
+          currentShift.endTime <= currentShift.startTime
+            ? "End time should be greater than start time"
+            : "",
+      }));
+    } else {
+      setErrors((previous) => ({
+        ...previous,
+        [`${index}-endTime`]: "",
+      }));
+    }
+  }
+};
 
   const handleNumberChange = (index: number, event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;

@@ -23,14 +23,18 @@ export const shiftValidationSchema = object({
   startTime: string().required("Start time is required"),
 
   endTime: string()
-    .required("End time is required")
-    .test(
-      "different-time",
-      "End time cannot be same as start time",
-      function (value) {
-        return value !== this.parent.startTime;
-      }
-    ),
+  .required("End time is required")
+  .test(
+    "end-time-greater-than-start",
+    "End time should be greater than start time",
+    function (value) {
+      const { startTime } = this.parent;
+
+      if (!value || !startTime) return true;
+
+      return value > startTime;
+    }
+  ),
 
   breakStart: string()
     .nullable()
