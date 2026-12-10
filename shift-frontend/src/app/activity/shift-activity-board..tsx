@@ -121,7 +121,7 @@ const excelPreviewColumns: MRT_ColumnDef<Record<string, unknown>>[] = historyFie
         size: 160,
         minSize: 130,
         enableSorting: false,
-        Cell: ({ cell }) => accessorKey === "applicableDays" && Array.isArray(cell.getValue()) ? cell.getValue<string[]>().join(", ") : cell.getValue() as string
+        Cell: ({ cell }) => { const value = cell.getValue(); return typeof value === "boolean" ? accessorKey === "status" ? value ? "Active" : "Inactive" : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(accessorKey) ? value ? "Yes" : "No" : String(value) : accessorKey === "applicableDays" && Array.isArray(value) ? value.join(", ") : value == null ? "" : String(value); }
     }));
 
 type PageType = "dashboard" | "master";
@@ -670,7 +670,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                                     const invalidFields = Array.isArray(row.original.invalidFields) ? row.original.invalidFields as string[] : [];
                                                     const isInvalid = invalidFields.some((field) => field.toLowerCase() === String(column.accessorKey).toLowerCase());
                                                     const cellValue = cell.getValue();
-                                                    const value = column.accessorKey === "applicableDays" && Array.isArray(cellValue) ? cellValue.join(", ") : cellValue;
+                                                    const value = typeof cellValue === "boolean" ? column.accessorKey === "status" ? cellValue ? "Active" : "Inactive" : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(String(column.accessorKey)) ? cellValue ? "Yes" : "No" : String(cellValue) : column.accessorKey === "applicableDays" && Array.isArray(cellValue) ? cellValue.join(", ") : cellValue;
                                                     return <Box component="span" sx={{ display: "inline-block", backgroundColor: isInvalid ? "#fff0b3" : "transparent", color: "inherit", padding: isInvalid ? "2px 8px" : 0, borderRadius: "4px" }}>{String(value ?? "")}</Box>;
                                                 }
                                             }))
