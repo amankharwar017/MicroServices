@@ -1,43 +1,26 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Box, Button, CardContent, Card, Paper, Typography, IconButton } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
+import { Button } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import TextField from "../../components/TextField";
-import TextArea from "../../components/TextArea";
-import MultiselectAutoComplete from "../../components/MultiselectAutoComplete";
-import Attachment from "../../components/Attachment";
+import ShiftFormFields, { ShiftFormLayout } from "../../components/ShiftForm";
+import type { ShiftOptionsData } from "../../components/ShiftForm";
 import { updateShift } from "../shift-api";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "../../redux/store";
-import {  fetchShiftById, selectShiftById } from "../../redux/cacheSlice";
+import { fetchShiftById, selectShiftById } from "../../redux/cacheSlice";
 import { shiftValidationSchema } from "../shift-validation";
 import type { ShiftFormValues } from "../shift-validation";
 import type { ShiftFormData } from "../../types/shift";
 import { initialFormData } from "../shift-utils";
-
-interface DropdownOption {
-  label: string;
-  value: string;
-}
-
 
 interface UpdateShiftFormProps {
   editShiftId: number;
   onSuccess: (message: string, changes?: { statusChanged: boolean; nightShiftChanged: boolean; restored: boolean }, updatedData?: Record<string, unknown>) => void;
   onError: (message: string) => void;
   onBack: () => void;
-   optionsData: {
-    shiftTypeOptions: DropdownOption[];
-    dayOptions: DropdownOption[];
-    overtimeOptions: DropdownOption[];
-    nightShiftOptions: DropdownOption[];
-    weeklyOffOptions: DropdownOption[];
-    statusOptions: DropdownOption[];
-  };
+  optionsData: ShiftOptionsData;
 }
 
 
@@ -65,18 +48,6 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack , optionsData
     syncField(name as keyof ShiftFormValues, value);
     setErrors((previous) => ({ ...previous, [name]: "" }));
   };
-
-  const text = (label: string, name: keyof ShiftFormData, type = "text", required = false) => (
-    <TextField 
-        label={label} 
-        name={name} 
-        value={String(formData[name] ?? "")} 
-        onChange={handleChange} 
-        type={type} 
-        required={required} 
-        error={Boolean(errors[name])} 
-        helperText={errors[name]} />
-  );
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -207,93 +178,30 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack , optionsData
   }, [editShiftId, shiftFromCache, dispatch, reset]);
 
   return (
-    <Paper elevation={0} className="shift-form-card">
-      <form onSubmit={handleFormSubmit(submitValidForm, handleInvalidForm)} noValidate>
-        <Box className="shift-form-header" sx={{ backgroundColor: "#000000", color: "#ffffff", padding: "16px 20px" }}>
-          <Box className="shift-form-heading-icon">
-            <EditOutlinedIcon />
-          </Box>
-          <Box className="shift-form-heading-text" sx={{ color: "#ffffff" }}>
-            <Typography variant="h6">Update Shift</Typography>
-          </Box>
-          <IconButton type="button" onClick={onBack} aria-label="Close Update Shift Form" sx={{ color: "#ffffff", ml: "auto" }} >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-        <Card elevation={0} className="shift-search-card" sx={{ backgroundColor: "#ffffff !important" }}>
-          <CardContent className="shift-search-card-content" sx={{ backgroundColor: "#ffffff !important" }}>
-            <Box className="shift-form-fields">
-              {text("Shift Code", "shiftCode", "text", true)}
-              {text("Shift Name", "shiftName", "text", true)}
-              {text("Display Name", "displayName")}
-              <MultiselectAutoComplete label="Shift Type" name="shiftType" value={formData.shiftType} options={optionsData.shiftTypeOptions} multiple={false} onChange={(value) => updateField("shiftType", Array.isArray(value) ? value[0] ?? "" : value)} required error={Boolean(errors.shiftType)} helperText={errors.shiftType} />
-              {text("Start Time", "startTime", "time", true)}
-              {text("End Time", "endTime", "time", true)}
-              {text("Break Start", "breakStart", "time")}
-              {text("Break End", "breakEnd", "time")}
-              <TextField label="Grace In" name="graceIn" value={formData.graceIn === null ? "" : String(formData.graceIn)} onChange={handleNumberChange} type="number" error={Boolean(errors.graceIn)} helperText={errors.graceIn} />
-              <TextField label="Grace Out" name="graceOut" value={formData.graceOut === null ? "" : String(formData.graceOut)} onChange={handleNumberChange} type="number" error={Boolean(errors.graceOut)} helperText={errors.graceOut} />
-              {text("Shift Color", "shiftColor")}
-
-              <MultiselectAutoComplete
-                label="Applicable Days"
-                name="applicableDays"
-                value={formData.applicableDays}
-                options={optionsData.dayOptions}
-                multiple={true}
-                onChange={(value) => {
-                   const selectedDays = Array.isArray(value) ? value: value ? [value] : [];
-                   const allDays = optionsData.dayOptions.filter((day) => day.value !== "ALL").map((day) => day.value);
-                  updateField(
-                    "applicableDays",
-                    selectedDays.includes("ALL") ? (formData.applicableDays.length === allDays.length ? [] : allDays): selectedDays
-                  );
-                }}
-                error={Boolean(errors.applicableDays)}
-                helperText={errors.applicableDays}
-              />
-
-            </Box>
-          </CardContent>
-        </Card>
-        <Box className="shift-form-checkboxes">
-          <Box className="shift-form-option" sx={{ width: 120 }}>
-            <MultiselectAutoComplete label="Overtime Allowed" name="overtimeAllowed" value={formData.overtimeAllowed ? "true" : "false"} options={optionsData.overtimeOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("overtimeAllowed", (Array.isArray(value) ? value[0] : value) === "true")} />
-          </Box>
-          <Box className="shift-form-option" sx={{ width: 120 }}>
-            <MultiselectAutoComplete label="Night Shift" name="nightShift" value={formData.nightShift ? "true" : "false"} options={optionsData.nightShiftOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("nightShift", (Array.isArray(value) ? value[0] : value) === "true")} />
-          </Box>
-          <Box className="shift-form-option" sx={{ width: 120 }}>
-            <MultiselectAutoComplete label="Weekly Off" name="weeklyOff" value={formData.weeklyOff ? "true" : "false"} options={optionsData.weeklyOffOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("weeklyOff", (Array.isArray(value) ? value[0] : value) === "true")} />
-          </Box>
-        </Box>
-        <Box className="shift-form-textareas">
-          <TextArea label="Description" name="description" value={formData.description} onChange={handleChange} error={Boolean(errors.description)} helperText={errors.description} minRows={4} />
-          <TextArea label="Remarks" name="remarks" value={formData.remarks} onChange={handleChange} error={Boolean(errors.remarks)} helperText={errors.remarks} minRows={4} />
-        </Box>
-        <Box className="shift-form-attachment">
-          <Box className="shift-form-attachment-row">
-            <Box className="shift-form-field-icon shift-icon-blue">
-              <AttachFileOutlinedIcon />
-            </Box>
-            <Box className="shift-form-attachment-content">
-              <Attachment label="Choose Attachment" accept=".pdf,.doc,.docx" onChange={handleFileChange} />
-              {selectedFile && (<Typography variant="body2" className="shift-form-selected-file">Selected file: {selectedFile.name}</Typography>)}
-              {errors.attachment && (<Typography variant="caption" className="shift-form-attachment-error">{errors.attachment}</Typography>)}
-            </Box>
-          </Box>
-        </Box>
-        <Box className="shift-form-status">
-          <Box className="shift-form-status-control">
-            <MultiselectAutoComplete label="Shift Status" name="status" value={formData.status ? "true" : "false"} options={optionsData.statusOptions} multiple={false} onChange={(value) => updateField("status", (Array.isArray(value) ? value[0] : value) === "true")} disableClearable />
-          </Box>
-        </Box>
-        <Box className="shift-form-actions" sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1 }}>
+    <ShiftFormLayout
+      title="Update Shift"
+      icon={<EditOutlinedIcon />}
+      closeAriaLabel="Close Update Shift Form"
+      onBack={onBack}
+      onSubmit={handleFormSubmit(submitValidForm, handleInvalidForm)}
+      actions={
+        <>
           <Button type="submit" variant="contained" className="shift-form-submit-button" sx={{ backgroundColor: "#15803d", color: "#ffffff", "&:hover": { backgroundColor: "#166534" } }}>Update Shift</Button>
           <Button type="button" variant="contained" onClick={onBack} className="shift-form-back-button" sx={{ backgroundColor: "#dc2626", color: "#ffffff", "&:hover": { backgroundColor: "#b91c1c" } }}>Back</Button>
-        </Box>
-      </form>
-    </Paper>
+        </>
+      }
+    >
+      <ShiftFormFields
+        data={formData}
+        errOf={(name) => errors[name]}
+        onChange={handleChange}
+        onNumberChange={handleNumberChange}
+        onUpdateField={updateField}
+        onFileChange={handleFileChange}
+        selectedFile={selectedFile}
+        optionsData={optionsData}
+      />
+    </ShiftFormLayout>
   );
 }
 
