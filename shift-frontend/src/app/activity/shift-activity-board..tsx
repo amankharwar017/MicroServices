@@ -554,7 +554,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                     </IconButton>
                                 </Tooltip>
                             </Paper>
-                            <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate} reloadToBeginning={reloadToBeginning} />
+                            <ShiftSearchForm onSearch={handleSearch} totalRows={totalRows} refreshSummaryCounts={summaryCountsRefresh} summaryCountsUpdate={summaryCountsUpdate} reloadToBeginning={reloadToBeginning}  optionsData={optionsData}/>
                             <Box className="shift-table-card" sx={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}>
                                 <Box className="shift-table-card-content">
                                     <Table<ShiftResponse>

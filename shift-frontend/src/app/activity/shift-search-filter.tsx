@@ -15,9 +15,6 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { type Dayjs } from "dayjs";
 import CloseIcon from "@mui/icons-material/Close";
 import { getShiftSummary } from "../shift-api";
-import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch } from "../../redux/store";
-import { fetchShiftDropdownOptions, selectFreshDropdownOptions, } from "../../redux/cacheSlice";
 
 interface ShiftSearchFormProps {
   totalRows: number;
@@ -27,11 +24,16 @@ interface ShiftSearchFormProps {
   showSearchText?: boolean;
   dashboardLayout?: boolean;
   reloadToBeginning: number;
+  optionsData: {
+    shiftTypeOptions: { label: string; value: string }[];
+    nightShiftOptions: { label: string; value: string }[];
+    statusOptions: { label: string; value: string }[];
+  };
 }
 
 type SearchData = Record<string, any>;
 
-function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning }: ShiftSearchFormProps) {
+function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCountsUpdate, showSearchText = true, dashboardLayout = false, reloadToBeginning, optionsData }: ShiftSearchFormProps) {
   const [showMoreFilters, setShowMoreFilters] = useState(dashboardLayout);
   const [totalShifts, setTotalShifts] = useState(0);
   const [activeShifts, setActiveShifts] = useState(0);
@@ -48,32 +50,14 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     setTotalShifts(count => Math.max(0, count + summaryCountsUpdate.activeDelta + summaryCountsUpdate.inactiveDelta));
   }, [summaryCountsUpdate?.version]);
 
-  const dispatch = useDispatch<AppDispatch>();
-  useEffect(() => {
-    void dispatch(fetchShiftDropdownOptions());
-  }, [dispatch]);
 
+  const shiftTypeOptions = optionsData.shiftTypeOptions
+    .map(option => option.value)
+    .filter(value => value.toLowerCase() !== "all");
 
-  const dropdownOptions = useSelector(selectFreshDropdownOptions);
+  const nightShiftOptions = optionsData.nightShiftOptions;
 
-  const shiftTypeOptions = (dropdownOptions?.shiftTypes ?? [])
-    .map(option => option.name)
-    .filter(name => name.toLowerCase() !== "all");
-
-  const nightShiftOptions = (dropdownOptions?.nightShiftOptions ?? []).map(
-    option => ({
-      label: option.name,
-      value: option.name.toLowerCase() === "yes" ? "true" : option.name.toLowerCase() === "no" ? "false" : "all",
-    })
-  );
-
-  const statusOptions = (dropdownOptions?.statusOptions ?? []).map(
-    option => ({
-      label: option.name,
-      value: option.name.toLowerCase() === "active" ? "true" : option.name.toLowerCase() === "inactive" ? "false" : "all",
-    })
-  );
-
+  const statusOptions = optionsData.statusOptions;
   const getDate = (daysAgo = 0) => {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
@@ -96,7 +80,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     formData: { ...initialFormData },
     filters: { status: true }
   });
-  
+
   const [invalidDates, setInvalidDates] = useState<{ createdDateFrom: boolean; createdDateTo: boolean }>({
     createdDateFrom: false,
     createdDateTo: false,
