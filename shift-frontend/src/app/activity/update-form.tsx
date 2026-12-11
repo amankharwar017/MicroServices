@@ -13,98 +13,48 @@ import Attachment from "../../components/Attachment";
 import { updateShift } from "../shift-api";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "../../redux/store";
-import { fetchShiftDropdownOptions, selectFreshDropdownOptions, fetchShiftById, selectShiftById } from "../../redux/cacheSlice";
+import {  fetchShiftById, selectShiftById } from "../../redux/cacheSlice";
 import { shiftValidationSchema } from "../shift-validation";
 import type { ShiftFormValues } from "../shift-validation";
-import type { DropdownOptionResponse, ShiftFormData } from "../../types/shift";
+import type { ShiftFormData } from "../../types/shift";
+import { initialFormData } from "../shift-utils";
+
+interface DropdownOption {
+  label: string;
+  value: string;
+}
+
 
 interface UpdateShiftFormProps {
   editShiftId: number;
   onSuccess: (message: string, changes?: { statusChanged: boolean; nightShiftChanged: boolean; restored: boolean }, updatedData?: Record<string, unknown>) => void;
   onError: (message: string) => void;
   onBack: () => void;
+   optionsData: {
+    shiftTypeOptions: DropdownOption[];
+    dayOptions: DropdownOption[];
+    overtimeOptions: DropdownOption[];
+    nightShiftOptions: DropdownOption[];
+    weeklyOffOptions: DropdownOption[];
+    statusOptions: DropdownOption[];
+  };
 }
 
-const initialFormData: ShiftFormData = {
-  shiftCode: "",
-  shiftName: "",
-  displayName: "",
-  shiftType: "General",
-  startTime: "",
-  endTime: "",
-  breakStart: "",
-  breakEnd: "",
-  graceIn: null,
-  graceOut: null,
-  overtimeAllowed: false,
-  nightShift: false,
-  weeklyOff: false,
-  shiftColor: "#000000",
-  applicableDays: [],
-  description: "",
-  attachment: "",
-  remarks: "",
-  status: true,
-};
 
 
-function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShiftFormProps) {
+function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack , optionsData}: UpdateShiftFormProps) {
   const dispatch = useDispatch<AppDispatch>();
-  const dropdownOptions = useSelector(selectFreshDropdownOptions);
+  
   const shiftFromCache = useSelector((state: RootState) => selectShiftById(state, editShiftId));
   const [formData, setFormData] = useState<ShiftFormData>(initialFormData);
   const [originalFormData, setOriginalFormData] = useState<ShiftFormData | null>(null);
   const [originalIsDeleted, setOriginalIsDeleted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [shiftTypeOptions, setShiftTypeOptions] = useState<{ label: string; value: string }[]>([]);
-  const [dayOptions, setDayOptions] = useState<{ label: string; value: string }[]>([]);
-  const [overtimeOptions, setOvertimeOptions] = useState<{ label: string; value: string }[]>([]);
-  const [nightShiftOptions, setNightShiftOptions] = useState<{ label: string; value: string }[]>([]);
-  const [weeklyOffOptions, setWeeklyOffOptions] = useState<{ label: string; value: string }[]>([]);
-  const [statusOptions, setStatusOptions] = useState<{ label: string; value: string }[]>([]);
+ 
   const { handleSubmit: handleFormSubmit, reset, setValue, formState: { errors: formErrors }, } = useForm<ShiftFormValues>({ resolver: yupResolver(shiftValidationSchema), defaultValues: initialFormData, });
 
-  useEffect(() => {
-    void dispatch(fetchShiftDropdownOptions());
-  }, [dispatch]);
-
-  useEffect(() => {
-    if (!dropdownOptions) return;
-
-    const mapOptions = (options: DropdownOptionResponse[]) =>
-      options.map((option) => ({
-        label: option.name === "ALL" ? "All" : option.name,
-        value: option.name.toUpperCase(),
-      }));
-
-    setShiftTypeOptions(dropdownOptions.shiftTypes.map((option) => ({ label: option.name, value: option.name })));
-    setDayOptions(mapOptions(dropdownOptions.applicableDays));
-    setOvertimeOptions(
-      dropdownOptions.overtimeOptions.map((option) => ({
-        label: option.name,
-        value: option.name.toLowerCase() === "yes" ? "true" : "false",
-      }))
-    );
-    setNightShiftOptions(
-      dropdownOptions.nightShiftOptions.map((option) => ({
-        label: option.name,
-        value: option.name.toLowerCase() === "yes" ? "true" : "false",
-      }))
-    );
-    setWeeklyOffOptions(
-      dropdownOptions.weeklyOffOptions.map((option) => ({
-        label: option.name,
-        value: option.name.toLowerCase() === "yes" ? "true" : "false",
-      }))
-    );
-    setStatusOptions(
-      dropdownOptions.statusOptions.map((option) => ({
-        label: option.name,
-        value: option.name.toLowerCase() === "active" ? "true" : "false",
-      }))
-    );
-  }, [dropdownOptions]);
+  
 
   const syncField = (name: keyof ShiftFormValues, value: unknown) => {
     setValue(name, value as never, { shouldDirty: true, shouldValidate: true });
@@ -276,7 +226,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
               {text("Shift Code", "shiftCode", "text", true)}
               {text("Shift Name", "shiftName", "text", true)}
               {text("Display Name", "displayName")}
-              <MultiselectAutoComplete label="Shift Type" name="shiftType" value={formData.shiftType} options={shiftTypeOptions} multiple={false} onChange={(value) => updateField("shiftType", Array.isArray(value) ? value[0] ?? "" : value)} required error={Boolean(errors.shiftType)} helperText={errors.shiftType} />
+              <MultiselectAutoComplete label="Shift Type" name="shiftType" value={formData.shiftType} options={optionsData.shiftTypeOptions} multiple={false} onChange={(value) => updateField("shiftType", Array.isArray(value) ? value[0] ?? "" : value)} required error={Boolean(errors.shiftType)} helperText={errors.shiftType} />
               {text("Start Time", "startTime", "time", true)}
               {text("End Time", "endTime", "time", true)}
               {text("Break Start", "breakStart", "time")}
@@ -289,11 +239,11 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
                 label="Applicable Days"
                 name="applicableDays"
                 value={formData.applicableDays}
-                options={dayOptions}
+                options={optionsData.dayOptions}
                 multiple={true}
                 onChange={(value) => {
                    const selectedDays = Array.isArray(value) ? value: value ? [value] : [];
-                   const allDays = dayOptions.filter((day) => day.value !== "ALL").map((day) => day.value);
+                   const allDays = optionsData.dayOptions.filter((day) => day.value !== "ALL").map((day) => day.value);
                   updateField(
                     "applicableDays",
                     selectedDays.includes("ALL") ? (formData.applicableDays.length === allDays.length ? [] : allDays): selectedDays
@@ -308,13 +258,13 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
         </Card>
         <Box className="shift-form-checkboxes">
           <Box className="shift-form-option" sx={{ width: 120 }}>
-            <MultiselectAutoComplete label="Overtime Allowed" name="overtimeAllowed" value={formData.overtimeAllowed ? "true" : "false"} options={overtimeOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("overtimeAllowed", (Array.isArray(value) ? value[0] : value) === "true")} />
+            <MultiselectAutoComplete label="Overtime Allowed" name="overtimeAllowed" value={formData.overtimeAllowed ? "true" : "false"} options={optionsData.overtimeOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("overtimeAllowed", (Array.isArray(value) ? value[0] : value) === "true")} />
           </Box>
           <Box className="shift-form-option" sx={{ width: 120 }}>
-            <MultiselectAutoComplete label="Night Shift" name="nightShift" value={formData.nightShift ? "true" : "false"} options={nightShiftOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("nightShift", (Array.isArray(value) ? value[0] : value) === "true")} />
+            <MultiselectAutoComplete label="Night Shift" name="nightShift" value={formData.nightShift ? "true" : "false"} options={optionsData.nightShiftOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("nightShift", (Array.isArray(value) ? value[0] : value) === "true")} />
           </Box>
           <Box className="shift-form-option" sx={{ width: 120 }}>
-            <MultiselectAutoComplete label="Weekly Off" name="weeklyOff" value={formData.weeklyOff ? "true" : "false"} options={weeklyOffOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("weeklyOff", (Array.isArray(value) ? value[0] : value) === "true")} />
+            <MultiselectAutoComplete label="Weekly Off" name="weeklyOff" value={formData.weeklyOff ? "true" : "false"} options={optionsData.weeklyOffOptions} multiple={false} disableClearable size="small" onChange={(value) => updateField("weeklyOff", (Array.isArray(value) ? value[0] : value) === "true")} />
           </Box>
         </Box>
         <Box className="shift-form-textareas">
@@ -335,7 +285,7 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
         </Box>
         <Box className="shift-form-status">
           <Box className="shift-form-status-control">
-            <MultiselectAutoComplete label="Shift Status" name="status" value={formData.status ? "true" : "false"} options={statusOptions} multiple={false} onChange={(value) => updateField("status", (Array.isArray(value) ? value[0] : value) === "true")} disableClearable />
+            <MultiselectAutoComplete label="Shift Status" name="status" value={formData.status ? "true" : "false"} options={optionsData.statusOptions} multiple={false} onChange={(value) => updateField("status", (Array.isArray(value) ? value[0] : value) === "true")} disableClearable />
           </Box>
         </Box>
         <Box className="shift-form-actions" sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1 }}>

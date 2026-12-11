@@ -717,7 +717,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                 {activePage === "master" && (
                     <Drawer anchor="right" open={showForm} onClose={handleBackToList} className="shift-form-drawer">
                         <div className="shift-form-drawer-content">
-                            {editShiftId === null ? <ShiftForm onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList}  optionsData={optionsData}/> : <EditForm editShiftId={editShiftId} onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList} />}
+                            {editShiftId === null ? <ShiftForm onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList}  optionsData={optionsData}/> : <EditForm editShiftId={editShiftId} onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList} optionsData={optionsData}/>}
                         </div>
                     </Drawer>
                 )}
