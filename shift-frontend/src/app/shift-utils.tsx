@@ -1,5 +1,5 @@
 
-import type { ShiftResponse } from "../types/shift";
+import type { ShiftResponse,ShiftFormData } from "../types/shift";
 import { Chip } from "@mui/material";
 
 export const formatExcelTime = (value: unknown): unknown => {
@@ -75,4 +75,26 @@ export const renderShiftValue = (shift: ShiftResponse, key: keyof ShiftResponse)
     if (typeof value === "boolean") return value ? "Yes" : "No";
     if (typeof value === "object") return JSON.stringify(value);
     return String(value);
+};
+
+export const initialFormData: ShiftFormData = {
+  shiftCode: "",
+  shiftName: "",
+  displayName: "",
+  shiftType: "-",
+  startTime: "",
+  endTime: "",
+  breakStart: "",
+  breakEnd: "",
+  graceIn: null,
+  graceOut: null,
+  overtimeAllowed: false,
+  nightShift: false,
+  weeklyOff: false,
+  shiftColor: "#000000",
+  applicableDays: [],
+  description: "",
+  attachment: "",
+  remarks: "",
+  status: true,
 };

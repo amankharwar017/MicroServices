@@ -18,10 +18,10 @@ import EditForm from "./update-form";
 import Dashboard from "./shift-dashboard";
 import ShiftSearchForm from "./shift-search-filter";
 import { searchShifts, deleteShift, saveMultipleShifts, validateMultipleShifts, downloadShiftTemplate } from "../shift-api";
-import { normalizeExcelRow, normalizeApplicableDays ,formatExcelDateTime ,renderShiftValue} from "../shift-utils";
+import { normalizeExcelRow, normalizeApplicableDays, formatExcelDateTime, renderShiftValue } from "../shift-utils";
 import type { ShiftResponse } from "../../types/shift";
 import { shiftResponseHeaders } from "../../types/shift";
-import type { RootState } from "../../redux/store";
+import type { AppDispatch, RootState } from "../../redux/store";
 import { setShifts } from "../../redux/shiftSlice";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import Swal from "sweetalert2";
@@ -31,6 +31,11 @@ import { shiftValidationSchema } from "../shift-validation";
 import { historyFields } from "./shift-history";
 import { invalidateShiftById } from "../../redux/cacheSlice";
 import ExcelJS from "exceljs";
+import {
+    fetchShiftDropdownOptions,
+    selectFreshDropdownOptions,
+} from "../../redux/cacheSlice";
+import type { DropdownOptionResponse } from "../../types/shift";
 
 const showTimedAlert = (title: string, text: string, icon: "success" | "error") => Swal.fire({ title, text, icon, timer: 2000, timerProgressBar: true, showConfirmButton: false, heightAuto: false, didOpen: (popup) => popup.parentElement!.style.zIndex = "20000" });
 
@@ -61,7 +66,8 @@ const excelPreviewColumns: MRT_ColumnDef<Record<string, unknown>>[] = historyFie
 type PageType = "dashboard" | "master";
 
 function Activityboard({ activePage, onPageChange, username, role, onLogout }: { activePage: PageType; onPageChange: (page: PageType) => void; username: string; role: string; onLogout: () => void; }) {
-    const dispatch = useDispatch();
+    const dispatch = useDispatch<AppDispatch>();
+    const dropdownOptions = useSelector(selectFreshDropdownOptions);
     const shifts = useSelector<RootState, ShiftResponse[]>((state) => state.shift.shifts);
     const [showForm, setShowForm] = useState(false);
     const [editShiftId, setEditShiftId] = useState<number | null>(null);
@@ -101,19 +107,54 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
     };
 
     useEffect(() => {
+        void dispatch(fetchShiftDropdownOptions());
+    }, [dispatch]);
+
+    const mapOptions = (options: DropdownOptionResponse[] = []) =>
+        options.map((option) => ({
+            label: option.name === "ALL" ? "All" : option.name,
+            value: option.name,
+        }));
+
+    const optionsData = {
+        shiftTypeOptions: mapOptions(dropdownOptions?.shiftTypes),
+        dayOptions: mapOptions(dropdownOptions?.applicableDays),
+
+        overtimeOptions: mapOptions(dropdownOptions?.overtimeOptions).map(option => ({
+            ...option,
+            value: option.value.toLowerCase() === "yes" ? "true" : "false",
+        })),
+
+        nightShiftOptions: mapOptions(dropdownOptions?.nightShiftOptions).map(option => ({
+            ...option,
+            value: option.value.toLowerCase() === "yes" ? "true" : "false",
+        })),
+
+        weeklyOffOptions: mapOptions(dropdownOptions?.weeklyOffOptions).map(option => ({
+            ...option,
+            value: option.value.toLowerCase() === "yes" ? "true" : "false",
+        })),
+
+        statusOptions: mapOptions(dropdownOptions?.statusOptions).map(option => ({
+            ...option,
+            value: option.value.toLowerCase() === "active" ? "true" : "false",
+        })),
+    };
+
+    useEffect(() => {
         if (activePage === "master") {
             fetchShifts();
         }
     }, [activePage, paginationModel, sortModel, searchParams]);
 
-    const handleAddShift = () => { 
-        setEditShiftId(null); 
-        setShowForm(true); 
+    const handleAddShift = () => {
+        setEditShiftId(null);
+        setShowForm(true);
     };
 
-    const handleEdit = (shiftId: number) => { 
-        setEditShiftId(shiftId); 
-        setShowForm(true); 
+    const handleEdit = (shiftId: number) => {
+        setEditShiftId(shiftId);
+        setShowForm(true);
     };
 
     const handleViewHistory = (shiftId: number) => {
@@ -223,9 +264,9 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         window.dispatchEvent(new Event("shift-notification-update"));
     };
 
-    const handleCloseHistory = () => { 
-        setHistoryShiftId(null); 
-        setHistoryShiftCode(""); 
+    const handleCloseHistory = () => {
+        setHistoryShiftId(null);
+        setHistoryShiftCode("");
     };
 
     const handleDownloadMenuOpen = (event: MouseEvent<HTMLElement>) => setDownloadMenuAnchor(event.currentTarget);
@@ -676,7 +717,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                 {activePage === "master" && (
                     <Drawer anchor="right" open={showForm} onClose={handleBackToList} className="shift-form-drawer">
                         <div className="shift-form-drawer-content">
-                            {editShiftId === null ? <ShiftForm onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList} /> : <EditForm editShiftId={editShiftId} onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList} />}
+                            {editShiftId === null ? <ShiftForm onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList}  optionsData={optionsData}/> : <EditForm editShiftId={editShiftId} onError={handleFormError} onSuccess={handleFormSuccess} onBack={handleBackToList} />}
                         </div>
                     </Drawer>
                 )}

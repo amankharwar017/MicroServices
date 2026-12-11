@@ -71,11 +71,13 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
 
   useEffect(() => {
     if (!dropdownOptions) return;
+
     const mapOptions = (options: DropdownOptionResponse[]) =>
       options.map((option) => ({
         label: option.name === "ALL" ? "All" : option.name,
         value: option.name.toUpperCase(),
       }));
+
     setShiftTypeOptions(dropdownOptions.shiftTypes.map((option) => ({ label: option.name, value: option.name })));
     setDayOptions(mapOptions(dropdownOptions.applicableDays));
     setOvertimeOptions(
@@ -115,7 +117,15 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
   };
 
   const text = (label: string, name: keyof ShiftFormData, type = "text", required = false) => (
-    <TextField label={label} name={name} value={String(formData[name] ?? "")} onChange={handleChange} type={type} required={required} error={Boolean(errors[name])} helperText={errors[name]} />
+    <TextField 
+        label={label} 
+        name={name} 
+        value={String(formData[name] ?? "")} 
+        onChange={handleChange} 
+        type={type} 
+        required={required} 
+        error={Boolean(errors[name])} 
+        helperText={errors[name]} />
   );
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -243,7 +253,6 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
         onError("Failed to load shift details.");
       }
     };
-
     fetchShiftForEdit();
   }, [editShiftId, shiftFromCache, dispatch, reset]);
 
@@ -283,19 +292,11 @@ function UpdateShiftForm({ editShiftId, onSuccess, onError, onBack }: UpdateShif
                 options={dayOptions}
                 multiple={true}
                 onChange={(value) => {
-                  const selectedDays = Array.isArray(value)
-                    ? value
-                    : value ? [value] : [];
-
-                  const allDays = dayOptions
-                    .filter((day) => day.value !== "ALL")
-                    .map((day) => day.value);
-
+                   const selectedDays = Array.isArray(value) ? value: value ? [value] : [];
+                   const allDays = dayOptions.filter((day) => day.value !== "ALL").map((day) => day.value);
                   updateField(
                     "applicableDays",
-                    selectedDays.includes("ALL")
-                      ? (formData.applicableDays.length === allDays.length ? [] : allDays)
-                      : selectedDays
+                    selectedDays.includes("ALL") ? (formData.applicableDays.length === allDays.length ? [] : allDays): selectedDays
                   );
                 }}
                 error={Boolean(errors.applicableDays)}

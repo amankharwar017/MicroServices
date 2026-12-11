@@ -141,20 +141,13 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                         maxHeight={520}
                         getRowId={(row) => String(row.id ?? row.shiftCode)}
                         tableOptions={{
-                            state: {
-                                isLoading: loading,
-                                ...(isServerPagination ? { pagination: { pageIndex: page, pageSize } } : {})
-                            },
+                            state: { isLoading: loading, ...(isServerPagination ? { pagination: { pageIndex: page, pageSize } } : {})},
                             manualPagination: isServerPagination,
                             rowCount: isServerPagination ? totalCount : undefined,
-                            onPaginationChange: isServerPagination
-                                ? (updaterOrValue) => {
-                                    const newPagination = typeof updaterOrValue === "function"
-                                        ? updaterOrValue({ pageIndex: page, pageSize })
-                                        : updaterOrValue;
+                            onPaginationChange: isServerPagination ? (updaterOrValue) => {
+                                    const newPagination = typeof updaterOrValue === "function"? updaterOrValue({ pageIndex: page, pageSize }): updaterOrValue;
                                     onPageChange?.(newPagination.pageIndex, newPagination.pageSize);
-                                }
-                                : undefined,
+                                }: undefined,
                             enableSorting: true,
                             enableColumnFilters: false,
                             enableGlobalFilter: true,
@@ -195,22 +188,13 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                             muiTableBodyRowProps: { hover: true },
                             muiTableBodyCellProps: { sx: { whiteSpace: "nowrap", color: "#263238", fontSize: "0.78rem", py: 1, borderBottom: "1px solid #e5e7eb" } },
                             muiBottomToolbarProps: {
-                                sx: {
-                                    backgroundColor: "#1f2937 !important",
-                                    color: "#ffffff !important",
-                                    "& *": { color: "#ffffff !important" },
-                                    "& .Mui-disabled": { color: "rgba(255,255,255,0.4) !important" }
-                                }
+                                sx: { backgroundColor: "#1f2937 !important", color: "#ffffff !important", "& *": { color: "#ffffff !important" }, "& .Mui-disabled": { color: "rgba(255,255,255,0.4) !important" } }
                             },
                             muiPaginationProps: {
                                 rowsPerPageOptions: [5, 10, 20, 50],
                                 showRowsPerPage: true,
                                 shape: "rounded",
-                                sx: {
-                                    color: "#ffffff !important",
-                                    "& *": { color: "#ffffff !important" },
-                                    "& .MuiTablePagination-selectIcon": { color: "#ffffff !important" }
-                                }
+                                sx: { color: "#ffffff !important", "& *": { color: "#ffffff !important" }, "& .MuiTablePagination-selectIcon": { color: "#ffffff !important" } }
                             }
                         }}
                     />
@@ -225,7 +209,10 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                 <ShiftHistory
                     shiftId={historyShiftId}
                     shiftCode={historyShiftCode}
-                    onClose={() => { setHistoryShiftId(null); setHistoryShiftCode(""); }}
+                    onClose={() => { 
+                        setHistoryShiftId(null);
+                        setHistoryShiftCode(""); 
+                    }}
                 />
             )}
         </>
