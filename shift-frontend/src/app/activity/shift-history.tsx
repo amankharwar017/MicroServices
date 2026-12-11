@@ -107,11 +107,9 @@ const getHistoryFieldValue = (record: ShiftHistoryRecord, key: string) => {
     if (key === "updatedBy") {
         return record.operation === "CREATE" ? null : record.updatedByUsername ?? null;
     }
-
-    return record.newValues && Object.prototype.hasOwnProperty.call(record.newValues, key)
-        ? record.newValues[key]
-        : record.oldValues?.[key];
+    return record.newValues && Object.prototype.hasOwnProperty.call(record.newValues, key) ? record.newValues[key] : record.oldValues?.[key];
 };
+
 const isTrue = (value: unknown): boolean => value === true || ["true", "yes", "active"].includes(String(value).toLowerCase());
 
 const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
@@ -162,18 +160,15 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
     useEffect(() => {
         if (shiftId === null) return;
         let active = true;
-
         const fetchHistory = async () => {
             setHistoryLoading(true);
             setHistoryError("");
             setHistory([]);
-
             try {
                 const response = await getShiftHistory(shiftId);
                 const records: ShiftHistoryRecord[] = Array.isArray(response.data) ? response.data : [];
                 records.sort((a, b) => new Date(b.operationAt).getTime() - new Date(a.operationAt).getTime()
                 );
-
                 if (records.length > 0) {
                     if (active) setHistory(records);
                 } else {
@@ -190,7 +185,6 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
                         createdByUsername: null,
                         updatedByUsername: null
                     };
-
                     if (active) setHistory([createdRecord]);
                 }
             } catch (error) {
@@ -201,7 +195,6 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
         };
 
         void fetchHistory();
-
         return () => { active = false; };
     }, [shiftId, shiftCode]);
 
@@ -244,11 +237,13 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
                             <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1rem" }}>Shift History</Typography>
                             <Typography variant="caption" sx={{ color: "#d1d5db" }}>{shiftCode} - Historical Records</Typography>
                         </Box>
-                        <IconButton onClick={onClose} aria-label="Close shift history" sx={{ color: "#ffffff", ml: 2, "&:hover": { backgroundColor: "rgba(255,255,255,0.12)" } }}>
+                        <IconButton 
+                            onClick={onClose} 
+                            aria-label="Close shift history" 
+                            sx={{ color: "#ffffff", ml: 2, "&:hover": { backgroundColor: "rgba(255,255,255,0.12)" } }}>
                             <CloseIcon />
                         </IconButton>
                     </Box>
-
                     {historyError && <Alert severity="error" sx={{ my: 1 }}>{historyError}</Alert>}
 
                     <Table<ShiftHistoryRecord>

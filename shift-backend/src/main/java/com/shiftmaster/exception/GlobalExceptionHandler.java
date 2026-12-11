@@ -44,6 +44,11 @@ public class GlobalExceptionHandler {
         return createErrorResponse(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 
+    @ExceptionHandler(ShiftAlreadyDeletedException.class)
+    public ResponseEntity<Map<String, Object>> handleShiftAlreadyDeletedException(ShiftAlreadyDeletedException exception) {
+        return createErrorResponse(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
     @ExceptionHandler(ShiftNotFoundException.class)
     public ResponseEntity<Map<String,Object>> handleShiftNotFoundException(ShiftNotFoundException exception){
         return createErrorResponse(HttpStatus.NOT_FOUND,exception.getMessage());

@@ -73,6 +73,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
       value: option.name.toLowerCase() === "active" ? "true" : option.name.toLowerCase() === "inactive" ? "false" : "all",
     })
   );
+
   const getDate = (daysAgo = 0) => {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
@@ -95,6 +96,7 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
     formData: { ...initialFormData },
     filters: { status: true }
   });
+  
   const [invalidDates, setInvalidDates] = useState<{ createdDateFrom: boolean; createdDateTo: boolean }>({
     createdDateFrom: false,
     createdDateTo: false,
@@ -122,13 +124,11 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   };
   useEffect(() => {
     if (!reloadToBeginning) return;
-
     const resetData = {
       ...initialFormData,
       createdDateFrom: getDate(7),
       createdDateTo: getDate(),
     };
-
     if (summaryMode === "beginning") {
       void getShiftSummary()
         .then((response) => {
@@ -141,7 +141,6 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
           console.error("Failed to fetch shift analytics:", error);
         });
     }
-
     setSummaryMode("beginning");
     invalidDatesRef.current = { createdDateFrom: false, createdDateTo: false };
     setInvalidDates({ createdDateFrom: false, createdDateTo: false });
@@ -216,17 +215,13 @@ function ShiftSearchForm({ onSearch, totalRows, refreshSummaryCounts, summaryCou
   const handleRemoveFilter = (key: string, value?: string) => {
     const currentFilters = buildFilters(formDataRef.current, "date");
     const searchWasApplied = key === "searchText" && lastSearchRef.current === JSON.stringify(currentFilters);
-
     if (key === "searchText" && searchWasApplied) {
       const previous = previousSearchRef.current;
       const restoredFormData = {
-        ...previous.formData,
-        shiftType: [...previous.formData.shiftType]
+        ...previous.formData, shiftType: [...previous.formData.shiftType]
       };
-
       formDataRef.current = restoredFormData;
       setFormData(restoredFormData);
-
       lastSearchRef.current = JSON.stringify(previous.filters);
       onSearch({ ...previous.filters });
       return;

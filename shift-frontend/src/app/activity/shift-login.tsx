@@ -138,27 +138,83 @@ function ShiftLogin({ onLoginSuccess }: LoginProps) {
                         {mode === "login" ? "Sign in to continue to your account" : "Create your Shift Master account"}
                     </Typography>
                 </Box>
-                <ToggleButtonGroup fullWidth exclusive value={mode} onChange={handleModeChange} sx={{ mb: 2.5, p: 0.5, bgcolor: "#f1f5f9", borderRadius: 2, "& .MuiToggleButton-root": { border: 0, borderRadius: "8px !important", py: 1, textTransform: "none", fontWeight: 700, color: "#64748b" }, "& .Mui-selected": { bgcolor: "#fff !important", color: "#1565c0 !important", boxShadow: "0 2px 8px rgba(15,23,42,0.10)" } }}>
+
+                <ToggleButtonGroup 
+                    fullWidth exclusive value={mode} 
+                    onChange={handleModeChange} 
+                    sx={{ mb: 2.5, p: 0.5, bgcolor: "#f1f5f9", borderRadius: 2, "& .MuiToggleButton-root": { border: 0, borderRadius: "8px !important", py: 1, textTransform: "none", fontWeight: 700, color: "#64748b" }, "& .Mui-selected": { bgcolor: "#fff !important", color: "#1565c0 !important", boxShadow: "0 2px 8px rgba(15,23,42,0.10)" } }}>
                     <ToggleButton value="login">Login</ToggleButton>
                     <ToggleButton value="register">Register</ToggleButton>
                 </ToggleButtonGroup>
+
                 {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>}
                 {success && <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }}>{success}</Alert>}
-                <Box component="form" onSubmit={handleSubmit} noValidate>
-                    <TextField fullWidth label="Username" value={username} onChange={(event) => { setUsername(event.target.value); setFieldErrors((prev) => ({ ...prev, username: "" })); }} margin="normal" required error={!!fieldErrors.username} helperText={fieldErrors.username} autoComplete="username" slotProps={{ htmlInput: { maxLength: 50 }, input: { startAdornment: <InputAdornment position="start"><PersonOutline color="action" /></InputAdornment> } }} />
+
+                <Box component="form"  onSubmit={handleSubmit}  noValidate>
+                    <TextField 
+                       fullWidth 
+                       label="Username" 
+                       value={username} 
+                       onChange={(event) => { setUsername(event.target.value); setFieldErrors((prev) => ({ ...prev, username: "" })); }} 
+                       margin="normal" 
+                       required 
+                       error={!!fieldErrors.username} 
+                       helperText={fieldErrors.username} 
+                       autoComplete="username" 
+                       slotProps={{ htmlInput: { maxLength: 50 }, input: { startAdornment: <InputAdornment position="start"><PersonOutline color="action" /></InputAdornment> } }} />
+
                     {mode === "register" && (
-                        <TextField fullWidth label="Email address" type="email" value={email} onChange={(event) => setEmail(event.target.value)} margin="normal" required autoComplete="email" slotProps={{ input: { startAdornment: <InputAdornment position="start"><EmailOutlined color="action" /></InputAdornment> } }} />
+                     <TextField 
+                            fullWidth 
+                            label="Email address" 
+                            type="email" 
+                            value={email} 
+                            onChange={(event) => setEmail(event.target.value)} 
+                            margin="normal" 
+                            required 
+                            autoComplete="email" 
+                            slotProps={{ input: { startAdornment: <InputAdornment position="start"><EmailOutlined color="action" /></InputAdornment> } }} />
                     )}
-                    <TextField fullWidth label="Password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => { setPassword(event.target.value); setFieldErrors((prev) => ({ ...prev, password: "" })); }} margin="normal" required error={!!fieldErrors.password} helperText={fieldErrors.password} autoComplete={mode === "login" ? "current-password" : "new-password"} slotProps={{ htmlInput: { minLength: mode === "register" ? 8 : undefined }, input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle password visibility" onClick={() => setShowPassword((previous) => !previous)} edge="end">{showPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
+
+                    <TextField 
+                        fullWidth 
+                        label="Password" 
+                        type={showPassword ? "text" : "password"} 
+                        value={password} 
+                        onChange={(event) => { setPassword(event.target.value); setFieldErrors((prev) => ({ ...prev, password: "" })); }} 
+                        margin="normal" 
+                        required 
+                        error={!!fieldErrors.password} helperText={fieldErrors.password} 
+                        autoComplete={mode === "login" ? "current-password" : "new-password"} 
+                        slotProps={{ htmlInput: { minLength: mode === "register" ? 8 : undefined }, input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle password visibility" onClick={() => setShowPassword((previous) => !previous)} edge="end">{showPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
+
                     {mode === "register" && (
-                        <TextField fullWidth label="Confirm Password" type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} margin="normal" required autoComplete="new-password" slotProps={{ input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle confirm password visibility" onClick={() => setShowConfirmPassword((previous) => !previous)} edge="end">{showConfirmPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
+                        <TextField 
+                            fullWidth 
+                            label="Confirm Password" 
+                            type={showConfirmPassword ? "text" : "password"} 
+                            value={confirmPassword} 
+                            onChange={(event) => setConfirmPassword(event.target.value)} 
+                            margin="normal" 
+                            required 
+                            autoComplete="new-password" 
+                            slotProps={{ input: { startAdornment: <InputAdornment position="start"><LockOutlined color="action" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton aria-label="Toggle confirm password visibility" onClick={() => setShowConfirmPassword((previous) => !previous)} edge="end">{showConfirmPassword ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} />
                     )}
-                    <Button fullWidth type="submit" variant="contained" disabled={loading} sx={{ mt: 3, py: 1.35, borderRadius: 2, fontWeight: 700, textTransform: "none", fontSize: 15, boxShadow: "none", bgcolor: "#1976d2", "&:hover": { bgcolor: "#1259a7", boxShadow: "none" } }}>
-                        {loading ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+
+                    <Button 
+                         fullWidth 
+                         type="submit" 
+                         variant="contained" 
+                         disabled={loading} 
+                         sx={{ mt: 3, py: 1.35, borderRadius: 2, fontWeight: 700, textTransform: "none", fontSize: 15, boxShadow: "none", bgcolor: "#1976d2", "&:hover": { bgcolor: "#1259a7", boxShadow: "none" } }}>
+                     {loading ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
                     </Button>
                 </Box>
-                <Typography variant="caption" sx={{ display: "block", textAlign: "center", color: "#94a3b8", mt: 3 }}>
-                    Secure access to Shift Master
+
+                <Typography 
+                   variant="caption" 
+                   sx={{ display: "block", textAlign: "center", color: "#94a3b8", mt: 3 }}>
+                Secure access to Shift Master
                 </Typography>
             </Paper>
         </Box>

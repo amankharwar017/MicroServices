@@ -67,7 +67,6 @@ function AddShiftForm({ onSuccess, onError, onBack }: AddShiftFormProps) {
 
   useEffect(() => {
     if (!dropdownOptions) return;
-
     const mapOptions = (options: DropdownOptionResponse[]) =>
       options.map((option) => ({
         label: option.name === "ALL" ? "All" : option.name,

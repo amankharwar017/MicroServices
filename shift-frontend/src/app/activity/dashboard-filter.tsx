@@ -30,6 +30,7 @@ type DashboardFilterBarProps = {
 };
 
 export default function DashboardFilterBar({ filters, appliedFilters, setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData, recordCount }: DashboardFilterBarProps) {
+
     const chips: { label: string; type: string; value?: string }[] = [];
 
     appliedFilters.shiftTypes.forEach(value => {
@@ -53,35 +54,17 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
     }
 
     const today = dayjs().format("YYYY-MM-DD");
-    const fromDateError = Boolean(
-        filters.createdDateFrom &&
-        filters.createdDateTo &&
-        filters.createdDateFrom > filters.createdDateTo
-    );
+    const fromDateError = Boolean( filters.createdDateFrom && filters.createdDateTo && filters.createdDateFrom > filters.createdDateTo);
 
-    const toDateFutureError = Boolean(
-        filters.createdDateTo &&
-        filters.createdDateTo > today
-    );
+    const toDateFutureError = Boolean( filters.createdDateTo && filters.createdDateTo > today);
 
-    const handleDateChange = (
-        name: "createdDateFrom" | "createdDateTo",
-        value: Dayjs | null
-    ) => {
-        const dateValue = value && value.isValid()
-            ? value.format("YYYY-MM-DD")
-            : "";
-
-        setFilters(prev => ({
-            ...prev,
-            [name]: dateValue
-        }));
+    const handleDateChange = ( name: "createdDateFrom" | "createdDateTo", value: Dayjs | null ) => {
+        const dateValue = value && value.isValid() ? value.format("YYYY-MM-DD") : "";
+        setFilters(prev => ({ ...prev, [name]: dateValue }));
     };
 
-    //after cross button press in chip
     const removeFilter = (type: string, value?: string) => {
         let nextFilters: ShiftDashboardFilters = appliedFilters;
-
         if (type === "shiftType") {
             const shiftTypes = appliedFilters.shiftTypes.filter(item => item !== value);
             setFilters(prev => ({ ...prev, shiftTypes }));
@@ -101,7 +84,6 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
             setFilters(prev => ({ ...prev, createdDateTo: "" }));
             nextFilters = { ...appliedFilters, createdDateTo: "" };
         }
-
         setAppliedFilters(nextFilters);
         onRemoveChip?.(nextFilters);
     };
@@ -119,7 +101,6 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" }, gap: 2, "& .MuiInputLabel-root": { fontWeight: 700, color: "#17324d" } }}>
                     <DatePicker label="Created From" value={filters.createdDateFrom ? dayjs(filters.createdDateFrom) : null} onChange={value => handleDateChange("createdDateFrom", value)} shouldDisableDate={date => date.isAfter(dayjs(today), "day")} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
                     <DatePicker label="Created To" value={filters.createdDateTo ? dayjs(filters.createdDateTo) : null} onChange={value => handleDateChange("createdDateTo", value)} shouldDisableDate={date => date.isAfter(dayjs(today), "day") || Boolean(filters.createdDateFrom && date.isBefore(dayjs(filters.createdDateFrom), "day"))} format="DD-MM-YYYY" slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: toDateFutureError, helperText: toDateFutureError ? "You cannot select future date" : "" } }} />
-
                     <MultiselectAutoComplete
                         label="Shift Type"
                         name="shiftType"
@@ -130,16 +111,10 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                             const selected = Array.isArray(value) ? value : [];
                             const allShiftTypes = optionsData?.shiftTypes?.map(item => item.name) ?? [];
                             setFilters(prev => ({
-                                ...prev,
-                                shiftTypes: selected.includes("All")
-                                    ? selected.length === allShiftTypes.length + 1
-                                        ? []
-                                        : allShiftTypes
-                                    : selected
+                                ...prev, shiftTypes: selected.includes("All") ? selected.length === allShiftTypes.length + 1? [] : allShiftTypes: selected
                             }));
                         }}
                     />
-
                     <MultiselectAutoComplete
                         label="Status"
                         name="status"
@@ -150,7 +125,6 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                             setFilters(prev => ({ ...prev, status: value ? [value as string] : [] }));
                         }}
                     />
-
                     <MultiselectAutoComplete
                         label="Night Shift"
                         name="nightShift"
@@ -164,17 +138,31 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                 </Box>
 
                 <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}>
-                    <Button size="small" variant="contained" onClick={onReset} sx={{ textTransform: "none", backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}>Reset</Button>
-                    <Button size="small" variant="contained" onClick={onApply} sx={{ textTransform: "none", bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
+                    <Button 
+                       size="small" 
+                       variant="contained"
+                       onClick={onReset} 
+                       sx={{ textTransform: "none", backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}
+                       >Reset
+                    </Button>
+
+                    <Button 
+                       size="small" 
+                       variant="contained" 
+                       onClick={onApply} 
+                       sx={{ textTransform: "none", bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}
+                       >Apply Filters
+                    </Button>
                 </Box>
 
                 {chips.length > 0 ? (
                     <Paper elevation={0} sx={{ mt: 2, p: 1.5, border: "1px solid #e2e8f0", borderRadius: 3, bgcolor: "#fff" }}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", width: "100%" }}>
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: "#17324d", whiteSpace: "nowrap" }}>
+                            <Typography 
+                               variant="caption" 
+                               sx={{ fontWeight: 800, color: "#17324d", whiteSpace: "nowrap" }}>
                                 Active Filters:
                             </Typography>
-
                             {chips.map((chip, index) => (
                                 <Chip
                                     key={`${chip.type}-${chip.value ?? index}`}
@@ -184,7 +172,10 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                                 />
                             ))}
 
-                            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap", ml: "auto" }}>
+                            <Typography 
+                                variant="caption" 
+                                color="text.secondary" 
+                                sx={{ whiteSpace: "nowrap", ml: "auto" }}>
                                 {recordCount} records found
                             </Typography>
                         </Box>

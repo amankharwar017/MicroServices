@@ -7,6 +7,7 @@ import com.shiftmaster.dto.ShiftResponseDto;
 import com.shiftmaster.dto.ShiftSearchRequestDto;
 import com.shiftmaster.entity.Shift;
 import com.shiftmaster.exception.InvalidShiftRequestException;
+import com.shiftmaster.exception.ShiftAlreadyDeletedException;
 import com.shiftmaster.exception.ShiftNotFoundException;
 import com.shiftmaster.mapper.ShiftMapper;
 import com.shiftmaster.repository.ShiftAnalyticsRepository;
@@ -96,7 +97,7 @@ public class ShiftService {
     @CacheEvict(value = "shiftList", allEntries = true)
     public ResponseEntity<ApiResponseDto> deleteShift(Long id) {
         Shift shift = shiftRepository.findById(id).orElseThrow(() -> new ShiftNotFoundException("Shift not found with id: " + id));
-        if (shift.isDeleted()) throw new IllegalArgumentException("Shift is already deleted");
+        if (shift.isDeleted()) throw new ShiftAlreadyDeletedException("Shift is already deleted");
         ShiftResponseDto oldValues = shiftMapper.toResponse(shift);
         shift.setStatus(false);
         Shift deletedShift = shiftRepository.save(shift);

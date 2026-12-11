@@ -10,7 +10,7 @@ import DashboardChartCard from "../../components/DashboardChartCard";
 import DashboardStatTiles, { type TileType } from "../../components/DashboardStatTiles";
 import ShiftDrilldownDialog from "./ShiftDrilldownDialog";
 import DashboardFilterBar from "./dashboard-filter";
-import { getDashboardCounts, getShiftSummary, searchShifts, getCreationTrends } from "../shift-api";
+import { getShiftSummary, searchShifts, getCreationTrends } from "../shift-api";
 import type { ShiftAnalyticsFilterParams } from "../shift-api";
 import type { ShiftResponse } from "../../types/shift";
 import type { ChartEngine, TableBreakdownRow, DrilldownPayload, ShiftAnalytics } from "../../types/chartTypes";
@@ -190,14 +190,9 @@ export default function ShiftDashboard() {
         const fromDate = nextFilters.createdDateFrom;
         const toDate = nextFilters.createdDateTo;
 
-        if (
-            (fromDate && fromDate > today) ||
-            (toDate && toDate > today) ||
-            (fromDate && toDate && fromDate > toDate)
-        ) {
+        if ( (fromDate && fromDate > today) || (toDate && toDate > today) || (fromDate && toDate && fromDate > toDate) ) {
             return;
         }
-
         const nextFiltersKey = JSON.stringify(nextFilters);
         if (nextFiltersKey === lastAppliedFiltersRef.current) return;
         lastAppliedFiltersRef.current = nextFiltersKey;
@@ -226,6 +221,7 @@ export default function ShiftDashboard() {
             setLoading(false);
         });
     };
+
     const handleRemoveChip = (nextFilters: ShiftDashboardFilters) => {
         const nextFiltersKey = JSON.stringify(nextFilters);
         if (nextFiltersKey === lastAppliedFiltersRef.current) return;
@@ -244,9 +240,7 @@ export default function ShiftDashboard() {
             createdDateFrom: appliedFilters.createdDateFrom,
             createdDateTo: appliedFilters.createdDateTo
         };
-
         let nextFilters: ShiftDashboardFilters;
-
         if (type === "total") {
             nextFilters = {
                 search: "",
