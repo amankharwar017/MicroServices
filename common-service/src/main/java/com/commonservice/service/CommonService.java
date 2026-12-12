@@ -33,9 +33,22 @@ public class CommonService {
                     "shiftCode", "shiftName", "displayName", "shiftType", "startTime", "endTime", "breakStart", "breakEnd",
                     "graceIn", "graceOut", "overtimeAllowed", "nightShift", "weeklyOff", "shiftColor", "applicableDays", "description", "attachment", "remarks", "status"
             };
+            Object[] demoData = {
+                    "M0001", "M-abc1", "Morning", "General", "09:00", "18:00", "13:00", "14:00",
+                    10, 10, true, false, false, "#4CAF50", "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY", "Demo shift", "", "Sample data", true
+            };
 
+            Row demoRow = sheet.createRow(1);
             for (int i = 0; i < headers.length; i++) {
                 headerRow.createCell(i).setCellValue(headers[i]);
+                Object value = demoData[i];
+                if (value instanceof Boolean b) {
+                    demoRow.createCell(i).setCellValue(b);
+                } else if (value instanceof Number n) {
+                    demoRow.createCell(i).setCellValue(n.doubleValue());
+                } else {
+                    demoRow.createCell(i).setCellValue(value == null ? "" : String.valueOf(value));
+                }
                 sheet.autoSizeColumn(i);
             }
             workbook.write(outputStream);

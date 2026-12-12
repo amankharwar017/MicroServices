@@ -1,7 +1,8 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Box, Dialog, DialogContent, IconButton, Chip, Typography } from "@mui/material";
+import { Alert, Box, Dialog, DialogContent, IconButton, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import { DateTimeCell, StatusChip } from "../shift-utils";
 import type { MRT_ColumnDef } from "material-react-table";
 import Table from "../../components/Table";
 import { getShiftHistory, getShiftById } from "../shift-api";
@@ -64,31 +65,6 @@ const formatHistoryValue = (value: unknown, key: string): string => {
 
 const isHistoryValueChanged = (oldValue: unknown, newValue: unknown): boolean => JSON.stringify(oldValue ?? null) !== JSON.stringify(newValue ?? null);
 
-const formatHistoryDateTime = (value: unknown) => {
-    if (!value) return { date: "N/A", time: "N/A" };
-    const date = new Date(String(value));
-    if (Number.isNaN(date.getTime())) {
-        return { date: String(value), time: "N/A" };
-    }
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-    return {
-        date: `${day}-${month}-${year}`,
-        time: date.toLocaleTimeString("en-GB", { hour12: false })
-    };
-};
-
-const renderHistoryDateTimeCell = (value: unknown) => {
-    const { date, time } = formatHistoryDateTime(value);
-    return (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
-            <Typography variant="body2" sx={{ fontSize: "0.78rem" }}>{date}</Typography>
-            <Typography variant="body2" sx={{ fontSize: "0.78rem" }}>{time}</Typography>
-        </Box>
-    );
-};
-
 const renderHistoryActionCell = (operation: string) => {
     const label = operation === "CREATE" ? "Created" : operation === "UPDATE" ? "Updated" : operation === "DELETE" ? "Deleted" : operation;
     const color = operation === "CREATE" ? "#15803d" : operation === "UPDATE" ? "#0369a1" : operation === "DELETE" ? "#b91c1c" : "#374151";
@@ -120,8 +96,7 @@ const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
     const changed = record.operation === "UPDATE" && hasNewValue && isHistoryValueChanged(oldValue, newValue);
     if (key === "status") {
         if (value == null) return "N/A";
-        const active = isTrue(value);
-        return (<Chip label={active ? "Active" : "Inactive"} size="small" sx={{ backgroundColor: active ? "#0b8e14" : "#ea0b0b", color: "#fff" }} />)
+        return <StatusChip active={isTrue(value)} />;
     }
     const sx = {
         px: changed ? 0.75 : 0,
@@ -134,12 +109,9 @@ const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
     };
 
     if (key === "createdAt" || key === "updatedAt") {
-        const { date, time } = formatHistoryDateTime(value);
-
         return (
-            <Box component="span" sx={{ ...sx, display: "flex", flexDirection: "column", gap: 0.25 }}>
-                <Typography component="span" sx={{ fontSize: "inherit", fontWeight: "inherit" }}>{date}</Typography>
-                <Typography component="span" sx={{ fontSize: "inherit", fontWeight: "inherit" }}>{time}</Typography>
+            <Box component="span" sx={{ ...sx, display: "inline-block" }}>
+                <DateTimeCell value={value} emptyText="N/A" />
             </Box>
         );
     }
@@ -206,7 +178,7 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
             enableSorting: false,
             size: 175,
             minSize: 160,
-            Cell: ({ row }) => renderHistoryDateTimeCell(row.original.operationAt)
+            Cell: ({ row }) => <DateTimeCell value={row.original.operationAt} emptyText="N/A" />
         },
         {
             id: "action",
@@ -250,13 +222,10 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
                         data={history}
                         columns={historyColumns}
                         getRowId={(row) => String(row.id)}
+                        loading={historyLoading}
+                        enableTopToolbar={false}
                         emptyMessage="No history records available"
                         maxHeight="60vh"
-                        tableOptions={{
-                            enableTopToolbar: false,
-                            state: { isLoading: historyLoading },
-                            initialState: { density: "compact", pagination: { pageIndex: 0, pageSize: 10 } }
-                        }}
                     />
                 </Box>
             </DialogContent>

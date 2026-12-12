@@ -1,6 +1,49 @@
 
-import type { ShiftResponse,ShiftFormData } from "../types/shift";
-import { Chip } from "@mui/material";
+import type { ShiftResponse, ShiftFormData } from "../types/shift";
+import { Box, Chip, Typography } from "@mui/material";
+import dayjs from "dayjs";
+
+export const formatDateTimeParts = (value: unknown): { date: string; time: string } | null => {
+    if (!value) return null;
+    const raw = String(value);
+    const [datePart, timePart] = raw.split("T");
+    if (datePart && /^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+        const [year, month, day] = datePart.split("-");
+        return { date: `${day}-${month}-${year}`, time: timePart?.split(".")[0] ?? "" };
+    }
+    const parsed = dayjs(raw);
+    if (!parsed.isValid()) return { date: raw, time: "" };
+    return { date: parsed.format("DD-MM-YYYY"), time: parsed.format("HH:mm:ss") };
+};
+
+export const DateTimeCell = ({ value, emptyText = "N/a", fontSize = "0.78rem" }: { value: unknown; emptyText?: string; fontSize?: string }) => {
+    const parts = formatDateTimeParts(value);
+    if (!parts) return <>{emptyText}</>;
+    return (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+            <Typography component="span" sx={{ fontSize }}>{parts.date}</Typography>
+            {parts.time && <Typography component="span" sx={{ fontSize }}>{parts.time}</Typography>}
+        </Box>
+    );
+};
+
+export const StatusChip = ({ active }: { active: boolean }) => (
+    <Chip label={active ? "Active" : "Inactive"} size="small" sx={{ backgroundColor: active ? "#0b8e14" : "#ea0b0b", color: "#fff" }} />
+);
+
+export const BooleanChip = ({ value, color }: { value: boolean; color: "warning" | "success" }) => (
+    <Chip label={value ? "Yes" : "No"} size="small" color={value ? color : "default"} variant={value ? "filled" : "outlined"} />
+);
+
+export const ShiftCodeButton = ({ code, onClick, bold = false }: { code?: string | null; onClick: () => void; bold?: boolean }) => (
+    <Typography
+        component="button"
+        onClick={onClick}
+        sx={{ border: 0, background: "transparent", padding: 0, color: "#1976d2", fontWeight: bold ? 700 : 600, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", textAlign: "left", "&:hover": { textDecoration: "underline" } }}
+    >
+        {code}
+    </Typography>
+);
 
 export const formatExcelTime = (value: unknown): unknown => {
     if (typeof value === "number" && value >= 0 && value < 1) {
@@ -61,15 +104,10 @@ export const formatExcelDateTime = (value?: string | null) => {
 
 export const renderShiftValue = (shift: ShiftResponse, key: keyof ShiftResponse) => {
     const value = shift[key];
-    if (key === "nightShift") return <Chip label={shift.nightShift ? "Yes" : "No"} size="small" color={shift.nightShift ? "warning" : "default"} variant={shift.nightShift ? "filled" : "outlined"} />;
-    if (key === "overtimeAllowed") return <Chip label={shift.overtimeAllowed ? "Yes" : "No"} size="small" color={shift.overtimeAllowed ? "success" : "default"} variant={shift.overtimeAllowed ? "filled" : "outlined"} />;
-    if (key === "status") return <Chip label={shift.status ? "Active" : "Inactive"} size="small" sx={shift.status ? { backgroundColor: "#0b8e14", color: "#fff" } : { backgroundColor: "#ea0b0b", color: "#fff" }} />;
-    if (key === "createdAt" || key === "updatedAt") {
-        if (!value) return "N/a";
-        const [date, time] = String(value).split("T");
-        const [year, month, day] = date.split("-");
-        return <>{`${day}-${month}-${year}`}<br />{time?.split(".")[0]}</>;
-    }
+    if (key === "nightShift") return <BooleanChip value={Boolean(shift.nightShift)} color="warning" />;
+    if (key === "overtimeAllowed") return <BooleanChip value={Boolean(shift.overtimeAllowed)} color="success" />;
+    if (key === "status") return <StatusChip active={Boolean(shift.status)} />;
+    if (key === "createdAt" || key === "updatedAt") return <DateTimeCell value={value} emptyText="N/a" />;
     if (value === null || value === undefined || value === "") return "N/a";
     if (value instanceof Set || Array.isArray(value)) return [...value].join(", ");
     if (typeof value === "boolean") return value ? "Yes" : "No";

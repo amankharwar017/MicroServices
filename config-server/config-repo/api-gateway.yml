@@ -59,4 +59,3 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: https://eureka-service-0gqf.onrender.com/eureka/
-

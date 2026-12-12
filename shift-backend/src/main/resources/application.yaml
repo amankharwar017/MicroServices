@@ -31,5 +31,3 @@ jwt:
 logging:
   level:
     org.springframework.security: DEBUG
-
-

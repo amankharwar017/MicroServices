@@ -2,7 +2,7 @@ import type { ShiftDropdownOptionsResponse } from "../types/shift";
 import axios from "axios";
 
 const axiosInstance = axios.create({
-  baseURL: "https://api-gateway-b427.onrender.com",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "https://api-gateway-b427.onrender.com",
 });
 
 axiosInstance.interceptors.request.use(

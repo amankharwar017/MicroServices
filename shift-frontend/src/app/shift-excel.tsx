@@ -1,5 +1,6 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import type { MRT_ColumnDef } from "material-react-table";
+import { Box, Typography } from "@mui/material";
 import ExcelJS from "exceljs";
 import * as XLSX from "xlsx";
 import { downloadShiftTemplate, saveMultipleShifts, validateMultipleShifts } from "./shift-api";
@@ -49,8 +50,8 @@ export const excelPreviewColumns: MRT_ColumnDef<Record<string, unknown>>[] = his
 
 export const exportShiftsToExcel = async (
     shifts: ShiftResponse[],
-    onCloseMenu: () => void,
-    showTimedAlert: ShowTimedAlertFn
+    onCloseMenu?: () => void,
+    showTimedAlert?: ShowTimedAlertFn
 ) => {
     try {
         const allShifts = shifts;
@@ -89,10 +90,13 @@ export const exportShiftsToExcel = async (
         link.click();
         link.remove();
         window.URL.revokeObjectURL(url);
-        onCloseMenu();
-    } catch {
-        onCloseMenu();
-        await showTimedAlert("Error!", "Failed to export shift data.", "error");
+        onCloseMenu?.();
+    } catch (error) {
+        console.error("Failed to export shift data:", error);
+        onCloseMenu?.();
+        if (showTimedAlert) {
+            await showTimedAlert("Error!", "Failed to export shift data.", "error");
+        }
     }
 };
 
@@ -107,13 +111,22 @@ export const downloadShiftExcelTemplate = async (
         const backendWorksheet = backendWorkbook.getWorksheet("Shift Template");
         if (!backendWorksheet) throw new Error("Shift Template worksheet not found");
         const rowValues = backendWorksheet.getRow(1).values as (string | number | boolean | null | undefined)[];
-        const headers: string[] = rowValues.slice(1).map((header) => String(header ?? "")).filter((header) => !["createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header));
+        const backendDemoValues = backendWorksheet.getRow(2).values as (string | number | boolean | null | undefined)[];
+        const excludedHeaders = new Set(["createdAt", "createdBy", "updatedBy", "updatedAt"]);
+        const includedColumns = rowValues
+            .slice(1)
+            .map((header, index) => ({ header: String(header ?? ""), index: index + 1 }))
+            .filter(({ header }) => !excludedHeaders.has(header));
+        const headers: string[] = includedColumns.map(({ header }) => header);
+        const demoRow = includedColumns.map(({ index }) => backendDemoValues[index] ?? "");
         const mandatoryHeaders = new Set<string>(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Shift Template");
         worksheet.addRow(headers.map((header) => mandatoryHeaders.has(header) ? "MANDATORY" : "OPTIONAL"));
         worksheet.addRow(headers.map(h => h.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())));
-        worksheet.addRow(["M0001", "M-abc1", "Morning", "General", "09:00", "18:00", "13:00", "14:00", 10, 10, true, false, false, "#4CAF50", "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY", "Demo shift", "", "Sample data", true]);
+        if (backendWorksheet.rowCount >= 2) {
+            worksheet.addRow(demoRow);
+        }
         const mandatoryRow = worksheet.getRow(1);
         mandatoryRow.height = 24;
         mandatoryRow.eachCell((cell, colNumber) => {
@@ -329,3 +342,58 @@ export const saveValidExcelRows = async (
         await showTimedAlert("Error!", axiosError.response?.data?.message ?? "Failed to save valid Excel records.", "error");
     }
 };
+
+
+export const buildInvalidExcelPreviewRows = (excelInvalidRows: ExcelInvalidRow[]) =>
+    excelInvalidRows.map((item) => ({
+        rowNumber: item.rowNumber,
+        ...item.data,
+        reason: item.errors,
+        invalidFields: item.errors.map((error) => {
+            const lowerError = error.toLowerCase();
+            if (lowerError.startsWith("duplicate shift code")) return "shiftCode";
+            if (lowerError.startsWith("duplicate shift name")) return "shiftName";
+            return error.split(":")[0].trim().split(".")[0].split("[")[0].trim();
+        }),
+    }));
+
+export const getInvalidExcelPreviewColumns = (): MRT_ColumnDef<Record<string, unknown>>[] => [
+    {
+        accessorKey: "reason",
+        header: "Reason",
+        size: 380,
+        minSize: 320,
+        enableSorting: false,
+        Cell: ({ cell }) => {
+            const reasons = cell.getValue<string[]>();
+            return (
+                <Box sx={{ whiteSpace: "normal", minWidth: 280, py: 0.5 }}>
+                    {(Array.isArray(reasons) ? reasons : [String(reasons ?? "")]).map((reason, index) => (
+                        <Typography key={`${index}-${reason}`} component="div" variant="body2" sx={{ lineHeight: 1.5 }}>
+                            {index + 1}. {reason}
+                        </Typography>
+                    ))}
+                </Box>
+            );
+        },
+    },
+    ...excelPreviewColumns.map((column) => ({
+        ...column,
+        enableSorting: false,
+        Cell: ({ row, cell }: { row: { original: Record<string, unknown> }; cell: { getValue: () => unknown } }) => {
+            const invalidFields = Array.isArray(row.original.invalidFields) ? row.original.invalidFields as string[] : [];
+            const isInvalid = invalidFields.some((field) => field.toLowerCase() === String(column.accessorKey).toLowerCase());
+            const cellValue = cell.getValue();
+            const value = typeof cellValue === "boolean"
+                ? column.accessorKey === "status"
+                    ? cellValue ? "Active" : "Inactive"
+                    : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(String(column.accessorKey)) ? (cellValue ? "Yes" : "No") : String(cellValue)
+                : column.accessorKey === "applicableDays" && Array.isArray(cellValue) ? cellValue.join(", ") : cellValue;
+            return (
+                <Box component="span" sx={{ display: "inline-block", backgroundColor: isInvalid ? "#fff0b3" : "transparent", color: "inherit", padding: isInvalid ? "2px 8px" : 0, borderRadius: "4px" }}>
+                    {String(value ?? "")}
+                </Box>
+            );
+        },
+    })),
+];

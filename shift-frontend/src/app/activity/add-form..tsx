@@ -19,44 +19,32 @@ interface AddShiftFormProps {
   optionsData: ShiftOptionsData;
 }
 
-
-
-function AddShiftForm({ onSuccess, onError, onBack , optionsData,}: AddShiftFormProps) {
+function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftFormProps) {
   const [shifts, setShifts] = useState<ShiftFormData[]>([{ ...initialFormData }]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedFiles, setSelectedFiles] = useState<(File | null)[]>([null]);
   const [attachmentKey, setAttachmentKey] = useState(0);
- 
+
   const updateField = (index: number, name: keyof ShiftFormData, value: unknown) => {
     setShifts((previous) => previous.map((shift, i) => i === index ? { ...shift, [name]: value } : shift));
     setErrors((previous) => ({ ...previous, [`${index}-${name}`]: "" }));
   };
 
-  const handleChange = ( index: number, event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-  const { name, value } = event.target;
-  updateField(index, name as keyof ShiftFormData, value);
-  if (name === "startTime" || name === "endTime") {
-    const currentShift = {
-      ...shifts[index],
-      [name]: value,
-    };
-
-    if (currentShift.startTime && currentShift.endTime) {
-      setErrors((previous) => ({
-        ...previous,
-        [`${index}-endTime`]:
-          currentShift.endTime <= currentShift.startTime
-            ? "End time should be greater than start time"
-            : "",
-      }));
-    } else {
-      setErrors((previous) => ({
-        ...previous,
-        [`${index}-endTime`]: "",
-      }));
+  const handleChange = (index: number, event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = event.target;
+    updateField(index, name as keyof ShiftFormData, value);
+    if (name === "startTime" || name === "endTime") {
+      const currentShift = {...shifts[index],[name]: value,};
+      if (currentShift.startTime && currentShift.endTime) {
+        setErrors((previous) => ({
+          ...previous,
+          [`${index}-endTime`]: currentShift.endTime <= currentShift.startTime ? "End time should be greater than start time" : "",
+        }));
+      } else {
+        setErrors((previous) => ({...previous,[`${index}-endTime`]: "",}));
+      }
     }
-  }
-};
+  };
 
   const handleNumberChange = (index: number, event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -149,10 +137,36 @@ function AddShiftForm({ onSuccess, onError, onBack , optionsData,}: AddShiftForm
       actionsSx={{ flexWrap: "nowrap", width: "100%", boxSizing: "border-box", "& .MuiButton-root": { flexShrink: 0, whiteSpace: "nowrap", minWidth: "auto", height: 40, px: 2 } }}
       actions={
         <>
-          <Button type="submit" variant="contained" className="shift-form-submit-button" sx={{ backgroundColor: "#15803d", color: "#ffffff", "&:hover": { backgroundColor: "#166534" } }}>Save Shift{shifts.length > 1 ? "s" : ""}</Button>
-          <Button type="button" variant="contained" onClick={handleReset} sx={{ backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}>Reset</Button>
-          <Button type="button" variant="contained" onClick={onBack} className="shift-form-back-button" sx={{ backgroundColor: "#dc2626", color: "#ffffff", "&:hover": { backgroundColor: "#b91c1c" } }}>Back</Button>
-          <Button type="button" variant="contained" onClick={handleAddNewShift} startIcon={<AddBoxOutlinedIcon />} sx={{ backgroundColor: "#1976d2", color: "#ffffff", "&:hover": { backgroundColor: "#1565c0" } }}>Add More Shift</Button>
+          <Button
+            type="submit"
+            variant="contained"
+            className="shift-form-submit-button"
+            sx={{ backgroundColor: "#15803d", color: "#ffffff", "&:hover": { backgroundColor: "#166534" } }}
+          >Save Shift{shifts.length > 1 ? "s" : ""}
+          </Button>
+          <Button
+            type="button"
+            variant="contained"
+            onClick={handleReset}
+            sx={{ backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}
+          >Reset
+          </Button>
+          <Button
+            type="button"
+            variant="contained"
+            onClick={onBack}
+            className="shift-form-back-button"
+            sx={{ backgroundColor: "#dc2626", color: "#ffffff", "&:hover": { backgroundColor: "#b91c1c" } }}
+          >Back
+          </Button>
+          <Button
+            type="button"
+            variant="contained"
+            onClick={handleAddNewShift}
+            startIcon={<AddBoxOutlinedIcon />}
+            sx={{ backgroundColor: "#1976d2", color: "#ffffff", "&:hover": { backgroundColor: "#1565c0" } }}
+          >Add More Shift
+          </Button>
         </>
       }
     >

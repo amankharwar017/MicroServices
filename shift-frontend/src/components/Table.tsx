@@ -2,13 +2,24 @@ import { Box, Typography, InputAdornment, IconButton } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import { MaterialReactTable, useMaterialReactTable } from "material-react-table";
-import type { MRT_ColumnDef, MRT_TableOptions } from "material-react-table";
+import type { MRT_ColumnDef, MRT_PaginationState, MRT_SortingState, MRT_TableOptions } from "material-react-table";
 import type { ReactNode } from "react";
 import type { SxProps, Theme } from "@mui/material/styles";
+
+export interface ServerSideTableConfig<TData extends object> {
+  rowCount: number;
+  pagination: MRT_PaginationState;
+  sorting?: MRT_SortingState;
+  onPaginationChange: MRT_TableOptions<TData>["onPaginationChange"];
+  onSortingChange?: MRT_TableOptions<TData>["onSortingChange"];
+}
+
+export type TableVariant = "default" | "grid" | "drilldown" | "preview";
 
 interface TableProps<TData extends object> {
   data: TData[];
   columns: MRT_ColumnDef<TData>[];
+  loading?: boolean;
   getRowId?: (row: TData) => string;
   renderRowActions?: (row: TData) => ReactNode;
   title?: string;
@@ -18,11 +29,15 @@ interface TableProps<TData extends object> {
   emptyMessage?: string;
   enableRowActions?: boolean;
   enablePagination?: boolean;
+  enableTopToolbar?: boolean;
   maxHeight?: number | string;
   headerSx?: SxProps<Theme>;
   titleSx?: SxProps<Theme>;
   subtitleSx?: SxProps<Theme>;
   countSx?: SxProps<Theme>;
+  serverSide?: ServerSideTableConfig<TData>;
+  variant?: TableVariant;
+  gridMode?: boolean;
   tableOptions?: Partial<MRT_TableOptions<TData>>;
 }
 
@@ -31,7 +46,61 @@ const combineSx = (base: SxProps<Theme>, custom?: SxProps<Theme>): SxProps<Theme
   return [base, ...(Array.isArray(custom) ? custom : [custom])] as SxProps<Theme>;
 };
 
-function Table<TData extends object>({ data, columns, getRowId, renderRowActions, title, subtitle, recordCount, countText, emptyMessage = "No records found", enableRowActions = false, enablePagination = true, maxHeight = 500, headerSx, titleSx, subtitleSx, countSx,tableOptions = {},}: TableProps<TData>) {
+function Table<TData extends object>({ data, columns, loading, getRowId, renderRowActions, title, subtitle, recordCount, countText, emptyMessage = "No records found", enableRowActions = false, enablePagination = true, enableTopToolbar = true, maxHeight = 500, headerSx, titleSx, subtitleSx, countSx, serverSide, variant, gridMode = false, tableOptions = {} }: TableProps<TData>) {
+  const resolvedVariant: TableVariant = variant ?? (gridMode ? "grid" : "default");
+
+  const variantOptions: Partial<MRT_TableOptions<TData>> =
+    resolvedVariant === "grid"
+      ? {
+          displayColumnDefOptions: { "mrt-row-actions": { header: "Action", size: 150, minSize: 150 } },
+          muiTablePaperProps: { elevation: 0, className: "shift-table-grid-wrapper", sx: { backgroundColor: "#ffffff", boxShadow: "none", width: "100%", maxWidth: "100%", overflow: "hidden", "&:fullscreen": { width: "100%", height: "100%", maxWidth: "100%", backgroundColor: "#ffffff", display: "flex", flexDirection: "column" }, "&:fullscreen .MuiTableContainer-root": { flex: "1 1 auto", minHeight: 0, maxHeight: "none" } } },
+          muiTableContainerProps: { sx: { maxHeight, overflow: "auto", position: "relative", isolation: "isolate", scrollbarWidth: "auto", "&::-webkit-scrollbar": { width: "12px", height: "12px" }, "&::-webkit-scrollbar-track": { backgroundColor: "#e5e7eb" }, "&::-webkit-scrollbar-thumb": { backgroundColor: "#6b7280", borderRadius: "6px" }, "&::-webkit-scrollbar-thumb:hover": { backgroundColor: "#374151" }, "& thead th": { paddingTop: "6px", paddingBottom: "6px" } } },
+          muiTableProps: { className: "shift-data-grid", stickyHeader: true, sx: { minWidth: 1400, borderCollapse: "separate", borderSpacing: 0 } },
+          muiTableHeadCellProps: { sx: { fontSize: "0.78rem", fontWeight: 700, color: "#ffffff", backgroundColor: "#111111", borderBottom: "none", whiteSpace: "nowrap", "& .Mui-TableHeadCell-Content": { color: "#ffffff" }, "& .MuiTableSortLabel-root": { color: "#ffffff !important", opacity: 1 }, "& .MuiTableSortLabel-root:hover": { color: "#ffffff !important" }, "& .MuiTableSortLabel-icon": { color: "#ffffff !important", opacity: 1, visibility: "visible" }, "& .MuiTableSortLabel-root.Mui-active .MuiTableSortLabel-icon": { color: "#ffffff !important", opacity: 1, visibility: "visible" }, "& .MuiButtonBase-root": { color: "#ffffff" } } },
+          muiTableBodyRowProps: { hover: true, sx: { "&:hover": { backgroundColor: "#f3f4f6" } } },
+          muiTableBodyCellProps: { sx: { whiteSpace: "nowrap" } },
+        }
+      : resolvedVariant === "drilldown"
+        ? {
+            muiTablePaperProps: { elevation: 0, sx: { backgroundColor: "transparent", boxShadow: "none", width: "100%", height: "100%", display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflow: "hidden" } },
+            muiTableContainerProps: { sx: { width: "100%", flex: 1, minHeight: 0, maxHeight: "calc(90vh - 280px)", overflowX: "auto", overflowY: "auto", "&::-webkit-scrollbar": { width: "12px", height: "12px" }, "&::-webkit-scrollbar-track": { backgroundColor: "#e5e7eb" }, "&::-webkit-scrollbar-thumb": { backgroundColor: "#6b7280", borderRadius: "6px" }, "&::-webkit-scrollbar-thumb:hover": { backgroundColor: "#374151" } } },
+            muiTableProps: { sx: { minWidth: 1400, borderCollapse: "separate", borderSpacing: 0 } },
+            muiTableHeadCellProps: { sx: { whiteSpace: "nowrap", fontWeight: 700, color: "#ffffff", backgroundColor: "#111111", borderBottom: "none", "& .Mui-TableHeadCell-Content": { color: "#ffffff" }, "& .MuiTableSortLabel-root": { color: "#ffffff !important" }, "& .MuiTableSortLabel-icon": { color: "#ffffff !important" }, "& .MuiButtonBase-root": { color: "#ffffff" } } },
+            muiTableBodyRowProps: { hover: true },
+            muiTableBodyCellProps: { sx: { whiteSpace: "nowrap", color: "#263238", fontSize: "0.78rem", py: 1, borderBottom: "1px solid #e5e7eb" } },
+            muiBottomToolbarProps: { sx: { backgroundColor: "#1f2937 !important", color: "#ffffff !important", "& *": { color: "#ffffff !important" }, "& .Mui-disabled": { color: "rgba(255,255,255,0.4) !important" } } },
+            muiPaginationProps: { rowsPerPageOptions: [5, 10, 20, 50], showRowsPerPage: true, shape: "rounded", sx: { color: "#ffffff !important", "& *": { color: "#ffffff !important" }, "& .MuiTablePagination-selectIcon": { color: "#ffffff !important" } } },
+          }
+        : resolvedVariant === "preview"
+          ? {
+              enableGlobalFilter: false,
+              enableSorting: false,
+              enableColumnActions: false,
+              muiTablePaperProps: { elevation: 0, sx: { borderRadius: 0 } },
+              muiTableHeadCellProps: { sx: { backgroundColor: "#334155", color: "#ffffff", fontWeight: 700, whiteSpace: "nowrap" } },
+              muiTableContainerProps: { sx: { overflow: "auto", "&::-webkit-scrollbar": { width: 10, height: 10 }, "&::-webkit-scrollbar-thumb": { backgroundColor: "#94a3b8", borderRadius: 5 } } },
+            }
+          : {};
+
+  const stateOptions: Partial<MRT_TableOptions<TData>> =
+    loading !== undefined || serverSide
+      ? {
+          state: {
+            ...(loading !== undefined ? { isLoading: loading } : {}),
+            ...(serverSide ? { pagination: serverSide.pagination, ...(serverSide.sorting ? { sorting: serverSide.sorting } : {}) } : {}),
+            ...tableOptions.state,
+          },
+        }
+      : {};
+
+  const serverSideOptions: Partial<MRT_TableOptions<TData>> = serverSide ? {
+    manualPagination: true,
+    ...(serverSide.sorting ? { manualSorting: true } : {}),
+    rowCount: serverSide.rowCount,
+    onPaginationChange: serverSide.onPaginationChange,
+    ...(serverSide.onSortingChange ? { onSortingChange: serverSide.onSortingChange } : {}),
+  } : {};
+
   const table = useMaterialReactTable<TData>({
     positionActionsColumn: "first",
     positionGlobalFilter: "left",
@@ -45,7 +114,7 @@ function Table<TData extends object>({ data, columns, getRowId, renderRowActions
     enableHiding: true,
     enableColumnOrdering: false,
     enableFilters: true,
-    enableTopToolbar: true,
+    enableTopToolbar,
     enableBottomToolbar: enablePagination,
     autoResetPageIndex: false,
     initialState: {
@@ -92,7 +161,10 @@ function Table<TData extends object>({ data, columns, getRowId, renderRowActions
     },
     muiPaginationProps: { rowsPerPageOptions: [5, 10, 20, 50], showRowsPerPage: true, shape: "rounded" },
     renderEmptyRowsFallback: () => (<Box sx={{ p: 4, textAlign: "center", color: "text.secondary" }}>{emptyMessage}</Box>),
+    ...variantOptions,
+    ...serverSideOptions,
     ...tableOptions,
+    ...stateOptions,
     columns,
     data,
     getRowId: getRowId ? (row) => getRowId(row) : undefined,
