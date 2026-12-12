@@ -1,10 +1,11 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import type { MRT_ColumnDef } from "material-react-table";
-import { Box, Typography } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
 import ExcelJS from "exceljs";
 import * as XLSX from "xlsx";
+import Table from "../components/Table";
 import { downloadShiftTemplate, saveMultipleShifts, validateMultipleShifts } from "./shift-api";
-import { formatExcelDateTime, normalizeApplicableDays, normalizeExcelRow } from "./shift-utils";
+import { formatExcelDateTime, getApiErrorMessage, normalizeApplicableDays, normalizeExcelRow, toShiftPayload } from "./shift-utils";
 import { shiftValidationSchema } from "./shift-validation";
 import { historyFields } from "./activity/shift-history";
 import type { ShiftResponse } from "../types/shift";
@@ -48,55 +49,74 @@ export const excelPreviewColumns: MRT_ColumnDef<Record<string, unknown>>[] = his
         }
     }));
 
+const MANDATORY_HEADERS = new Set(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
+
+const formatShiftWorkbook = (workbook: ExcelJS.Workbook) => {
+    const worksheet = workbook.worksheets[0];
+    if (!worksheet) return workbook;
+    const mandatoryRow = worksheet.getRow(1);
+    const headerRow = worksheet.getRow(2);
+    const columnCount = Math.max(headerRow.cellCount, mandatoryRow.cellCount);
+    mandatoryRow.height = 24;
+    headerRow.height = 28;
+    for (let col = 1; col <= columnCount; col++) {
+        const headerText = String(headerRow.getCell(col).value ?? "").trim();
+        const isMandatory = headerText.endsWith("*");
+        const mCell = mandatoryRow.getCell(col);
+        mCell.value = isMandatory ? "Mandatory" : "Optional";
+        mCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE5E5" } };
+        mCell.font = { bold: true, color: { argb: isMandatory ? "FFFF0000" : "FF008000" }, size: 10 };
+        mCell.alignment = { horizontal: "center", vertical: "middle" };
+        const hCell = headerRow.getCell(col);
+        hCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
+        hCell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+        hCell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        hCell.border = { bottom: { style: "thin", color: { argb: "FF808080" } } };
+        worksheet.getColumn(col).width = Math.max(headerText.length + 4, 20);
+    }
+    worksheet.views = [{ state: "frozen", ySplit: 2 }];
+    return workbook;
+};
+
+const triggerWorkbookDownload = async (workbook: ExcelJS.Workbook, filename: string) => {
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+};
+
 export const exportShiftsToExcel = async (
     shifts: ShiftResponse[],
     onCloseMenu?: () => void,
     showTimedAlert?: ShowTimedAlertFn
 ) => {
     try {
-        const allShifts = shifts;
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Shift Master");
-        const headers = shiftResponseHeaders.filter((header) => !["id", "isDeleted", "createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header) && allShifts.some((shift) => header in shift));
-        const mandatoryHeaders = new Set(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
-        worksheet.addRow(headers.map(header => mandatoryHeaders.has(header) ? "MANDATORY" : "OPTIONAL"));
-        worksheet.addRow(headers.map(h => h.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())));
-        allShifts.forEach((shift) => worksheet.addRow(headers.map((header) => { const value = shift[header as keyof ShiftResponse]; return header === "createdAt" || header === "updatedAt" ? formatExcelDateTime(value as string) : header === "status" ? (value ? "Active" : "Inactive") : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(header) ? (value ? "Yes" : "No") : Array.isArray(value) ? value.join(", ") : value ?? ""; })));
-        [1, 2].forEach((rowNum) => {
-            const row = worksheet.getRow(rowNum);
-            row.height = rowNum === 1 ? 24 : 28;
-            row.eachCell((cell, colNumber) => {
-                if (rowNum === 1) {
-                    const isMandatory = mandatoryHeaders.has(headers[colNumber - 1]);
-                    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE5E5" } };
-                    cell.font = { bold: true, color: { argb: isMandatory ? "FFFF0000" : "FF1565C0" }, size: 10 };
-                } else {
-                    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF000000" } };
-                    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-                    cell.border = { bottom: { style: "thin", color: { argb: "FF808080" } } };
-                }
-                cell.alignment = { horizontal: "center", vertical: "middle" };
-            });
-        });
-        headers.forEach((header, index) => { worksheet.getColumn(index + 1).width = Math.max(header.length + 4, 16); });
-        worksheet.views = [{ state: "frozen", ySplit: 2 }];
-        const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "Shift_Master_Export.xlsx";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
+        const headers = shiftResponseHeaders.filter((header) => !["id", "isDeleted", "createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header) && shifts.some((shift) => header in shift));
+        const displayHeaders = headers.map((h) => `${h.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}${MANDATORY_HEADERS.has(h) ? "*" : ""}`);
+        worksheet.addRow(displayHeaders.map((h) => (h.endsWith("*") ? "Mandatory" : "Optional")));
+        worksheet.addRow(displayHeaders);
+        shifts.forEach((shift) => worksheet.addRow(headers.map((header) => {
+            const value = shift[header as keyof ShiftResponse];
+            return header === "createdAt" || header === "updatedAt" ? formatExcelDateTime(value as string)
+                : header === "status" ? (value ? "Active" : "Inactive")
+                : ["overtimeAllowed", "nightShift", "weeklyOff"].includes(header) ? (value ? "Yes" : "No")
+                : Array.isArray(value) ? value.join(", ") : value ?? "";
+        })));
+        formatShiftWorkbook(workbook);
+        await triggerWorkbookDownload(workbook, "Shift_Master_Export.xlsx");
         onCloseMenu?.();
     } catch (error) {
         console.error("Failed to export shift data:", error);
         onCloseMenu?.();
-        if (showTimedAlert) {
-            await showTimedAlert("Error!", "Failed to export shift data.", "error");
-        }
+        if (showTimedAlert) await showTimedAlert("Error!", "Failed to export shift data.", "error");
     }
 };
 
@@ -106,58 +126,10 @@ export const downloadShiftExcelTemplate = async (
 ) => {
     try {
         const response = await downloadShiftTemplate();
-        const backendWorkbook = new ExcelJS.Workbook();
-        await backendWorkbook.xlsx.load(response.data);
-        const backendWorksheet = backendWorkbook.getWorksheet("Shift Template");
-        if (!backendWorksheet) throw new Error("Shift Template worksheet not found");
-        const rowValues = backendWorksheet.getRow(1).values as (string | number | boolean | null | undefined)[];
-        const backendDemoValues = backendWorksheet.getRow(2).values as (string | number | boolean | null | undefined)[];
-        const excludedHeaders = new Set(["createdAt", "createdBy", "updatedBy", "updatedAt"]);
-        const includedColumns = rowValues
-            .slice(1)
-            .map((header, index) => ({ header: String(header ?? ""), index: index + 1 }))
-            .filter(({ header }) => !excludedHeaders.has(header));
-        const headers: string[] = includedColumns.map(({ header }) => header);
-        const demoRow = includedColumns.map(({ index }) => backendDemoValues[index] ?? "");
-        const mandatoryHeaders = new Set<string>(["shiftCode", "shiftName", "shiftType", "startTime", "endTime"]);
         const workbook = new ExcelJS.Workbook();
-        const worksheet = workbook.addWorksheet("Shift Template");
-        worksheet.addRow(headers.map((header) => mandatoryHeaders.has(header) ? "MANDATORY" : "OPTIONAL"));
-        worksheet.addRow(headers.map(h => h.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())));
-        if (backendWorksheet.rowCount >= 2) {
-            worksheet.addRow(demoRow);
-        }
-        const mandatoryRow = worksheet.getRow(1);
-        mandatoryRow.height = 24;
-        mandatoryRow.eachCell((cell, colNumber) => {
-            const header = headers[colNumber - 1];
-            const isMandatory = mandatoryHeaders.has(header);
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE5E5" } };
-            cell.font = { bold: true, color: { argb: isMandatory ? "FFFF0000" : "FF1565C0" }, size: 10 };
-            cell.alignment = { horizontal: "center", vertical: "middle" };
-        });
-        const headerRow = worksheet.getRow(2);
-        headerRow.height = 28;
-        headerRow.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF000000" } };
-            cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-            cell.alignment = { horizontal: "center", vertical: "middle" };
-            cell.border = { bottom: { style: "thin", color: { argb: "FF808080" } } };
-        });
-        headers.forEach((header: string, index: number) => {
-            worksheet.getColumn(index + 1).width = Math.max(header.length + 4, 15);
-        });
-        worksheet.views = [{ state: "frozen", ySplit: 2 }];
-        const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "Shift_Master_Template.xlsx";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
+        await workbook.xlsx.load(response.data);
+        formatShiftWorkbook(workbook);
+        await triggerWorkbookDownload(workbook, "Shift_Master_Template.xlsx");
         onCloseMenu();
         await showTimedAlert("Success!", "Excel template downloaded successfully.", "success");
     } catch (error) {
@@ -290,8 +262,7 @@ export const processSelectedExcelFile = async (
         setExcelDialogOpen(true);
     } catch (error) {
         console.error("Failed to read or validate Excel file:", error);
-        const axiosError = error as { response?: { data?: { message?: string } } };
-        void showTimedAlert("Validation Failed!", axiosError.response?.data?.message ?? "Failed to read or validate the Excel file.", "error");
+        void showTimedAlert("Validation Failed!", getApiErrorMessage(error, "Failed to read or validate the Excel file."), "error");
     }
 };
 
@@ -306,17 +277,7 @@ export const saveValidExcelRows = async (
 ) => {
     if (excelValidRows.length === 0) { void showTimedAlert("No Valid Records!", "There are no valid records available to save.", "error"); return; }
     try {
-        const payload: Record<string, unknown>[] = excelValidRows.map((shift) => ({
-            ...shift,
-            displayName: shift.displayName || null,
-            breakStart: shift.breakStart || null,
-            breakEnd: shift.breakEnd || null,
-            shiftColor: shift.shiftColor || null,
-            applicableDays: Array.isArray(shift.applicableDays) ? shift.applicableDays : [],
-            description: shift.description || null,
-            attachment: shift.attachment || null,
-            remarks: shift.remarks || null
-        }));
+        const payload: Record<string, unknown>[] = excelValidRows.map((shift) => toShiftPayload(shift));
         const response = await saveMultipleShifts(payload);
         const savedCount = payload.length;
         const activeDelta = payload.filter((shift) => shift.status === true).length;
@@ -338,8 +299,7 @@ export const saveValidExcelRows = async (
         await showTimedAlert("Success!", response.data?.message ?? "Valid shifts saved successfully.", "success");
     } catch (error) {
         console.error("Failed to save Excel records:", error);
-        const axiosError = error as { response?: { data?: { message?: string } } };
-        await showTimedAlert("Error!", axiosError.response?.data?.message ?? "Failed to save valid Excel records.", "error");
+        await showTimedAlert("Error!", getApiErrorMessage(error, "Failed to save valid Excel records."), "error");
     }
 };
 
@@ -397,3 +357,38 @@ export const getInvalidExcelPreviewColumns = (): MRT_ColumnDef<Record<string, un
         },
     })),
 ];
+
+export function ShiftExcelPreviewDialog({
+    open, onClose, validRows, invalidRows, onSave,
+}: {
+    open: boolean;
+    onClose: () => void;
+    validRows: Record<string, unknown>[];
+    invalidRows: ExcelInvalidRow[];
+    onSave: () => void;
+}) {
+    const invalidPreviewRows = buildInvalidExcelPreviewRows(invalidRows);
+    const invalidPreviewColumns = getInvalidExcelPreviewColumns();
+    return (
+        <Dialog open={open} onClose={onClose} fullWidth maxWidth="xl" sx={{ "& .MuiDialog-paper": { borderRadius: 2, overflow: "hidden", maxHeight: "90vh", display: "flex" } }}>
+            <DialogTitle sx={{ backgroundColor: "#111827", color: "#ffffff", fontWeight: 700, py: 2 }}>Excel Import Preview</DialogTitle>
+            <DialogContent sx={{ p: 2.5, backgroundColor: "#ffffff", overflowY: "auto", flex: "1 1 auto", minHeight: 0 }}>
+                <Typography variant="h6" sx={{ mb: 0, fontWeight: 700 }}>Valid Records ({validRows.length})</Typography>
+                <Table<Record<string, unknown>>
+                    data={validRows} columns={excelPreviewColumns} getRowId={(row) => String(row.shiftCode ?? "")}
+                    emptyMessage="No valid records found" maxHeight="35vh" variant="preview"
+                />
+                <Typography variant="h6" sx={{ mt: 1, mb: 0, fontWeight: 700 }}>Invalid Records ({invalidRows.length})</Typography>
+                <Table<Record<string, unknown>>
+                    data={invalidPreviewRows} columns={invalidPreviewColumns}
+                    getRowId={(row) => String(row.rowNumber ?? "")}
+                    emptyMessage="No incorrect records found" maxHeight="35vh" variant="preview"
+                />
+            </DialogContent>
+            <DialogActions sx={{ px: 2.5, py: 2, borderTop: "1px solid #e2e8f0", backgroundColor: "#ffffff", flexShrink: 0 }}>
+                <Button variant="text" color="inherit" onClick={onClose}>Cancel</Button>
+                <Button variant="contained" disabled={validRows.length === 0} onClick={onSave}>Save {validRows.length} Valid Records</Button>
+            </DialogActions>
+        </Dialog>
+    );
+}

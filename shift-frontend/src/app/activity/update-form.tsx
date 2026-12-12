@@ -10,7 +10,7 @@ import type { ShiftOptionsData } from "../../components/ShiftForm";
 import { updateShift } from "../shift-api";
 import { shiftValidationSchema } from "../shift-validation";
 import type { ShiftFormData, ShiftResponse } from "../../types/shift";
-import { initialFormData } from "../shift-utils";
+import { getApiErrorMessage, initialFormData, toShiftPayload } from "../shift-utils";
 
 interface UpdateShiftFormProps {
   shift: ShiftResponse | null;
@@ -86,27 +86,7 @@ function UpdateShiftForm({ shift, onSuccess, onError, onBack, optionsData }: Upd
     }
     clearErrors();
     try {
-      const payload = {
-        shiftCode: values.shiftCode,
-        shiftName: values.shiftName,
-        displayName: values.displayName || null,
-        shiftType: values.shiftType,
-        startTime: values.startTime,
-        endTime: values.endTime,
-        breakStart: values.breakStart || null,
-        breakEnd: values.breakEnd || null,
-        graceIn: values.graceIn,
-        graceOut: values.graceOut,
-        overtimeAllowed: values.overtimeAllowed,
-        nightShift: values.nightShift,
-        weeklyOff: values.weeklyOff,
-        shiftColor: values.shiftColor || null,
-        applicableDays: values.applicableDays.map((day) => day.toUpperCase()),
-        description: values.description || null,
-        attachment: values.attachment || null,
-        remarks: values.remarks || null,
-        status: values.status,
-      };
+      const payload = toShiftPayload(values as unknown as Record<string, unknown>);
       const changes = {
         statusChanged: shift.status !== values.status,
         nightShiftChanged: shift.nightShift !== values.nightShift,
@@ -125,7 +105,7 @@ function UpdateShiftForm({ shift, onSuccess, onError, onBack, optionsData }: Upd
           setError(field as keyof ShiftFormData, { message });
         });
       }
-      onError(axiosError.response?.data?.message ?? "Failed to update shift.");
+      onError(getApiErrorMessage(error, "Failed to update shift."));
     }
   });
 

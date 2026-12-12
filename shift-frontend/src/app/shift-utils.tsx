@@ -69,7 +69,8 @@ export const normalizeApplicableDays = (value: unknown): string[] => {
     return days.map((day) => String(day).trim().toUpperCase()).filter(Boolean).map((day) => day.replace(/\s+/g, "")).filter((day) => allowedDays.has(day));
 };
 
-export const normalizeExcelRow = (row: Record<string, unknown>): Record<string, unknown> => {
+export const normalizeExcelRow = (rawRow: Record<string, unknown>): Record<string, unknown> => {
+    const row = Object.fromEntries(Object.entries(rawRow).map(([key, value]) => [key.replace(/\*+$/, "").trim(), value]));
     const bool = (value: unknown, yes: string, no: string) => typeof value === "boolean" ? value : String(value ?? "").trim().toLowerCase() === yes.toLowerCase() ? true : String(value ?? "").trim().toLowerCase() === no.toLowerCase() ? false : value;
     return {
         ...row,
@@ -136,3 +137,155 @@ export const initialFormData: ShiftFormData = {
   remarks: "",
   status: true,
 };
+
+import Swal from "sweetalert2";
+import type { MRT_ColumnDef } from "material-react-table";
+import type { DropdownOptionResponse, ShiftDropdownOptionsResponse } from "../types/shift";
+
+export const showTimedAlert = (title: string, text: string, icon: "success" | "error") =>
+    Swal.fire({
+        title, text, icon, timer: 2000, timerProgressBar: true, showConfirmButton: false, heightAuto: false,
+        didOpen: (popup) => { if (popup.parentElement) popup.parentElement.style.zIndex = "20000"; },
+    });
+
+export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+    const axiosError = error as { response?: { data?: { message?: string } } };
+    return axiosError?.response?.data?.message ?? fallback;
+};
+
+export const toShiftPayload = (shift: Partial<ShiftFormData> & Record<string, unknown>) => ({
+    ...shift,
+    displayName: shift.displayName || null,
+    breakStart: shift.breakStart || null,
+    breakEnd: shift.breakEnd || null,
+    shiftColor: shift.shiftColor || null,
+    applicableDays: Array.isArray(shift.applicableDays)
+        ? shift.applicableDays.map((day) => String(day ?? "").toUpperCase())
+        : [],
+    description: shift.description || null,
+    attachment: shift.attachment || null,
+    remarks: shift.remarks || null,
+});
+
+const mapDropdownOptions = (options: DropdownOptionResponse[] = []) =>
+    options.map((option) => ({ label: option.name === "ALL" ? "All" : option.name, value: option.name }));
+
+const toBoolOptions = (options: DropdownOptionResponse[] | undefined, trueValue: string) =>
+    mapDropdownOptions(options).map((option) => ({ ...option, value: option.value.toLowerCase() === trueValue ? "true" : "false" }));
+
+export const buildShiftOptionsData = (dropdownOptions?: ShiftDropdownOptionsResponse | null) => ({
+    shiftTypeOptions: mapDropdownOptions(dropdownOptions?.shiftTypes),
+    dayOptions: mapDropdownOptions(dropdownOptions?.applicableDays),
+    overtimeOptions: toBoolOptions(dropdownOptions?.overtimeOptions, "yes"),
+    nightShiftOptions: toBoolOptions(dropdownOptions?.nightShiftOptions, "yes"),
+    weeklyOffOptions: toBoolOptions(dropdownOptions?.weeklyOffOptions, "yes"),
+    statusOptions: toBoolOptions(dropdownOptions?.statusOptions, "active"),
+});
+
+export const shiftMasterColumns: MRT_ColumnDef<ShiftResponse>[] = [
+    { accessorKey: "shiftCode", header: "Shift Code", size: 150, enableSorting: true },
+    { accessorKey: "shiftName", header: "Shift Name", size: 150, enableSorting: true },
+    { accessorKey: "shiftType", header: "Shift Type", size: 150, enableSorting: false },
+    { accessorKey: "startTime", header: "Start Time", size: 150, enableSorting: false },
+    { accessorKey: "endTime", header: "End Time", size: 150, enableSorting: false },
+    { accessorKey: "workingHours", header: "Working Hours", size: 150, enableSorting: false },
+    { accessorKey: "nightShift", header: "Night Shift", size: 150, enableSorting: false },
+    { accessorKey: "overtimeAllowed", header: "Overtime", size: 150, enableSorting: false },
+    { accessorKey: "status", header: "Status", size: 150, enableSorting: false },
+    { accessorKey: "createdAt", header: "Created On", size: 150, enableSorting: false },
+    { accessorKey: "updatedAt", header: "Updated On", size: 150, enableSorting: false },
+];
+
+import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import type { ActiveFilterChip } from "./filterUtils";
+
+export type SummaryCounts = { total: number; active: number; inactive: number; night: number };
+export type SummaryFilter = "all" | "active" | "inactive" | "night";
+
+export function ShiftActiveFiltersBar({
+    chips, totalRows, onRemove,
+}: {
+    chips: ActiveFilterChip[];
+    totalRows: number;
+    onRemove: (key: string, itemValue?: string) => void;
+}) {
+    return (
+        <Box className="shift-active-filters-bar">
+            <FilterListIcon sx={{ color: "#64748b", fontSize: 19 }} />
+            <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>Active Filters:</Typography>
+            {chips.length === 0 ? (
+                <Typography sx={{ fontSize: "0.8rem", color: "#64748b", fontStyle: "italic" }}>All records showing (No filters active)</Typography>
+            ) : chips.map((filter, index) => (
+                <Chip
+                    key={`${filter.key}-${filter.value}-${index}`} size="small" variant="outlined" label={`${filter.label}: ${filter.value}`}
+                    {...(filter.key === "createdDateFrom" || filter.key === "createdDateTo" ? {} : { onDelete: () => onRemove(filter.key, filter.itemValue) })}
+                    sx={{ height: 25, fontSize: "0.73rem", backgroundColor: "#f8fafc", borderColor: "#cbd5e1", color: "#475569" }}
+                />
+            ))}
+            <Typography sx={{ fontSize: "0.75rem", color: "#475569", whiteSpace: "nowrap", ml: "auto" }}>{totalRows} records found</Typography>
+        </Box>
+    );
+}
+
+export function ShiftDeleteDialog({
+    shift, onCancel, onConfirm,
+}: {
+    shift: ShiftResponse | null;
+    onCancel: () => void;
+    onConfirm: () => void;
+}) {
+    return (
+        <Dialog open={Boolean(shift)} onClose={onCancel} maxWidth="xs" fullWidth>
+            <DialogTitle>Confirm Delete</DialogTitle>
+            <DialogContent>
+                <DialogContentText>Are you sure you want to delete shift <strong>{shift?.shiftCode}</strong> ({shift?.shiftName})?</DialogContentText>
+            </DialogContent>
+            <DialogActions sx={{ p: 2, gap: 1 }}>
+                <Button variant="outlined" onClick={onCancel}>Cancel</Button>
+                <Button variant="contained" color="error" onClick={onConfirm} autoFocus>Yes, Delete</Button>
+            </DialogActions>
+        </Dialog>
+    );
+}
+
+export function ShiftFabMenu({
+    hovered, setHovered, menuAnchor, onOpenMenu, onCloseMenu, onExport, onDownloadTemplate, fileInputRef, onFileChange, onAdd,
+}: {
+    hovered: boolean;
+    setHovered: (v: boolean) => void;
+    menuAnchor: HTMLElement | null;
+    onOpenMenu: (e: React.MouseEvent<HTMLElement>) => void;
+    onCloseMenu: () => void;
+    onExport: () => void;
+    onDownloadTemplate: () => void;
+    fileInputRef: React.RefObject<HTMLInputElement | null>;
+    onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onAdd: () => void;
+}) {
+    return (
+        <Box onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} className="shift-fab-wrap">
+            <Tooltip title="Download Excel" placement="left">
+                <IconButton aria-label="Download Excel" onClick={onOpenMenu} className={`fab-action shift-fab-action shift-fab-action--download ${hovered ? "shift-fab-action--visible" : ""}`}>
+                    <FileDownloadOutlinedIcon />
+                </IconButton>
+            </Tooltip>
+            <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={onCloseMenu} anchorOrigin={{ vertical: "top", horizontal: "left" }} transformOrigin={{ vertical: "bottom", horizontal: "right" }}>
+                <MenuItem onClick={() => { onCloseMenu(); onExport(); }}>Export All Shift Data</MenuItem>
+                <MenuItem onClick={onDownloadTemplate}>Download Excel Template</MenuItem>
+            </Menu>
+            <input ref={fileInputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={onFileChange} />
+            <Tooltip title="Upload Excel" placement="left">
+                <IconButton aria-label="Upload Excel" onClick={() => fileInputRef.current?.click()} className={`fab-action shift-fab-action shift-fab-action--upload ${hovered ? "shift-fab-action--visible" : ""}`}>
+                    <FileUploadOutlinedIcon />
+                </IconButton>
+            </Tooltip>
+            <Tooltip title="Add Shift" placement="left">
+                <Button variant="contained" onClick={onAdd} className="dashboard-add-button shift-fab-add"><AddIcon /></Button>
+            </Tooltip>
+        </Box>
+    );
+}

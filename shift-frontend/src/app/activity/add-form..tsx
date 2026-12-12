@@ -10,7 +10,7 @@ import type { ShiftOptionsData } from "../../components/ShiftForm";
 import { saveMultipleShifts } from "../shift-api";
 import { shiftValidationSchema } from "../shift-validation";
 import type { ShiftFormData } from "../../types/shift";
-import { initialFormData } from "../shift-utils";
+import { getApiErrorMessage, initialFormData, toShiftPayload } from "../shift-utils";
 
 interface AddShiftFormProps {
   onSuccess: (message: string) => void;
@@ -82,17 +82,7 @@ function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftForm
     for (let index = 0; index < shifts.length; index++) {
       try {
         const validatedShift = await shiftValidationSchema.validate(shifts[index], { abortEarly: false });
-        payload.push({
-          ...validatedShift,
-          displayName: validatedShift.displayName || null,
-          breakStart: validatedShift.breakStart || null,
-          breakEnd: validatedShift.breakEnd || null,
-          shiftColor: validatedShift.shiftColor || null,
-          applicableDays: validatedShift.applicableDays?.map((day) => day?.toUpperCase() ?? "") ?? [],
-          description: validatedShift.description || null,
-          attachment: validatedShift.attachment || null,
-          remarks: validatedShift.remarks || null,
-        });
+        payload.push(toShiftPayload(validatedShift as Record<string, unknown>));
       } catch (error: unknown) {
         if (error instanceof Error && "inner" in error) {
           const validationError = error as { inner?: Array<{ path?: string; message: string }> };

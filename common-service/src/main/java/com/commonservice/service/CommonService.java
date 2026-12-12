@@ -1,11 +1,14 @@
-
 package com.commonservice.service;
 
 import com.commonservice.client.ShiftFeignClient;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.WorkbookUtil;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 
@@ -21,38 +24,51 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class CommonService {
 
+    private static final List<String> SHIFT_HEADERS = List.of(
+            "Shift Code*", "Shift Name*", "Display Name", "Shift Type*", "Start Time*", "End Time*",
+            "Break Start", "Break End", "Grace In", "Grace Out", "Overtime Allowed", "Night Shift",
+            "Weekly Off", "Shift Color", "Applicable Days", "Description", "Attachment", "Remarks", "Status"
+    );
+
+    private static final String[] SHIFT_DEMO = {
+            "M0001", "M-abc1", "Morning", "General", "09:00", "18:00",
+            "13:00", "14:00", "10", "10", "Yes", "No",
+            "No", "#4CAF50", "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY", "Demo shift", "", "Sample data", "Active"
+    };
+
     private final ShiftFeignClient shiftFeignClient;
 
     public byte[] downloadShiftTemplate() throws IOException {
+        String sheetName = "Shift Template";
+        WorkbookUtil.validateSheetName(sheetName);
+
         try (Workbook workbook = new XSSFWorkbook();
-             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
-            Sheet sheet = workbook.createSheet("Shift Template");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
-            Row headerRow = sheet.createRow(0);
-            String[] headers = {
-                    "shiftCode", "shiftName", "displayName", "shiftType", "startTime", "endTime", "breakStart", "breakEnd",
-                    "graceIn", "graceOut", "overtimeAllowed", "nightShift", "weeklyOff", "shiftColor", "applicableDays", "description", "attachment", "remarks", "status"
-            };
-            Object[] demoData = {
-                    "M0001", "M-abc1", "Morning", "General", "09:00", "18:00", "13:00", "14:00",
-                    10, 10, true, false, false, "#4CAF50", "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY", "Demo shift", "", "Sample data", true
-            };
+            Sheet sheet = workbook.createSheet(sheetName);
+            Row headerRow = sheet.createRow(1);
+            Row demoRow = sheet.createRow(2);
 
-            Row demoRow = sheet.createRow(1);
-            for (int i = 0; i < headers.length; i++) {
-                headerRow.createCell(i).setCellValue(headers[i]);
-                Object value = demoData[i];
-                if (value instanceof Boolean b) {
-                    demoRow.createCell(i).setCellValue(b);
-                } else if (value instanceof Number n) {
-                    demoRow.createCell(i).setCellValue(n.doubleValue());
-                } else {
-                    demoRow.createCell(i).setCellValue(value == null ? "" : String.valueOf(value));
+            CellStyle style = workbook.createCellStyle();
+            Font font = workbook.createFont();
+            font.setBold(true);
+            style.setFont(font);
+
+            for (int i = 0; i < SHIFT_HEADERS.size(); i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(SHIFT_HEADERS.get(i));
+                cell.setCellStyle(style);
+
+                if (i < SHIFT_DEMO.length && !SHIFT_DEMO[i].isEmpty()) {
+                    demoRow.createCell(i).setCellValue(SHIFT_DEMO[i]);
                 }
-                sheet.autoSizeColumn(i);
+
+                sheet.setColumnWidth(i, 20 * 256);
             }
-            workbook.write(outputStream);
-            return outputStream.toByteArray();
+
+            sheet.createFreezePane(0, 2);
+            workbook.write(output);
+            return output.toByteArray();
         }
     }
 
