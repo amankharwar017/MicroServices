@@ -228,33 +228,18 @@ export default function ShiftDashboard() {
 
                 <Stack
                     direction={{ xs: "column", sm: "row" }}
-                    spacing={1.5}
-                    useFlexGap
+                    spacing={1.5} useFlexGap
                     sx={{ alignItems: { xs: "flex-start", sm: "center" }, flexWrap: "wrap" }}
                 >
                     <Chip size="small" className="shift-dash-date-chip" label={dateBadgeLabel} />
-
                     <Tooltip title="Refresh Dashboard">
-                        <IconButton
-                            size="small"
-                            onClick={handleRefresh}
-                            className="shift-dash-refresh-btn"
-                        >
-                            <RefreshIcon
-                                className={`shift-dash-refresh-icon ${refreshing ? "shift-dash-refresh-icon--spin" : ""}`}
-                            />
+                        <IconButton size="small" onClick={handleRefresh} className="shift-dash-refresh-btn" >
+                            <RefreshIcon className={`shift-dash-refresh-icon ${refreshing ? "shift-dash-refresh-icon--spin" : ""}`} />
                         </IconButton>
                     </Tooltip>
 
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Typography
-                            variant="caption"
-                            sx={{
-                                fontWeight: 700,
-                                color: "text.secondary",
-                                display: { xs: "none", lg: "inline" },
-                            }}
-                        >
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: { xs: "none", lg: "inline" } }} >
                             Engine:
                         </Typography>
                         <ToggleButtonGroup
@@ -279,8 +264,6 @@ export default function ShiftDashboard() {
                     Failed to load dashboard data. Please verify your connection or try again.
                 </Alert>
             )}
-
-            {/* Summary Tiles */}
             <DashboardStatTiles
                 total={summaryCounts?.total ?? 0}
                 active={summaryCounts?.active ?? 0}
@@ -289,8 +272,6 @@ export default function ShiftDashboard() {
                 selectedTile={selectedTile}
                 onTileClick={handleTileClick}
             />
-
-            {/* Filters */}
             <DashboardFilterBar
                 filters={filters}
                 appliedFilters={appliedFilters}
@@ -302,15 +283,12 @@ export default function ShiftDashboard() {
                 optionsData={dropdownOptions}
                 recordCount={analytics?.total ?? 0}
             />
-
-            {/* Charts */}
             {loading && !analytics ? (
                 <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", py: 10 }}>
                     <CircularProgress size={48} sx={{ color: "#17324d" }} />
                 </Box>
             ) : analytics ? (
                 <Box className="shift-dash-charts">
-                    {/* Shift Creation Trends */}
                     <DashboardChartCard
                         title="Shift Creation Trends"
                         subtitle="Growth trajectory and timeline distribution"
@@ -341,15 +319,12 @@ export default function ShiftDashboard() {
                                 void handleDrilldown({
                                     source: "trends",
                                     title: `Shifts Created on ${cat}`,
-                                    label: cat,
-                                    value: cat,
+                                    label: cat, value: cat,
                                 });
                             }}
                         />
                     </DashboardChartCard>
-
                     <Box className="shift-dash-charts-grid">
-                        {/* Shifts by Type */}
                         <DashboardChartCard
                             title="Shifts by Type"
                             subtitle="Distribution across shift classifications"
@@ -371,17 +346,12 @@ export default function ShiftDashboard() {
                         >
                             <ColumnChart
                                 title="Shifts by Type"
-                                data={analytics.shiftsByType.map((item) => ({
-                                    category: item.name,
-                                    count: item.count,
-                                }))}
+                                data={analytics.shiftsByType.map((item) => ({ category: item.name, count: item.count, }))}
                                 categoryField="category"
                                 valueFields={[{ field: "count", name: "Shifts", color: "#2563eb" }]}
                                 engine={engine}
                             />
                         </DashboardChartCard>
-
-                        {/* Overall Active Percentage */}
                         <DashboardChartCard
                             title="Overall Active Percentage"
                             subtitle="Active vs inactive shift ratio"
@@ -409,8 +379,6 @@ export default function ShiftDashboard() {
                                 engine={engine}
                             />
                         </DashboardChartCard>
-
-                        {/* Active vs Inactive by Shift Type */}
                         <DashboardChartCard
                             title="Active vs Inactive by Shift Type"
                             subtitle="Operational status distribution for each shift type"
@@ -450,8 +418,6 @@ export default function ShiftDashboard() {
                                 engine={engine}
                             />
                         </DashboardChartCard>
-
-                        {/* Night Shift Distribution */}
                         <DashboardChartCard
                             title="Night Shift Distribution"
                             subtitle="Night and day shift share"
@@ -485,8 +451,6 @@ export default function ShiftDashboard() {
                     </Box>
                 </Box>
             ) : null}
-
-            {/* Drilldown Dialog */}
             <ShiftDrilldownDialog
                 open={drilldownOpen}
                 onClose={() => setDrilldownOpen(false)}
@@ -497,9 +461,7 @@ export default function ShiftDashboard() {
                 totalCount={drilldownTotalCount}
                 page={drilldownPage}
                 pageSize={drilldownPageSize}
-                onPageChange={(page, pageSize) => {
-                    void fetchDrilldownPage(drilldownSearchParams, page, pageSize);
-                }}
+                onPageChange={(page, pageSize) => { void fetchDrilldownPage(drilldownSearchParams, page, pageSize);}}
             />
         </>
     );
