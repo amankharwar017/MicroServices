@@ -3,8 +3,6 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import WidgetsIcon from "@mui/icons-material/Widgets";
 import CloseIcon from "@mui/icons-material/Close";
 
-const drawerWidth = 240;
-
 type SidebarProps = {
     activePage: "master" | "dashboard";
     onPageChange: (page: "master" | "dashboard") => void;
@@ -19,18 +17,10 @@ function Sidebar({ activePage, onPageChange, open, onClose }: SidebarProps) {
             variant="persistent"
             open={open}
             onClose={onClose}
-            sx={{
-                "& .MuiDrawer-paper": {
-                    width: drawerWidth,
-                    boxSizing: "border-box",
-                    backgroundColor: "#000",
-                    color: "#fff",
-                    border: 0
-                }
-            }}
+            className="sidebar-drawer"
         >
-            <Box sx={{ display: "flex", justifyContent: "flex-end", p: 1 }}>
-                <IconButton onClick={onClose} sx={{ color: "#fff" }}>
+            <Box className="sidebar-close-row">
+                <IconButton onClick={onClose} className="sidebar-close-btn">
                     <CloseIcon />
                 </IconButton>
             </Box>

@@ -10,7 +10,7 @@ import type { ShiftOptionsData } from "../../components/ShiftForm";
 import { saveMultipleShifts } from "../shift-api";
 import { shiftValidationSchema } from "../shift-validation";
 import type { ShiftFormData } from "../../types/shift";
-import { getApiErrorMessage, initialFormData, toShiftPayload } from "../shift-utils";
+import { initialFormData, toShiftPayload } from "../shift-utils";
 
 interface AddShiftFormProps {
   onSuccess: (message: string) => void;
@@ -124,7 +124,7 @@ function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftForm
       closeAriaLabel="Close Add Shift Form"
       onBack={onBack}
       onSubmit={(event) => { event.preventDefault(); void submitValidForm(); }}
-      actionsSx={{ flexWrap: "nowrap", width: "100%", boxSizing: "border-box", "& .MuiButton-root": { flexShrink: 0, whiteSpace: "nowrap", minWidth: "auto", height: 40, px: 2 } }}
+      compactActions
       actions={
         <>
           <Button

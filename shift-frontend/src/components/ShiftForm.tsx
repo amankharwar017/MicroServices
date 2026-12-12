@@ -1,6 +1,5 @@
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { Box, Card, CardContent, IconButton, Paper, Typography } from "@mui/material";
-import type { SxProps, Theme } from "@mui/material/styles";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import TextField from "./TextField";
@@ -30,7 +29,7 @@ interface ShiftFormLayoutProps {
   onBack: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   actions: ReactNode;
-  actionsSx?: SxProps<Theme>;
+  compactActions?: boolean;
   children: ReactNode;
 }
 
@@ -41,26 +40,23 @@ export function ShiftFormLayout({
   onBack,
   onSubmit,
   actions,
-  actionsSx,
+  compactActions = false,
   children,
 }: ShiftFormLayoutProps) {
   return (
     <Paper elevation={0} className="shift-form-card">
       <form onSubmit={onSubmit} noValidate>
-        <Box className="shift-form-header" sx={{ backgroundColor: "#000000", color: "#ffffff", padding: "16px 20px" }}>
+        <Box className="shift-form-header">
           <Box className="shift-form-heading-icon">{icon}</Box>
-          <Box className="shift-form-heading-text" sx={{ color: "#ffffff" }}>
+          <Box className="shift-form-heading-text">
             <Typography variant="h6">{title}</Typography>
           </Box>
-          <IconButton type="button" onClick={onBack} aria-label={closeAriaLabel} sx={{ color: "#ffffff", ml: "auto" }}>
+          <IconButton type="button" onClick={onBack} aria-label={closeAriaLabel} className="shift-form-close-btn">
             <CloseIcon />
           </IconButton>
         </Box>
         {children}
-        <Box
-          className="shift-form-actions"
-          sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1, ...actionsSx }}
-        >
+        <Box className={`shift-form-actions ${compactActions ? "shift-form-actions--nowrap" : ""}`}>
           {actions}
         </Box>
       </form>
@@ -106,8 +102,8 @@ export default function ShiftFormFields({
 
   return (
     <>
-      <Card elevation={0} className="shift-search-card" sx={{ backgroundColor: "#ffffff !important" }}>
-        <CardContent className="shift-search-card-content" sx={{ backgroundColor: "#ffffff !important" }}>
+      <Card elevation={0} className="shift-search-card shift-form-fields-card">
+        <CardContent className="shift-search-card-content shift-form-fields-card-content">
           <Box className="shift-form-fields">
             {text("Shift Code", "shiftCode", "text", true)}
             {text("Shift Name", "shiftName", "text", true)}
@@ -167,7 +163,7 @@ export default function ShiftFormFields({
         </CardContent>
       </Card>
       <Box className="shift-form-checkboxes">
-        <Box className="shift-form-option" sx={{ width: 120 }}>
+        <Box className="shift-form-option shift-form-option--compact">
           <MultiselectAutoComplete
             label="Overtime Allowed"
             name="overtimeAllowed"
@@ -179,7 +175,7 @@ export default function ShiftFormFields({
             onChange={(value) => onUpdateField("overtimeAllowed", (Array.isArray(value) ? value[0] : value) === "true")}
           />
         </Box>
-        <Box className="shift-form-option" sx={{ width: 120 }}>
+        <Box className="shift-form-option shift-form-option--compact">
           <MultiselectAutoComplete
             label="Night Shift"
             name="nightShift"
@@ -191,7 +187,7 @@ export default function ShiftFormFields({
             onChange={(value) => onUpdateField("nightShift", (Array.isArray(value) ? value[0] : value) === "true")}
           />
         </Box>
-        <Box className="shift-form-option" sx={{ width: 120 }}>
+        <Box className="shift-form-option shift-form-option--compact">
           <MultiselectAutoComplete
             label="Weekly Off"
             name="weeklyOff"

@@ -152,21 +152,13 @@ export default function GaugeChart({
     return (
         <Box
             onClick={onClick}
-            sx={{
-                width: "100%",
-                height,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                position: "relative",
-                cursor: onClick ? "pointer" : "default"
-            }}
+            className={`gauge-chart-root ${onClick ? "gauge-chart-root--clickable" : ""}`}
+            style={{ height }}
         >
             {engine === "amcharts" ? (
-                <div ref={am5Ref} style={{ width: "100%", height }} />
+                <div ref={am5Ref} className="chart-amcharts-container" style={{ height }} />
             ) : engine === "recharts" ? (
-                <Box sx={{ width: "100%", height, position: "relative" }}>
+                <Box className="gauge-chart-inner" style={{ height }}>
                     <ResponsiveContainer width="100%" height={height}>
                         <RechartsPieChart>
                             <Pie
@@ -186,26 +178,17 @@ export default function GaugeChart({
                             </Pie>
                         </RechartsPieChart>
                     </ResponsiveContainer>
-                    <Box
-                        sx={{
-                            position: "absolute",
-                            bottom: height * 0.16,
-                            left: 0,
-                            right: 0,
-                            textAlign: "center",
-                            pointerEvents: "none"
-                        }}
-                    >
-                        <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary" }}>
+                    <Box className="gauge-chart-overlay" style={{ bottom: height * 0.16 }}>
+                        <Typography variant="h4" className="gauge-chart-value">
                             {roundedValue}%
                         </Typography>
-                        <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 600 }}>
+                        <Typography variant="caption" className="gauge-chart-label">
                             {suffix ? suffix.replace(/^%?\s*/, "") : "Active Ratio"}
                         </Typography>
                     </Box>
                 </Box>
             ) : (
-                <Box sx={{ width: "100%", height, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Box className="gauge-chart-apex-wrap" style={{ height }}>
                     <ApexChartComponent
                         type="radialBar"
                         height={height * 1.05}

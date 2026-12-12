@@ -23,11 +23,11 @@ function Header({ username, role, anchorEl, onProfileClick, onProfileClose, onLo
     return (
         <AppBar position="fixed" elevation={0} className="dashboard-header">
             <Toolbar className="dashboard-header-toolbar">
-                <IconButton onClick={onMenuClick} aria-label="Open menu" sx={{ color: "#334155", mr: 1 }}>
+                <IconButton onClick={onMenuClick} aria-label="Open menu" className="header-menu-btn">
                     <MenuIcon />
                 </IconButton>
-                <Box component="img" src="/dreamsol-logo.jpg" alt="DreamSol TeleSolutions" sx={{ height: 44, width: "auto", maxWidth: 220, objectFit: "contain" }} />
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, ml: "auto", color: "#334155" }}>
+                <Box component="img" src="/dreamsol-logo.jpg" alt="DreamSol TeleSolutions" className="header-logo" />
+                <Box className="header-actions">
                     <Notification />
                     <IconButton color="inherit" aria-label="User profile" onClick={onProfileClick}>
                         <AccountCircleIcon />
@@ -38,40 +38,40 @@ function Header({ username, role, anchorEl, onProfileClick, onProfileClose, onLo
                         onClose={onProfileClose}
                         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                         transformOrigin={{ vertical: "top", horizontal: "right" }}
-                        slotProps={{ paper: { sx: { width: 320, maxWidth: "calc(100vw - 24px)", mt: 1, p: 1.25, borderRadius: 3, boxShadow: "0 8px 28px rgba(15,23,42,0.18)" } } }}
+                        slotProps={{ paper: { className: "profile-menu-paper" } }}
                     >
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1, py: 1.5, mb: 1, borderRadius: 2, bgcolor: "#eff6ff" }}>
-                            <IconButton aria-label="Back" onClick={onProfileClose} size="small" sx={{ color: "#1d4ed8" }}>
+                        <Box className="profile-menu-header">
+                            <IconButton aria-label="Back" onClick={onProfileClose} size="small" className="profile-back-btn">
                                 <ArrowBackIcon />
                             </IconButton>
-                            <Typography variant="h6" sx={{ fontWeight: 700, color: "#172554", flex: 1, textAlign: "center", mr: 4 }}>
+                            <Typography variant="h6" className="profile-title">
                                 My Profile
                             </Typography>
                         </Box>
-                        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", py: 2 }}>
-                            <Box sx={{ width: 68, height: 68, borderRadius: "50%", bgcolor: "#1976d2", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", mb: 1 }}>
-                                <AccountCircleIcon sx={{ fontSize: 48 }} />
+                        <Box className="profile-avatar-section">
+                            <Box className="profile-avatar-circle">
+                                <AccountCircleIcon className="profile-avatar-icon" />
                             </Box>
-                            <Typography variant="h6" sx={{ fontWeight: 700, color: "#172033" }}>
+                            <Typography variant="h6" className="profile-username">
                                 {username || "User"}
                             </Typography>
-                            <Box sx={{ mt: 0.75, px: 1.5, py: 0.4, borderRadius: 5, bgcolor: "#dbeafe", color: "#1d4ed8", fontSize: 12, fontWeight: 700 }}>
+                            <Box className="profile-role-badge">
                                 {role}
                             </Box>
                         </Box>
-                        <Divider sx={{ mb: 1 }} />
-                        <Box sx={{ px: 1.5, py: 1.25, display: "flex", alignItems: "center", gap: 1.5 }}>
-                            <PersonIcon sx={{ color: "#64748b" }} />
+                        <Divider className="profile-divider" />
+                        <Box className="profile-info-row">
+                            <PersonIcon className="profile-info-icon" />
                             <Box>
                                 <Typography variant="caption" color="text.secondary">Username</Typography>
-                                <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{username || "User"}</Typography>
+                                <Typography variant="body2" className="profile-info-value">{username || "User"}</Typography>
                             </Box>
                         </Box>
-                        <Box sx={{ px: 1.5, py: 1.25, display: "flex", alignItems: "center", gap: 1.5 }}>
-                            <ShieldOutlinedIcon sx={{ color: "#64748b" }} />
+                        <Box className="profile-info-row">
+                            <ShieldOutlinedIcon className="profile-info-icon" />
                             <Box>
                                 <Typography variant="caption" color="text.secondary">Role</Typography>
-                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{role}</Typography>
+                                <Typography variant="body2" className="profile-info-value">{role}</Typography>
                             </Box>
                         </Box>
                         <Button
@@ -79,7 +79,7 @@ function Header({ username, role, anchorEl, onProfileClick, onProfileClose, onLo
                             variant="contained"
                             startIcon={<LogoutIcon />}
                             onClick={onLogout}
-                            sx={{ mt: 1.5, py: 1.2, borderRadius: 2, bgcolor: "#e5394f", textTransform: "none", fontSize: 15, fontWeight: 700, boxShadow: "none", "&:hover": { bgcolor: "#c62828", boxShadow: "none" } }}
+                            className="profile-logout-btn"
                         >
                             Logout
                         </Button>

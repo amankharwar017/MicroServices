@@ -1,3 +1,4 @@
+
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.1'
@@ -16,10 +17,6 @@ java {
 
 repositories {
     mavenCentral()
-
-    flatDir {
-        dirs '../common-service/build/libs'
-    }
 }
 
 dependencyManagement {
@@ -44,8 +41,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
     implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
-
-    implementation files('../common-service/build/libs/common-service-0.0.1-SNAPSHOT.jar')
 
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'

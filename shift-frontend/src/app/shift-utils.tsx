@@ -103,17 +103,30 @@ export const formatExcelDateTime = (value?: string | null) => {
     return `${day}-${month}-${year}${time ? ` ${time.split(".")[0]}` : ""}`;
 };
 
+export const BOOLEAN_SHIFT_KEYS = new Set(["overtimeAllowed", "nightShift", "weeklyOff"]);
+
+export const formatShiftFieldValue = (value: unknown, key: string, emptyText = "N/A"): string => {
+    if (value === null || value === undefined || value === "") return emptyText;
+    if (typeof value === "boolean") {
+        if (key === "status") return value ? "Active" : "Inactive";
+        if (BOOLEAN_SHIFT_KEYS.has(key)) return value ? "Yes" : "No";
+        return value ? "Yes" : "No";
+    }
+    if (value instanceof Set || Array.isArray(value)) {
+        const items = [...value];
+        return items.length ? items.join(", ") : emptyText;
+    }
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+};
+
 export const renderShiftValue = (shift: ShiftResponse, key: keyof ShiftResponse) => {
     const value = shift[key];
     if (key === "nightShift") return <BooleanChip value={Boolean(shift.nightShift)} color="warning" />;
     if (key === "overtimeAllowed") return <BooleanChip value={Boolean(shift.overtimeAllowed)} color="success" />;
     if (key === "status") return <StatusChip active={Boolean(shift.status)} />;
     if (key === "createdAt" || key === "updatedAt") return <DateTimeCell value={value} emptyText="N/a" />;
-    if (value === null || value === undefined || value === "") return "N/a";
-    if (value instanceof Set || Array.isArray(value)) return [...value].join(", ");
-    if (typeof value === "boolean") return value ? "Yes" : "No";
-    if (typeof value === "object") return JSON.stringify(value);
-    return String(value);
+    return formatShiftFieldValue(value, key, "N/a");
 };
 
 export const initialFormData: ShiftFormData = {
@@ -139,7 +152,7 @@ export const initialFormData: ShiftFormData = {
 };
 
 import Swal from "sweetalert2";
-import type { MRT_ColumnDef } from "material-react-table";
+import type { MRT_ColumnDef, MRT_RowData } from "material-react-table";
 import type { DropdownOptionResponse, ShiftDropdownOptionsResponse } from "../types/shift";
 
 export const showTimedAlert = (title: string, text: string, icon: "success" | "error") =>
@@ -182,19 +195,63 @@ export const buildShiftOptionsData = (dropdownOptions?: ShiftDropdownOptionsResp
     statusOptions: toBoolOptions(dropdownOptions?.statusOptions, "active"),
 });
 
-export const shiftMasterColumns: MRT_ColumnDef<ShiftResponse>[] = [
+export interface ShiftFieldDef {
+    accessorKey: string;
+    header: string;
+    size?: number;
+    minSize?: number;
+    enableSorting?: boolean;
+}
+
+export const SHIFT_FIELDS: readonly ShiftFieldDef[] = [
     { accessorKey: "shiftCode", header: "Shift Code", size: 150, enableSorting: true },
     { accessorKey: "shiftName", header: "Shift Name", size: 150, enableSorting: true },
-    { accessorKey: "shiftType", header: "Shift Type", size: 150, enableSorting: false },
-    { accessorKey: "startTime", header: "Start Time", size: 150, enableSorting: false },
-    { accessorKey: "endTime", header: "End Time", size: 150, enableSorting: false },
-    { accessorKey: "workingHours", header: "Working Hours", size: 150, enableSorting: false },
-    { accessorKey: "nightShift", header: "Night Shift", size: 150, enableSorting: false },
-    { accessorKey: "overtimeAllowed", header: "Overtime", size: 150, enableSorting: false },
-    { accessorKey: "status", header: "Status", size: 150, enableSorting: false },
-    { accessorKey: "createdAt", header: "Created On", size: 150, enableSorting: false },
-    { accessorKey: "updatedAt", header: "Updated On", size: 150, enableSorting: false },
+    { accessorKey: "displayName", header: "Display Name", size: 160 },
+    { accessorKey: "shiftType", header: "Shift Type", size: 150 },
+    { accessorKey: "startTime", header: "Start Time", size: 150 },
+    { accessorKey: "endTime", header: "End Time", size: 150 },
+    { accessorKey: "breakStart", header: "Break Start", size: 160 },
+    { accessorKey: "breakEnd", header: "Break End", size: 160 },
+    { accessorKey: "workingHours", header: "Working Hours", size: 150 },
+    { accessorKey: "graceIn", header: "Grace In", size: 160 },
+    { accessorKey: "graceOut", header: "Grace Out", size: 160 },
+    { accessorKey: "overtimeAllowed", header: "Overtime Allowed", size: 160 },
+    { accessorKey: "nightShift", header: "Night Shift", size: 150 },
+    { accessorKey: "weeklyOff", header: "Weekly Off", size: 160 },
+    { accessorKey: "shiftColor", header: "Shift Color", size: 160 },
+    { accessorKey: "applicableDays", header: "Applicable Days", size: 160 },
+    { accessorKey: "description", header: "Description", size: 160 },
+    { accessorKey: "attachment", header: "Attachment", size: 160 },
+    { accessorKey: "remarks", header: "Remarks", size: 160 },
+    { accessorKey: "status", header: "Status", size: 150 },
+    { accessorKey: "createdBy", header: "Created By", size: 160 },
+    { accessorKey: "createdAt", header: "Created On", size: 150 },
+    { accessorKey: "updatedBy", header: "Updated By", size: 160 },
+    { accessorKey: "updatedAt", header: "Updated On", size: 150 },
 ];
+
+export const getShiftFields = (keys: readonly string[]): ShiftFieldDef[] => {
+    const byKey = new Map(SHIFT_FIELDS.map((field) => [field.accessorKey, field]));
+    return keys.map((key) => byKey.get(key)).filter((field): field is ShiftFieldDef => Boolean(field));
+};
+
+export const SHIFT_MASTER_COLUMN_KEYS = [
+    "shiftCode", "shiftName", "shiftType", "startTime", "endTime",
+    "workingHours", "nightShift", "overtimeAllowed", "status", "createdAt", "updatedAt",
+] as const;
+
+export const SHIFT_HISTORY_COLUMN_KEYS = SHIFT_FIELDS.map(({ accessorKey }) => accessorKey).filter((key) => key !== "updatedAt");
+
+export const createShiftColumns = <TData extends MRT_RowData>(keys: readonly string[], getOverrides?: (field: ShiftFieldDef) => Partial<MRT_ColumnDef<TData>>): MRT_ColumnDef<TData>[] => getShiftFields(keys).map((field) => ({
+    accessorKey: field.accessorKey,
+    header: field.accessorKey === "overtimeAllowed" ? "Overtime" : field.header,
+    size: field.size ?? 150,
+    minSize: field.minSize,
+    enableSorting: Boolean(field.enableSorting),
+    ...getOverrides?.(field),
+}));
+
+export const shiftMasterColumns: MRT_ColumnDef<ShiftResponse>[] = createShiftColumns<ShiftResponse>(SHIFT_MASTER_COLUMN_KEYS);
 
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -289,3 +346,4 @@ export function ShiftFabMenu({
         </Box>
     );
 }
+

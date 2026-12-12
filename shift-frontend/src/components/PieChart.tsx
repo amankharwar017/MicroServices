@@ -151,16 +151,16 @@ export default function PieChart({
 
     if (!rows.length) {
         return (
-            <Typography color="text.secondary" sx={{ textAlign: "center", py: 5 }}>
+            <Typography className="chart-empty-text">
                 No chart data available.
             </Typography>
         );
     }
 
     return (
-        <Box sx={{ width: "100%", height, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Box className="pie-chart-root" style={{ height }}>
             {engine === "amcharts" ? (
-                <div ref={am5Ref} style={{ width: "100%", height }} />
+                <div ref={am5Ref} className="chart-amcharts-container" style={{ height }} />
             ) : engine === "recharts" ? (
                 <ResponsiveContainer width="100%" height={height}>
                     <RechartsPieChart>

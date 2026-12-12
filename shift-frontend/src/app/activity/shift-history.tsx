@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Dialog, DialogContent, IconButton, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import { DateTimeCell, StatusChip } from "../shift-utils";
+import { DateTimeCell, StatusChip, SHIFT_HISTORY_COLUMN_KEYS, formatShiftFieldValue, getShiftFields } from "../shift-utils";
 import type { MRT_ColumnDef } from "material-react-table";
 import Table from "../../components/Table";
 import { getShiftHistory, getShiftById } from "../shift-api";
@@ -25,43 +25,7 @@ interface ShiftHistoryProps {
     onClose: () => void;
 }
 
-export const historyFields: { header: string; accessorKey: string }[] = [
-    { header: "Shift Code", accessorKey: "shiftCode" },
-    { header: "Shift Name", accessorKey: "shiftName" },
-    { header: "Display Name", accessorKey: "displayName" },
-    { header: "Shift Type", accessorKey: "shiftType" },
-    { header: "Start Time", accessorKey: "startTime" },
-    { header: "End Time", accessorKey: "endTime" },
-    { header: "Break Start", accessorKey: "breakStart" },
-    { header: "Break End", accessorKey: "breakEnd" },
-    { header: "Working Hours", accessorKey: "workingHours" },
-    { header: "Grace In", accessorKey: "graceIn" },
-    { header: "Grace Out", accessorKey: "graceOut" },
-    { header: "Overtime Allowed", accessorKey: "overtimeAllowed" },
-    { header: "Night Shift", accessorKey: "nightShift" },
-    { header: "Weekly Off", accessorKey: "weeklyOff" },
-    { header: "Shift Color", accessorKey: "shiftColor" },
-    { header: "Applicable Days", accessorKey: "applicableDays" },
-    { header: "Description", accessorKey: "description" },
-    { header: "Attachment", accessorKey: "attachment" },
-    { header: "Remarks", accessorKey: "remarks" },
-    { header: "Status", accessorKey: "status" },
-    { header: "Created By", accessorKey: "createdBy" },
-    { header: "Created On", accessorKey: "createdAt" },
-    { header: "Updated By", accessorKey: "updatedBy" }
-];
-
-const formatHistoryValue = (value: unknown, key: string): string => {
-    if (value === null || value === undefined || value === "") return "N/A";
-    if (typeof value === "boolean") {
-        if (key === "status") return value ? "Active" : "Inactive";
-        return value ? "Yes" : "No";
-    }
-    if (Array.isArray(value)) return value.length ? value.join(", ") : "N/A";
-    if (typeof value === "object") return JSON.stringify(value);
-
-    return String(value);
-}
+export const historyFields = getShiftFields(SHIFT_HISTORY_COLUMN_KEYS);
 
 const isHistoryValueChanged = (oldValue: unknown, newValue: unknown): boolean => JSON.stringify(oldValue ?? null) !== JSON.stringify(newValue ?? null);
 
@@ -79,7 +43,6 @@ const renderHistoryActionCell = (operation: string) => {
 
 const getHistoryFieldValue = (record: ShiftHistoryRecord, key: string) => {
     if (key === "createdBy") return record.createdByUsername ?? null;
-
     if (key === "updatedBy") {
         return record.operation === "CREATE" ? null : record.updatedByUsername ?? null;
     }
@@ -118,7 +81,7 @@ const renderHistoryFieldCell = (record: ShiftHistoryRecord, key: string) => {
 
     return (
         <Box component="span" sx={{ ...sx, display: "inline-block", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {formatHistoryValue(value, key)}
+            {formatShiftFieldValue(value, key, "N/A")}
         </Box>
     );
 };
@@ -165,7 +128,6 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
                 if (active) setHistoryLoading(false);
             }
         };
-
         void fetchHistory();
         return () => { active = false; };
     }, [shiftId, shiftCode]);
@@ -223,9 +185,7 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
                         columns={historyColumns}
                         getRowId={(row) => String(row.id)}
                         loading={historyLoading}
-                        enableTopToolbar={false}
                         emptyMessage="No history records available"
-                        maxHeight="60vh"
                     />
                 </Box>
             </DialogContent>

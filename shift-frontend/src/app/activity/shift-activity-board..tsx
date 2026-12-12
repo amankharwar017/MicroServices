@@ -68,6 +68,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
     const setFormFilters = (next: ShiftSearchFormData) => { filtersRef.current = next; setFilters(next); };
     const setInvalidRange = (next: { createdDateFrom: boolean; createdDateTo: boolean }) => { invalidDatesRef.current = next; setInvalidDates(next); };
+    
     const refreshDateSummaryIfNeeded = (data: ShiftSearchFormData) => {
         if (summaryMode !== "date") return;
         const range = JSON.stringify([data.createdDateFrom, data.createdDateTo]);
@@ -108,8 +109,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         const fetchSummaryCounts = async () => {
             try {
                 const { data } = summaryMode === "date"
-                    ? await getShiftSummary(filters.createdDateFrom, filters.createdDateTo)
-                    : await getShiftSummary();
+                    ? await getShiftSummary(filters.createdDateFrom, filters.createdDateTo): await getShiftSummary();
                 setCounts({ total: data?.total ?? 0, active: data?.active ?? 0, inactive: data?.inactive ?? 0, night: data?.nightShift ?? 0 });
             } catch (error) {
                 console.error("Failed to fetch shift analytics:", error);
@@ -268,20 +268,56 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             {role === "ADMIN" && (
                 <>
                     {shift.status && !shift.isDeleted && (
-                        <Tooltip title="Delete"><IconButton size="small" className="shift-delete-button" onClick={() => setShiftToDelete(shift)}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
+                        <Tooltip title="Delete">
+                            <IconButton 
+                                 size="small" 
+                                 className="shift-delete-button" 
+                                 onClick={() => setShiftToDelete(shift)}
+                            >  
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
                     )}
-                    <Tooltip title="Edit"><IconButton size="small" className="shift-edit-button" onClick={() => { setEditShiftId(shift.id); setShowForm(true); }}><EditIcon fontSize="small" /></IconButton></Tooltip>
+                    <Tooltip title="Edit">
+                        <IconButton 
+                            size="small" 
+                            className="shift-edit-button" 
+                            onClick={() => { setEditShiftId(shift.id); setShowForm(true); }}>
+                                <EditIcon fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
                 </>
             )}
-            <Tooltip title="View"><IconButton size="small" className="shift-view-button" onClick={() => setHistoryTarget({ id: shift.id, code: shift.shiftCode ?? "" })}><VisibilityIcon fontSize="small" /></IconButton></Tooltip>
+            <Tooltip title="View">
+                <IconButton 
+                     size="small" 
+                     className="shift-view-button" 
+                     onClick={() => setHistoryTarget({ id: shift.id, code: shift.shiftCode ?? "" })}>
+                        <VisibilityIcon fontSize="small" />
+                </IconButton>
+            </Tooltip>
         </Box>
     );
 
     return (
         <Box className="dashboard-layout">
-            <Sidebar activePage={activePage} onPageChange={(page) => { if (page === "master" && activePage !== "master") { setSearchParams({ status: true }); setPaginationModel({ page: 0, pageSize: 10 }); } onPageChange(page); }} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <Sidebar 
+                 activePage={activePage} 
+                 onPageChange={(page) => { if (page === "master" && activePage !== "master") { setSearchParams({ status: true }); 
+                 setPaginationModel({ page: 0, pageSize: 10 }); } onPageChange(page); }} 
+                 open={sidebarOpen} 
+                 onClose={() => setSidebarOpen(false)} 
+            />
             <Box component="main" className="dashboard-main" sx={{ ml: sidebarOpen ? "240px" : 0, width: sidebarOpen ? "calc(100% - 240px)" : "100%", transition: "all 0.3s ease" }}>
-                <Header username={username} role={role} anchorEl={profileAnchorEl} onProfileClick={(e: MouseEvent<HTMLElement>) => setProfileAnchorEl(e.currentTarget)} onProfileClose={() => setProfileAnchorEl(null)} onLogout={onLogout} onMenuClick={() => setSidebarOpen((prev) => !prev)} />
+                <Header 
+                    username={username} 
+                    role={role} 
+                    anchorEl={profileAnchorEl} 
+                    onProfileClick={(e: MouseEvent<HTMLElement>) => setProfileAnchorEl(e.currentTarget)} 
+                    onProfileClose={() => setProfileAnchorEl(null)} 
+                    onLogout={onLogout} 
+                    onMenuClick={() => setSidebarOpen((prev) => !prev)} 
+                />
                 <Box className="dashboard-content">
                     {activePage === "master" ? (
                         <>
@@ -293,16 +329,36 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                                 <Tooltip title="Reload"><IconButton onClick={handleReload}><RefreshIcon /></IconButton></Tooltip>
                             </Paper>
                             <ShiftSearchForm
-                                filters={filters} setFilters={setFilters} setInvalidDates={setInvalidDates}
-                                onApply={handleApplyFilters} onReset={handleResetFilters} onClearSearch={() => handleRemoveFilter("searchText")}
-                                showMoreFilters={showMoreFilters} setShowMoreFilters={setShowMoreFilters} optionsData={optionsData}
+                                filters={filters} setFilters={setFilters} 
+                                setInvalidDates={setInvalidDates}
+                                onApply={handleApplyFilters} 
+                                onReset={handleResetFilters} 
+                                onClearSearch={() => handleRemoveFilter("searchText")}
+                                showMoreFilters={showMoreFilters} 
+                                setShowMoreFilters={setShowMoreFilters} 
+                                optionsData={optionsData}
                                 renderBelowFilters={
                                     <Box sx={{ minWidth: 0 }}>
                                         <Box className="shift-summary-tabs">
-                                            <Button onClick={() => handleSummaryModeChange("beginning")} className={`shift-summary-tab ${summaryMode === "beginning" ? "shift-summary-tab--active" : ""}`}>Since Beginning</Button>
-                                            <Button onClick={() => handleSummaryModeChange("date")} className={`shift-summary-tab ${summaryMode === "date" ? "shift-summary-tab--active" : ""}`}>By Chosen Date</Button>
+                                            <Button 
+                                                onClick={() => handleSummaryModeChange("beginning")} 
+                                                className={`shift-summary-tab ${summaryMode === "beginning" ? "shift-summary-tab--active" : ""}`}>
+                                                Since Beginning
+                                            </Button>
+                                            <Button 
+                                                onClick={() => handleSummaryModeChange("date")} 
+                                                className={`shift-summary-tab ${summaryMode === "date" ? "shift-summary-tab--active" : ""}`}>
+                                                By Chosen Date
+                                            </Button>
                                         </Box>
-                                        <DashboardStatTiles variant="summary" total={counts.total} active={counts.active} inactive={counts.inactive} night={counts.night} onTileClick={(type) => handleSummaryClick(type === "total" ? "all" : type)} />
+                                        <DashboardStatTiles 
+                                                variant="summary" 
+                                                total={counts.total} 
+                                                active={counts.active} 
+                                                inactive={counts.inactive} 
+                                                night={counts.night} 
+                                                onTileClick={(type) => handleSummaryClick(type === "total" ? "all" : type)}
+                                         />
                                     </Box>
                                 }
                                 renderChips={(chips: ActiveFilterChip[]) => <ShiftActiveFiltersBar chips={chips} totalRows={totalRows} onRemove={handleRemoveFilter} />}
@@ -310,15 +366,29 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                             <Box className="shift-table-card" sx={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}>
                                 <Box className="shift-table-card-content">
                                     <Table<ShiftResponse>
-                                        data={shifts} columns={columns} getRowId={(row) => String(row.id)}
-                                        recordCount={totalRows} countText={`Total: ${totalRows}`} emptyMessage="No shifts found"
-                                        maxHeight="60vh" gridMode enableRowActions renderRowActions={renderRowActions} serverSide={mainServerSide}
+                                        data={shifts}
+                                        columns={columns}
+                                        getRowId={(row) => String(row.id)}
+                                        emptyMessage="No shifts found"
+                                        enableRowActions
+                                        renderRowActions={renderRowActions}
+                                        serverSide={mainServerSide}
                                     />
                                 </Box>
                             </Box>
                             {historyTarget && <ShiftHistory shiftId={historyTarget.id} shiftCode={historyTarget.code} onClose={() => setHistoryTarget(null)} />}
-                            <ShiftExcelPreviewDialog open={excelDialogOpen} onClose={() => setExcelDialogOpen(false)} validRows={excelValidRows} invalidRows={excelInvalidRows} onSave={() => saveValidExcelRows(excelValidRows, setSummaryCountsUpdate, setExcelDialogOpen, setExcelValidRows, setExcelInvalidRows, fetchShifts, showTimedAlert)} />
-                            <ShiftDeleteDialog shift={shiftToDelete} onCancel={() => setShiftToDelete(null)} onConfirm={handleConfirmDelete} />
+                            <ShiftExcelPreviewDialog
+                                open={excelDialogOpen}
+                                onClose={() => setExcelDialogOpen(false)}
+                                validRows={excelValidRows}
+                                invalidRows={excelInvalidRows}
+                                onSave={() => saveValidExcelRows(excelValidRows, setSummaryCountsUpdate, setExcelDialogOpen, setExcelValidRows, setExcelInvalidRows, fetchShifts, showTimedAlert)}
+                            />
+                            <ShiftDeleteDialog
+                                shift={shiftToDelete}
+                                onCancel={() => setShiftToDelete(null)}
+                                onConfirm={handleConfirmDelete}
+                            />
                         </>
                     ) : <Dashboard />}
                 </Box>
@@ -337,8 +407,20 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
                     <Drawer anchor="right" open={showForm} onClose={() => { setShowForm(false); setEditShiftId(null); }} className="shift-form-drawer">
                         <div className="shift-form-drawer-content">
                             {editShiftId === null
-                                ? <ShiftForm onError={(msg) => void showTimedAlert("Error!", msg, "error")} onSuccess={handleFormSuccess} onBack={() => { setShowForm(false); setEditShiftId(null); }} optionsData={optionsData} />
-                                : <EditForm key={editShift?.id ?? "closed"} shift={editShift} onError={(msg) => void showTimedAlert("Error!", msg, "error")} onSuccess={handleFormSuccess} onBack={() => { setShowForm(false); setEditShiftId(null); }} optionsData={optionsData} />}
+                                ? <ShiftForm
+                                    onError={(msg) => void showTimedAlert("Error!", msg, "error")}
+                                    onSuccess={handleFormSuccess}
+                                    onBack={() => { setShowForm(false); setEditShiftId(null); }}
+                                    optionsData={optionsData}
+                                />
+                                : <EditForm
+                                    key={editShift?.id ?? "closed"}
+                                    shift={editShift}
+                                    onError={(msg) => void showTimedAlert("Error!", msg, "error")}
+                                    onSuccess={handleFormSuccess}
+                                    onBack={() => { setShowForm(false); setEditShiftId(null); }}
+                                    optionsData={optionsData}
+                                />}
                         </div>
                     </Drawer>
                 )}

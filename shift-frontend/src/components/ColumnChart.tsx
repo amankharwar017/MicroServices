@@ -172,31 +172,31 @@ export default function ColumnChart({ title, data, categoryField, valueFields, s
     }, [stacked, theme.typography?.fontFamily, rows, valueFields, drillDown, level, handleCategoryDrilldown, onBarClick]);
 
     return (
-        <Box sx={{ width: "100%" }}>
+        <Box className="chart-root">
             {drillDown && (
-                <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1, color: "text.secondary" }}>{chartTitle}</Typography>
+                <Box className="chart-drilldown-bar">
+                    <Typography variant="subtitle2" className="chart-drilldown-title">{chartTitle}</Typography>
                     <ToggleButtonGroup size="small" exclusive value={level} onChange={(_, nextLevel: TrendLevel | null) => {
                         if (nextLevel) {
                             setLevel(nextLevel);
                             onTrendLevelChange?.(trendLevelMap[nextLevel]);
                         }
                     }}>
-                        <ToggleButton value="year" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Yearly</ToggleButton>
-                        <ToggleButton value="month" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Monthly</ToggleButton>
-                        <ToggleButton value="week" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Weekly</ToggleButton>
-                        <ToggleButton value="day" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Daily</ToggleButton>
+                        <ToggleButton value="year" className="chart-drilldown-toggle">Yearly</ToggleButton>
+                        <ToggleButton value="month" className="chart-drilldown-toggle">Monthly</ToggleButton>
+                        <ToggleButton value="week" className="chart-drilldown-toggle">Weekly</ToggleButton>
+                        <ToggleButton value="day" className="chart-drilldown-toggle">Daily</ToggleButton>
                     </ToggleButtonGroup>
                     {level !== "year" && (
-                        <Button size="small" variant="outlined" onClick={goBack} sx={{ textTransform: "none", py: 0.25, fontSize: "0.75rem" }}>Back</Button>
+                        <Button size="small" variant="outlined" onClick={goBack} className="chart-drilldown-back-btn">Back</Button>
                     )}
                 </Box>
             )}
 
             {!rows.length ? (
-                <Typography color="text.secondary" sx={{ textAlign: "center", py: 5 }}>No chart data available.</Typography>
+                <Typography className="chart-empty-text">No chart data available.</Typography>
             ) : engine === "amcharts" ? (
-                <div ref={am5Ref} style={{ width: "100%", height }} />
+                <div ref={am5Ref} className="chart-amcharts-container" style={{ height }} />
             ) : engine === "recharts" ? (
                 <ResponsiveContainer width="100%" height={height}>
                     <BarChart data={rows} margin={{ top: 15, right: 20, left: -10, bottom: 35 }}>

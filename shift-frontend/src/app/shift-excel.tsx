@@ -375,14 +375,17 @@ export function ShiftExcelPreviewDialog({
             <DialogContent sx={{ p: 2.5, backgroundColor: "#ffffff", overflowY: "auto", flex: "1 1 auto", minHeight: 0 }}>
                 <Typography variant="h6" sx={{ mb: 0, fontWeight: 700 }}>Valid Records ({validRows.length})</Typography>
                 <Table<Record<string, unknown>>
-                    data={validRows} columns={excelPreviewColumns} getRowId={(row) => String(row.shiftCode ?? "")}
-                    emptyMessage="No valid records found" maxHeight="35vh" variant="preview"
+                    data={validRows}
+                    columns={excelPreviewColumns}
+                    getRowId={(row) => String(row.shiftCode ?? "")}
+                    emptyMessage="No valid records found"
                 />
                 <Typography variant="h6" sx={{ mt: 1, mb: 0, fontWeight: 700 }}>Invalid Records ({invalidRows.length})</Typography>
                 <Table<Record<string, unknown>>
-                    data={invalidPreviewRows} columns={invalidPreviewColumns}
+                    data={invalidPreviewRows}
+                    columns={invalidPreviewColumns}
                     getRowId={(row) => String(row.rowNumber ?? "")}
-                    emptyMessage="No incorrect records found" maxHeight="35vh" variant="preview"
+                    emptyMessage="No incorrect records found"
                 />
             </DialogContent>
             <DialogActions sx={{ px: 2.5, py: 2, borderTop: "1px solid #e2e8f0", backgroundColor: "#ffffff", flexShrink: 0 }}>

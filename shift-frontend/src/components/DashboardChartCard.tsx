@@ -31,7 +31,7 @@ export default function DashboardChartCard({ title, subtitle, children, tableCol
             const clickable = Boolean(column.isCount && onCountClick && numericValue > 0);
             if (clickable) {
                 return (
-                    <Button size="small" onClick={() => onCountClick?.(row.original, column.key)} sx={{ minWidth: 0, p: 0, textTransform: "none", fontWeight: 800 }} >
+                    <Button size="small" onClick={() => onCountClick?.(row.original, column.key)} className="chart-card-count-btn">
                         {String(value ?? 0)}
                     </Button>
                 );
@@ -41,21 +41,22 @@ export default function DashboardChartCard({ title, subtitle, children, tableCol
     }));
 
     return (
-        <Paper elevation={0} sx={{ border: "1px solid #e2e8f0", borderRadius: 3, overflow: "hidden", minWidth: 0 }} >
-            <Box sx={{ px: 2.25, pt: 2, pb: 1.25, display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2 }} >
-                <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="subtitle1"sx={{ fontWeight: 800, color: "#0f172a"}} > {title}
+        <Paper elevation={0} className="chart-card">
+            <Box className="chart-card-header">
+                <Box className="chart-card-title-wrap">
+                    <Typography variant="subtitle1" className="chart-card-title">
+                        {title}
                     </Typography>
-                    {subtitle ? ( <Typography variant="caption" sx={{ color: "text.secondary" }}> {subtitle}</Typography>) : null}
+                    {subtitle ? (<Typography variant="caption" className="chart-card-subtitle">{subtitle}</Typography>) : null}
                 </Box>
                 {tableColumns.length > 0 ? (
-                    <Button size="small" variant="text" onClick={() => setShowTable(value => !value)} sx={{ textTransform: "none",fontWeight: 700, flexShrink: 0 }} >
+                    <Button size="small" variant="text" onClick={() => setShowTable(value => !value)} className="chart-card-toggle-btn">
                         {showTable ? "Hide Table" : "View Table"}
                     </Button>
                 ) : null}
             </Box>
             {showTable && tableColumns.length > 0 ? (
-                <Box sx={{ borderTop: "1px solid #e2e8f0" }}>
+                <Box className="chart-card-table-wrap">
                     <Table
                         data={tableData}
                         columns={columns}
@@ -65,7 +66,7 @@ export default function DashboardChartCard({ title, subtitle, children, tableCol
                     />
                 </Box>
             ) : (
-                <Box sx={{ px: 1.5, pb: 1.5 }}> {children} </Box>
+                <Box className="chart-card-body">{children}</Box>
             )}
         </Paper>
     );

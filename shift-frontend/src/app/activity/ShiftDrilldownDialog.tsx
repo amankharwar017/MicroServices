@@ -7,7 +7,7 @@ import Table from "../../components/Table";
 import ShiftHistory from "./shift-history";
 import type { ShiftResponse } from "../../types/shift";
 import { exportShiftsToExcel } from "../shift-excel";
-import { BooleanChip, DateTimeCell, ShiftCodeButton, StatusChip } from "../shift-utils";
+import { BooleanChip, DateTimeCell, ShiftCodeButton, StatusChip, createShiftColumns, SHIFT_MASTER_COLUMN_KEYS } from "../shift-utils";
 
 export type ShiftDrilldownDialogProps = {
     open: boolean;
@@ -29,22 +29,20 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
     const isServerPagination = typeof totalCount === "number" && typeof onPageChange === "function";
     const displayCount = isServerPagination ? totalCount : shifts.length;
 
-    const columns: MRT_ColumnDef<ShiftResponse>[] = useMemo(() => [
-        { accessorKey: "shiftCode", header: "Shift Code", size: 130, enableSorting: true,
+    const columns: MRT_ColumnDef<ShiftResponse>[] = useMemo(() => createShiftColumns<ShiftResponse>(SHIFT_MASTER_COLUMN_KEYS, (field) => field.accessorKey === "shiftCode" ? ({
             Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => (
                 <ShiftCodeButton code={row.original.shiftCode} bold onClick={() => { setHistoryShiftId(row.original.id); setHistoryShiftCode(row.original.shiftCode ?? ""); }} />
             )
-        },
-        { accessorKey: "shiftName", header: "Shift Name", size: 170, enableSorting: true },
-        { accessorKey: "shiftType", header: "Shift Type", size: 130, enableSorting: true },
-        { accessorKey: "startTime", header: "Start Time", size: 110 },
-        { accessorKey: "endTime", header: "End Time", size: 110 },
-        { accessorKey: "workingHours", header: "Working Hours", size: 130 },
-        { accessorKey: "nightShift", header: "Night Shift", size: 110, Cell: ({ row }) => <BooleanChip value={Boolean(row.original.nightShift)} color="warning" /> },
-        { accessorKey: "overtimeAllowed", header: "Overtime", size: 110, Cell: ({ row }) => <BooleanChip value={Boolean(row.original.overtimeAllowed)} color="success" /> },
-        { accessorKey: "status", header: "Status", size: 120, Cell: ({ row }) => <StatusChip active={Boolean(row.original.status)} /> },
-        { accessorKey: "createdAt", header: "Created At", size: 160, enableSorting: true, Cell: ({ row }) => <DateTimeCell value={row.original.createdAt} emptyText="-" /> }
-    ], []);
+        }) : field.accessorKey === "nightShift" ? {
+            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <BooleanChip value={Boolean(row.original.nightShift)} color="warning" />,
+        } : field.accessorKey === "overtimeAllowed" ? {
+            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <BooleanChip value={Boolean(row.original.overtimeAllowed)} color="success" />,
+        } : field.accessorKey === "status" ? {
+            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <StatusChip active={Boolean(row.original.status)} />,
+        } : field.accessorKey === "createdAt" ? {
+            header: "Created At",
+            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <DateTimeCell value={row.original.createdAt} emptyText="-" />,
+        } : {}), []);
 
     const handleDownloadExcel = async () => {
         await exportShiftsToExcel(shifts);
@@ -81,7 +79,6 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                         data={shifts}
                         columns={columns}
                         loading={loading}
-                        variant="drilldown"
                         emptyMessage="No shift records found for this selection."
                         maxHeight={520}
                         getRowId={(row) => String(row.id ?? row.shiftCode)}
