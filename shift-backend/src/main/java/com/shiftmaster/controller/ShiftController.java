@@ -8,9 +8,13 @@ import com.shiftmaster.dto.ShiftRequestDto;
 import com.shiftmaster.dto.ShiftResponseDto;
 import com.shiftmaster.dto.ShiftSearchRequestDto;
 import com.shiftmaster.service.DropdownService;
+import com.shiftmaster.service.ShiftExcelService;
 import com.shiftmaster.service.ShiftHistoryService;
 import com.shiftmaster.service.ShiftNotificationService;
 import com.shiftmaster.service.ShiftService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import java.io.IOException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -44,6 +48,7 @@ public class ShiftController {
     private final ShiftHistoryService shiftHistoryService;
     private final ShiftNotificationService shiftNotificationService;
     private final DropdownService dropdownService;
+    private final ShiftExcelService shiftExcelService;
 
     @PreAuthorize("hasAnyRole('ADMIN')")
     @PostMapping("save-multiple")
@@ -106,11 +111,11 @@ public class ShiftController {
         return ResponseEntity.ok(shiftService.getCreationTrends(level, filters));
     }
 
-    @PostMapping("/internal/validate")
-    public ResponseEntity<List<String>> validateShift(
-            @RequestBody Map<String, Object> request) {
-        return ResponseEntity.ok(shiftService.validateSingleShift(request));
-    }
+//    @PostMapping("/internal/validate")
+//    public ResponseEntity<List<String>> validateShift(
+//            @RequestBody Map<String, Object> request) {
+//        return ResponseEntity.ok(shiftService.validateSingleShift(request));
+//    }
 
     @GetMapping("/summary-count")
     public ResponseEntity<ShiftAnalyticsDto> getShiftAnalytics(ShiftSearchRequestDto filters, @RequestParam(required = false) LocalDate dateFrom, @RequestParam(required = false) LocalDate dateTo) {
@@ -121,6 +126,34 @@ public class ShiftController {
             filters.setCreatedDateTo(dateTo);
         }
         return ResponseEntity.ok(shiftService.getShiftAnalytics(filters));
+    }
+
+
+
+    @GetMapping("/excel/template")
+    public ResponseEntity<byte[]> downloadShiftTemplate() throws IOException {
+
+        byte[] file = shiftExcelService.downloadShiftTemplate();
+
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=Shift_Master_Template.xlsx"
+                )
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ))
+                .body(file);
+    }
+
+
+    @PostMapping("/excel/validate-multiple")
+    public ResponseEntity<List<Map<String, Object>>> validateMultipleShifts(
+            @RequestBody List<Map<String, Object>> requests) {
+
+        return ResponseEntity.ok(
+                shiftExcelService.validateMultipleShifts(requests)
+        );
     }
 
 }
