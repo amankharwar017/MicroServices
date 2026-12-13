@@ -237,6 +237,17 @@ public class ShiftService {
         return new ArrayList<>(errors);
     }
 
+    public List<Map<String, Object>> validateMultipleShifts(List<Map<String, Object>> requests, int firstDataRow) {
+        if (requests == null || requests.isEmpty()) return List.of();
+        return java.util.stream.IntStream.range(0, requests.size()).mapToObj(index -> {
+            Map<String, Object> request = requests.get(index);
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("rowNumber", index + Math.max(firstDataRow, 1));
+            result.put("errors", validateSingleShift(request));
+            return result;
+        }).toList();
+    }
+
 
 }
 

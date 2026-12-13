@@ -33,9 +33,27 @@ export const searchShifts = async (searchParams: Record<string, any>, page = 0, 
 
 export const getShiftHistory = async (shiftId: number) => { return await axiosInstance.get(`/shift/history/${shiftId}`); };
 
-export const downloadShiftTemplate = async () => { return await axiosInstance.get("/common/shift/template", { responseType: "blob", }); };
+export const downloadShiftTemplate = async () => axiosInstance.post("/shift/excel/template", {}, { responseType: "blob" });
 
-export const validateMultipleShifts = async (rows: unknown[]) => axiosInstance.post("/common/shift/validate-multiple", rows);
+export const validateMultipleShifts = async (rows: unknown[], firstDataRow = 3) =>
+  axiosInstance.post("/shift/save-multiple", rows, { params: { validateOnly: true, firstDataRow } });
+
+export interface ShiftExcelValidationResponse {
+  valid: boolean;
+  errors: string[];
+  headers: string[];
+  dataRows: number;
+}
+
+export const validateShiftExcelFile = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("requireDataRows", "true");
+  ["Shift Code", "Shift Name", "Shift Type", "Start Time", "End Time"].forEach((header) =>
+    formData.append("requiredHeaders", header),
+  );
+  return axiosInstance.post<ShiftExcelValidationResponse>("/shift/excel/validate-file", formData);
+};
 
 export const getNotificationData = async (page: number = 0, size: number = 10) => {
   const response = await axiosInstance.get("/shift/notifications", { params: { page, size } });

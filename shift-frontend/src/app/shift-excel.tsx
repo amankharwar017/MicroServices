@@ -4,7 +4,7 @@ import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typogra
 import ExcelJS from "exceljs";
 import * as XLSX from "xlsx";
 import Table from "../components/Table";
-import { downloadShiftTemplate, saveMultipleShifts, validateMultipleShifts } from "./shift-api";
+import { downloadShiftTemplate, saveMultipleShifts, validateMultipleShifts, validateShiftExcelFile } from "./shift-api";
 import { formatExcelDateTime, getApiErrorMessage, normalizeApplicableDays, normalizeExcelRow, toShiftPayload } from "./shift-utils";
 import { shiftValidationSchema } from "./shift-validation";
 import { historyFields } from "./activity/shift-history";
@@ -179,6 +179,10 @@ export const processSelectedExcelFile = async (
             void showTimedAlert("Empty File!", "No shift records were found below the Excel headers. Fill in at least one row and upload again.", "error");
             return;
         }
+        const fileValidation = (await validateShiftExcelFile(file)).data;
+        if (!fileValidation.valid) {
+            throw new Error(fileValidation.errors.join("; ") || "Excel file validation failed.");
+        }
         const allowedDays = new Set(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]);
         const codeCounts = new Map<string, number>();
         const nameCounts = new Map<string, number>();
@@ -240,7 +244,7 @@ export const processSelectedExcelFile = async (
                 }
             });
         }
-        const response = await validateMultipleShifts(preparedRows.map((item) => item.data));
+        const response = await validateMultipleShifts(preparedRows.map((item) => item.data), dataStartRow);
         const backendResults = Array.isArray(response.data) ? response.data as { rowNumber: number; errors: string[] }[] : [];
         const backendErrorsByRow = new Map<number, string[]>();
         for (const result of backendResults) {
@@ -249,7 +253,7 @@ export const processSelectedExcelFile = async (
         const validRows: Record<string, unknown>[] = [];
         const invalidRows: ExcelInvalidRow[] = [];
         preparedRows.forEach((item, index) => {
-            const backendErrors = backendErrorsByRow.get(index + 2) ?? [];
+            const backendErrors = backendErrorsByRow.get(item.rowNumber) ?? [];
             const allErrors = [...new Set([...item.errors, ...backendErrors])];
             if (allErrors.length > 0) {
                 invalidRows.push({ rowNumber: item.rowNumber, data: item.data, errors: allErrors });
@@ -262,7 +266,10 @@ export const processSelectedExcelFile = async (
         setExcelDialogOpen(true);
     } catch (error) {
         console.error("Failed to read or validate Excel file:", error);
-        void showTimedAlert("Validation Failed!", getApiErrorMessage(error, "Failed to read or validate the Excel file."), "error");
+        const message = error instanceof Error && !("response" in error)
+            ? error.message
+            : getApiErrorMessage(error, "Failed to read or validate the Excel file.");
+        void showTimedAlert("Validation Failed!", message, "error");
     }
 };
 

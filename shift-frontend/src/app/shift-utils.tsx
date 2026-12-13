@@ -309,9 +309,7 @@ export function ShiftDeleteDialog({
     );
 }
 
-export function ShiftFabMenu({
-    hovered, setHovered, menuAnchor, onOpenMenu, onCloseMenu, onExport, onDownloadTemplate, fileInputRef, onFileChange, onAdd,
-}: {
+export function ShiftFabMenu({hovered, setHovered, menuAnchor, onOpenMenu, onCloseMenu, onExport, onDownloadTemplate, fileInputRef, onFileChange, onAdd,}: {
     hovered: boolean;
     setHovered: (v: boolean) => void;
     menuAnchor: HTMLElement | null;

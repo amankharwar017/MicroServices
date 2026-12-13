@@ -30,19 +30,25 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
     const displayCount = isServerPagination ? totalCount : shifts.length;
 
     const columns: MRT_ColumnDef<ShiftResponse>[] = useMemo(() => createShiftColumns<ShiftResponse>(SHIFT_MASTER_COLUMN_KEYS, (field) => field.accessorKey === "shiftCode" ? ({
-            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => (
-                <ShiftCodeButton code={row.original.shiftCode} bold onClick={() => { setHistoryShiftId(row.original.id); setHistoryShiftCode(row.original.shiftCode ?? ""); }} />
-            )
-        }) : field.accessorKey === "nightShift" ? {
-            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <BooleanChip value={Boolean(row.original.nightShift)} color="warning" />,
-        } : field.accessorKey === "overtimeAllowed" ? {
-            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <BooleanChip value={Boolean(row.original.overtimeAllowed)} color="success" />,
-        } : field.accessorKey === "status" ? {
-            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <StatusChip active={Boolean(row.original.status)} />,
-        } : field.accessorKey === "createdAt" ? {
-            header: "Created At",
-            Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <DateTimeCell value={row.original.createdAt} emptyText="-" />,
-        } : {}), []);
+        Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => (
+            <ShiftCodeButton 
+                code={row.original.shiftCode} 
+                bold 
+                onClick={() => { 
+                    setHistoryShiftId(row.original.id); 
+                    setHistoryShiftCode(row.original.shiftCode ?? ""); }} 
+            />
+        )
+    }) : field.accessorKey === "nightShift" ? {
+        Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <BooleanChip value={Boolean(row.original.nightShift)} color="warning" />,
+    } : field.accessorKey === "overtimeAllowed" ? {
+        Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <BooleanChip value={Boolean(row.original.overtimeAllowed)} color="success" />,
+    } : field.accessorKey === "status" ? {
+        Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <StatusChip active={Boolean(row.original.status)} />,
+    } : field.accessorKey === "createdAt" ? {
+        header: "Created At",
+        Cell: ({ row }: { row: MRT_Row<ShiftResponse> }) => <DateTimeCell value={row.original.createdAt} emptyText="-" />,
+    } : {}), []);
 
     const handleDownloadExcel = async () => {
         await exportShiftsToExcel(shifts);
@@ -64,16 +70,29 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                     <Box>
                         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
                             <Typography variant="h6" sx={{ fontWeight: 800, color: "#0f172a" }}>{title}</Typography>
-                            <Chip label={`${displayCount} ${displayCount === 1 ? "Record" : "Records"}`} size="small" color="primary" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                            <Chip
+                                label={`${displayCount} ${displayCount === 1 ? "Record" : "Records"}`}
+                                size="small" color="primary"
+                                sx={{ fontWeight: 700, borderRadius: 1.5 }}
+                            />
                         </Stack>
                         {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
                     </Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                        <Button variant="outlined" size="small" startIcon={<FileDownloadIcon />} onClick={handleDownloadExcel} disabled={!shifts.length} sx={{ textTransform: "none", fontWeight: 600 }}>Export</Button>
-                        <IconButton onClick={onClose} size="small"><CloseIcon /></IconButton>
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            startIcon={<FileDownloadIcon />}
+                            onClick={handleDownloadExcel}
+                            disabled={!shifts.length}
+                            sx={{ textTransform: "none", fontWeight: 600 }}
+                        >Export
+                        </Button>
+                        <IconButton onClick={onClose} size="small">
+                            <CloseIcon />
+                        </IconButton>
                     </Stack>
                 </DialogTitle>
-
                 <DialogContent sx={{ p: 1.5, flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <Table
                         data={shifts}
@@ -87,7 +106,12 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                 </DialogContent>
 
                 <DialogActions sx={{ px: 2, py: 1.5, borderTop: "1px solid #e2e8f0" }}>
-                    <Button variant="contained" onClick={onClose} sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Close</Button>
+                    <Button
+                        variant="contained"
+                        onClick={onClose}
+                        sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}
+                    >Close
+                    </Button>
                 </DialogActions>
             </Dialog>
 
@@ -95,9 +119,9 @@ export default function ShiftDrilldownDialog({ open, onClose, title, subtitle, s
                 <ShiftHistory
                     shiftId={historyShiftId}
                     shiftCode={historyShiftCode}
-                    onClose={() => { 
+                    onClose={() => {
                         setHistoryShiftId(null);
-                        setHistoryShiftCode(""); 
+                        setHistoryShiftCode("");
                     }}
                 />
             )}
