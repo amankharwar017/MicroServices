@@ -70,11 +70,7 @@ export default function ShiftSearchForm({ filters, setFilters, setInvalidDates, 
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <Paper 
-          className="dashboard-search-summary" 
-          elevation={1} 
-          sx={{ display: "flex", flexDirection: "column", gap: 0.5, alignItems: "stretch", width: "100%", p: 0.5, mb: 0.5, border: "1px solid #e2e8f0", borderRadius: "8px", backgroundColor: "#ffffff" }}
-      >
+      <Paper className="dashboard-search-summary" elevation={1} sx={{ display: "flex", flexDirection: "column", gap: 0.5, alignItems: "stretch", width: "100%", p: 0.5, mb: 0.5, border: "1px solid #e2e8f0", borderRadius: "8px", backgroundColor: "#ffffff" }}>
         <Box sx={{ display: "grid", gridTemplateColumns: dashboardLayout ? "1fr" : { xs: "1fr", lg: "1.2fr 1fr" }, gap: 2, alignItems: "start", width: "100%" }}>
           <Card elevation={0} className="shift-search-card" sx={{ backgroundColor: "#ffffff !important" }}>
             <CardContent className="shift-search-card-content" sx={{ backgroundColor: "#ffffff !important", p: dashboardLayout ? "0 !important" : undefined }}>
@@ -128,64 +124,25 @@ export default function ShiftSearchForm({ filters, setFilters, setInvalidDates, 
                     </Box>
                     {showMoreFilters && (
                       <Box className="shift-search-more-filters" onKeyDown={handleKeyDown} sx={dashboardLayout ? { display: "contents" } : undefined}>
-                        <MultiselectAutoComplete 
-                               label="Shift Type" 
-                               name="shiftType" 
-                               value={filters.shiftType} 
-                               multiple 
-                               options={[{ label: "All", value: "All" }, ...shiftTypeOptions.map((type) => ({ label: type, value: type }))]} 
-                               onChange={handleShiftTypeChange} 
-                          />
+                        <MultiselectAutoComplete label="Shift Type" name="shiftType" value={filters.shiftType} multiple options={[{ label: "All", value: "All" }, ...shiftTypeOptions.map((type) => ({ label: type, value: type }))]} onChange={handleShiftTypeChange} />
                         <Box className="shift-search-options" sx={{ display: "flex", gap: 1, flexWrap: "nowrap", minWidth: 0 }}>
                           <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <MultiselectAutoComplete 
-                               label="Night Shift" 
-                               name="nightShift" 
-                               value={filters.nightShift} 
-                               multiple={false} 
-                               disableClearable 
-                               options={optionsData.nightShiftOptions} 
-                               onChange={(val) => updateFilters({ nightShift: String(Array.isArray(val) ? val[0] ?? "all" : val) })} 
-                            />
+                            <MultiselectAutoComplete label="Night Shift" name="nightShift" value={filters.nightShift} multiple={false} disableClearable options={optionsData.nightShiftOptions} onChange={(val) => updateFilters({ nightShift: String(Array.isArray(val) ? val[0] ?? "all" : val) })} />
                           </Box>
                           <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <MultiselectAutoComplete 
-                               label="Status" 
-                               name="status" 
-                               value={filters.status === null ? "all" : filters.status ? "true" : "false"} 
-                               multiple={false} 
-                               disableClearable 
-                               options={optionsData.statusOptions} 
-                               onChange={(val) => { const selected = Array.isArray(val) ? val[0] : val; updateFilters({ status: selected === "all" ? null : selected === "true" }); }} 
-                            />
+                            <MultiselectAutoComplete label="Status" name="status" value={filters.status === null ? "all" : filters.status ? "true" : "false"} multiple={false} disableClearable options={optionsData.statusOptions} onChange={(val) => { const selected = Array.isArray(val) ? val[0] : val; updateFilters({ status: selected === "all" ? null : selected === "true" }); }} />
                           </Box>
                         </Box>
                       </Box>
                     )}
                     <Box className="shift-search-actions" sx={dashboardLayout ? { gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end !important" } : undefined}>
-                      <Button 
-                          variant="contained" 
-                          onClick={onApply} 
-                          className="shift-search-button"
-                        >Search
-                      </Button>
+                      <Button variant="contained" onClick={onApply} className="shift-search-button">Search</Button>
                       {!dashboardLayout && (
                         <Box className="shift-search-more-filter-button">
-                          <Button 
-                              variant="text" 
-                              startIcon={<FilterListIcon />} 
-                              onClick={() => setShowMoreFilters((prev) => !prev)}>{showMoreFilters ? "Hide Filters" : "More Filters"}
-                          </Button>
+                          <Button variant="text" startIcon={<FilterListIcon />} onClick={() => setShowMoreFilters((prev) => !prev)}>{showMoreFilters ? "Hide Filters" : "More Filters"}</Button>
                         </Box>
                       )}
-                      <Button 
-                            type="button" 
-                            variant="contained" 
-                            size="small" 
-                            onClick={onReset} 
-                            sx={{ backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" }, fontSize: "0.7rem", minWidth: "auto", padding: "6px 12px" }}
-                            >Reset
-                      </Button>
+                      <Button type="button" variant="contained" size="small" onClick={onReset} sx={{ backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" }, fontSize: "0.7rem", minWidth: "auto", padding: "6px 12px" }}>Reset</Button>
                     </Box>
                   </Box>
                 </CardContent>
