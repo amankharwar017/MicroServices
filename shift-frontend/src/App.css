@@ -827,30 +827,41 @@ body {
   border-radius: 4px;
 }
 
+
 .shift-fab-wrap {
-  position: fixed;
-  right: 24px;
-  bottom: 54px;
-  z-index: 1400;
-  width: 44px;
-  height: 176px;
+  position: fixed !important;
+  right: 24px !important;
+  bottom: 24px !important;
+  z-index: 1400 !important;
+
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  align-items: center !important;
+  gap: 12px !important;
+
+  width: 44px !important;
+  height: auto !important;
 }
 
 .shift-fab-action {
-  position: absolute !important;
-  right: 0;
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 44px !important;
+
   width: 44px !important;
   height: 44px !important;
   min-width: 44px !important;
   padding: 0 !important;
   border-radius: 50% !important;
+
   color: #ffffff !important;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25) !important;
+
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(8px);
-  transition: opacity 180ms ease, transform 180ms ease, background-color 180ms ease !important;
+  transform: translateY(5px);
+  transition: all 180ms ease !important;
 }
 
 .shift-fab-action--visible {
@@ -861,7 +872,6 @@ body {
 }
 
 .shift-fab-action--download {
-  bottom: 128px;
   background-color: #16a34a !important;
 }
 
@@ -870,7 +880,6 @@ body {
 }
 
 .shift-fab-action--upload {
-  bottom: 72px;
   background-color: #0284c7 !important;
 }
 
@@ -879,14 +888,17 @@ body {
 }
 
 .shift-fab-add {
-  position: absolute !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  z-index: 2 !important;
-  min-width: 44px !important;
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 44px !important;
+
   width: 44px !important;
   height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
   padding: 0 !important;
+
   border-radius: 50% !important;
   background-color: #1976d2 !important;
   color: #ffffff !important;
@@ -896,6 +908,7 @@ body {
 .shift-fab-add:hover {
   background-color: #1565c0 !important;
 }
+
 
 @media (max-width: 1200px) {
   .shift-dash-charts-grid {
