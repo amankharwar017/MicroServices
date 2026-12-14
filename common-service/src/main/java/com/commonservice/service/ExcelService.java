@@ -2,12 +2,9 @@
 package com.commonservice.service;
 
 import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.util.WorkbookUtil;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.ByteArrayOutputStream;
@@ -22,6 +19,11 @@ public class ExcelService {
             "Weekly Off", "Shift Color", "Applicable Days", "Description", "Attachment", "Remarks", "Status"
     );
 
+    private static final List<String> MANDATORY_FIELDS = List.of(
+            "Shift Code", "Shift Name", "Shift Type",
+            "Start Time", "End Time"
+    );
+
     private static final String[] SHIFT_DEMO = {
             "M0001", "M-abc1", "Morning", "General", "09:00", "18:00",
             "13:00", "14:00", "10", "10",
@@ -33,29 +35,36 @@ public class ExcelService {
     public byte[] downloadShiftTemplate() throws IOException {
 
         String sheetName = "Shift Template";
-        WorkbookUtil.validateSheetName(sheetName);
 
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
             Sheet sheet = workbook.createSheet(sheetName);
 
+            Row mandatoryRow = sheet.createRow(0);
             Row headerRow = sheet.createRow(1);
             Row demoRow = sheet.createRow(2);
 
-            CellStyle style = workbook.createCellStyle();
-            Font font = workbook.createFont();
-            font.setBold(true);
-            style.setFont(font);
-
             for (int i = 0; i < SHIFT_HEADERS.size(); i++) {
 
-                Cell cell = headerRow.createCell(i);
-                cell.setCellValue(SHIFT_HEADERS.get(i));
-                cell.setCellStyle(style);
+                String header = SHIFT_HEADERS.get(i);
 
-                if (i < SHIFT_DEMO.length && !SHIFT_DEMO[i].isEmpty()) {
-                    demoRow.createCell(i).setCellValue(SHIFT_DEMO[i]);
+                mandatoryRow.createCell(i).setCellValue(
+                        MANDATORY_FIELDS.contains(header.replace("*", ""))
+                                ? "MANDATORY" : "OPTIONAL"
+                );
+
+                headerRow.createCell(i).setCellValue(header);
+
+                Cell demoCell = demoRow.createCell(i);
+                Object value = SHIFT_DEMO[i];
+
+                if (value instanceof Boolean) {
+                    demoCell.setCellValue((Boolean) value);
+                } else if (value instanceof Number) {
+                    demoCell.setCellValue(((Number) value).doubleValue());
+                } else {
+                    demoCell.setCellValue(String.valueOf(value));
                 }
 
                 sheet.setColumnWidth(i, 20 * 256);
@@ -64,7 +73,6 @@ public class ExcelService {
             sheet.createFreezePane(0, 2);
 
             workbook.write(output);
-
             return output.toByteArray();
         }
     }

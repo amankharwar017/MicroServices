@@ -5,14 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(
-        name = "question_translation",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        columnNames = {"question_id", "language_code"}
-                )
-        }
-)
+@Table(name = "question_translation", uniqueConstraints = {@UniqueConstraint(columnNames = {"question_id", "language_code"})})
 @Getter
 @Setter
 public class QuestionTranslation {
