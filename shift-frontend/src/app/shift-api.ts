@@ -33,9 +33,9 @@ export const searchShifts = async (searchParams: Record<string, any>, page = 0, 
 
 export const getShiftHistory = async (shiftId: number) => { return await axiosInstance.get(`/shift/history/${shiftId}`); };
 
-export const downloadShiftTemplate = async () => { return await axiosInstance.get("/common/shift/template", { responseType: "blob", }); };
+export const downloadShiftTemplate = async () => { return await axiosInstance.get("/shift/excel/template", { responseType: "blob", }); };
 
-export const validateMultipleShifts = async (rows: unknown[]) => axiosInstance.post("/common/shift/validate-multiple", rows);
+export const validateMultipleShifts = async (rows: unknown[]) => axiosInstance.post("/shift/excel/validate-multiple", rows);
 
 export const getNotificationData = async (page: number = 0, size: number = 10) => {
   const response = await axiosInstance.get("/shift/notifications", { params: { page, size } });
