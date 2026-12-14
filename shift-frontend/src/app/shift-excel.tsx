@@ -99,7 +99,7 @@ export const exportShiftsToExcel = async (
     try {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Shift Master");
-        const headers = shiftResponseHeaders.filter((header) => !["id", "isDeleted", "createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header) && shifts.some((shift) => header in shift));
+        const headers = shiftResponseHeaders.filter((header) => !["id", "isDeleted","workingHours", "createdAt", "createdBy", "updatedBy", "updatedAt"].includes(header));
         const displayHeaders = headers.map((h) => `${h.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}${MANDATORY_HEADERS.has(h) ? "*" : ""}`);
         worksheet.addRow(displayHeaders.map((h) => (h.endsWith("*") ? "Mandatory" : "Optional")));
         worksheet.addRow(displayHeaders);
