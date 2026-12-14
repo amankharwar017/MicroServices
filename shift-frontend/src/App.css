@@ -880,8 +880,9 @@ body {
 
 .shift-fab-add {
   position: absolute !important;
-  right: 0;
-  bottom: 0;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
   min-width: 44px !important;
   width: 44px !important;
   height: 44px !important;

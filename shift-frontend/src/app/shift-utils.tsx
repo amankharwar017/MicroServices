@@ -341,7 +341,7 @@ export function ShiftFabMenu({
                 </IconButton>
             </Tooltip>
             <Tooltip title="Add Shift" placement="left">
-                <Button variant="contained" onClick={onAdd} className="dashboard-add-button shift-fab-add"><AddIcon /></Button>
+                <Button variant="contained" onClick={onAdd} className="shift-fab-add"><AddIcon /></Button>
             </Tooltip>
         </Box>
     );
