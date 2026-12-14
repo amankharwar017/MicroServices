@@ -830,10 +830,10 @@ body {
 .shift-fab-wrap {
   position: fixed;
   right: 24px;
-  bottom: 70px;
+  bottom: 54px;
   z-index: 1400;
   width: 44px;
-  height: 160px;
+  height: 176px;
 }
 
 .shift-fab-action {
@@ -861,7 +861,7 @@ body {
 }
 
 .shift-fab-action--download {
-  bottom: 112px;
+  bottom: 128px;
   background-color: #16a34a !important;
 }
 
@@ -870,7 +870,7 @@ body {
 }
 
 .shift-fab-action--upload {
-  bottom: 56px;
+  bottom: 72px;
   background-color: #0284c7 !important;
 }
 
