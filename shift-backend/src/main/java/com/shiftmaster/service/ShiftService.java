@@ -56,7 +56,7 @@ public class ShiftService {
     @Transactional
     @CacheEvict(value = {"shiftList", "shiftById"}, allEntries = true)
     public ResponseEntity<ApiResponseDto> saveMultipleShifts(List<ShiftRequestDto> requests) {
-        if (requests == null || requests.isEmpty())
+        if (requests.isEmpty())
             throw new InvalidShiftRequestException("Atleast one shift is required");
         List<String> operations = new ArrayList<>();
         List<ShiftResponseDto> savedShifts = requests.stream().map(request -> {

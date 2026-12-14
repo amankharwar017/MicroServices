@@ -4,10 +4,13 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
-public class QuestionnaireRequest {
+public class QuestionnaireResponseDto {
+
+    private Long id;
 
     private String questionnaireCode;
 
@@ -15,13 +18,17 @@ public class QuestionnaireRequest {
 
     private String description;
 
-    private String responseMode = "STEP_BY_STEP";
+    private String responseMode;
 
-    private String status = "DRAFT";
+    private String status;
 
     private LocalDate startDate;
 
     private LocalDate endDate;
 
-    private boolean allowSingleSubmission = true;
+    private boolean allowSingleSubmission;
+
+    private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
 }
