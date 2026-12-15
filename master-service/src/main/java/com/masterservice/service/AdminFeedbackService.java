@@ -2,10 +2,13 @@ package com.masterservice.service;
 
 import com.masterservice.dto.QuestionOptionRequestDto;
 import com.masterservice.dto.QuestionOptionResponseDto;
+import com.masterservice.dto.QuestionOrderRequestDto;
 import com.masterservice.dto.QuestionRequestDto;
 import com.masterservice.dto.QuestionResponseDto;
 import com.masterservice.dto.QuestionnaireRequestDto;
 import com.masterservice.dto.QuestionnaireResponseDto;
+import com.masterservice.dto.SectionRequestDto;
+import com.masterservice.dto.SectionResponseDto;
 import com.masterservice.entity.Question;
 import com.masterservice.entity.QuestionOption;
 import com.masterservice.entity.QuestionSection;
@@ -21,6 +24,7 @@ import com.masterservice.repository.QuestionRepository;
 import com.masterservice.repository.QuestionSectionRepository;
 import com.masterservice.repository.QuestionnaireRepository;
 import com.masterservice.util.FeedbackUtil;
+import com.masterservice.validator.QuestionValidator;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -28,6 +32,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +45,7 @@ public class AdminFeedbackService {
     private final QuestionOptionRepository questionOptionRepository;
     private final QuestionSectionRepository questionSectionRepository;
     private final FeedbackUtil feedbackUtil;
+    private final QuestionValidator questionValidator;
 
     public QuestionnaireResponseDto createQuestionnaire(QuestionnaireRequestDto request) {
         if (questionnaireRepository.existsByQuestionnaireCode(request.getQuestionnaireCode())) {
@@ -56,10 +63,10 @@ public class AdminFeedbackService {
 
     public List<QuestionnaireResponseDto> getAllQuestionnaires() {
         return questionnaireRepository.findAll().stream().map(questionnaire -> {
-                    QuestionnaireResponseDto response = new QuestionnaireResponseDto();
-                    BeanUtils.copyProperties(questionnaire, response);
-                    return response;
-                }).toList();
+            QuestionnaireResponseDto response = new QuestionnaireResponseDto();
+            BeanUtils.copyProperties(questionnaire, response);
+            return response;
+        }).toList();
     }
 
     public QuestionnaireResponseDto getQuestionnaireById(Long id) {
@@ -91,10 +98,11 @@ public class AdminFeedbackService {
 
     public QuestionResponseDto createQuestion(QuestionRequestDto request) {
         Questionnaire questionnaire = questionnaireRepository.findById(request.getQuestionnaireId()).orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found"));
+        request.setQuestionType(questionValidator.validateQuestionType(request.getQuestionType()));
+        questionValidator.validateQuestionConfiguration(request);
         Question question = new Question();
         BeanUtils.copyProperties(request, question);
         question.setQuestionnaire(questionnaire);
-
         if (request.getSectionId() != null) {
             QuestionSection section = questionSectionRepository.findById(request.getSectionId()).orElseThrow(() -> new SectionNotFoundException("Section not found"));
             if (!section.getQuestionnaire().getId().equals(questionnaire.getId())) {
@@ -130,6 +138,10 @@ public class AdminFeedbackService {
 
     public QuestionResponseDto updateQuestion(Long id, QuestionRequestDto request) {
         Question question = questionRepository.findById(id).orElseThrow(() -> new QuestionNotFoundException("Question not found"));
+        String updatedType = questionValidator.validateQuestionType(request.getQuestionType());
+        questionValidator.validateQuestionTypeChange(question, updatedType);
+        request.setQuestionType(updatedType);
+        questionValidator.validateQuestionConfiguration(request);
         Questionnaire questionnaire = questionnaireRepository.findById(request.getQuestionnaireId()).orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found"));
         List<Question> descendants = feedbackUtil.getDescendants(id);
         if (!question.getQuestionnaire().getId().equals(questionnaire.getId()) && !descendants.isEmpty()) {
@@ -159,7 +171,9 @@ public class AdminFeedbackService {
 
         if (request.getSectionId() != null) {
             section = questionSectionRepository.findById(request.getSectionId()).orElseThrow(() -> new SectionNotFoundException("Section not found"));
-            if (!section.getQuestionnaire().getId().equals(questionnaire.getId())) {throw new QuestionHierarchyException("Section must belong to the same questionnaire");}
+            if (!section.getQuestionnaire().getId().equals(questionnaire.getId())) {
+                throw new QuestionHierarchyException("Section must belong to the same questionnaire");
+            }
         }
         BeanUtils.copyProperties(request, question);
         question.setQuestionnaire(questionnaire);
@@ -183,17 +197,18 @@ public class AdminFeedbackService {
             throw new QuestionnaireNotFoundException("Questionnaire not found");
         }
         return questionRepository.findByQuestionnaire_IdOrderByDisplayOrderAsc(questionnaireId).stream().map(question -> {
-                    QuestionResponseDto response = new QuestionResponseDto();
-                    BeanUtils.copyProperties(question, response);
-                    response.setQuestionnaireId(question.getQuestionnaire().getId());
-                    response.setSectionId(question.getSection() != null ? question.getSection().getId() : null);
-                    response.setParentQuestionId(question.getParentQuestion() != null ? question.getParentQuestion().getId() : null);
-                    return response;
+            QuestionResponseDto response = new QuestionResponseDto();
+            BeanUtils.copyProperties(question, response);
+            response.setQuestionnaireId(question.getQuestionnaire().getId());
+            response.setSectionId(question.getSection() != null ? question.getSection().getId() : null);
+            response.setParentQuestionId(question.getParentQuestion() != null ? question.getParentQuestion().getId() : null);
+            return response;
         }).toList();
     }
 
     public QuestionOptionResponseDto createQuestionOption(QuestionOptionRequestDto request) {
         Question question = questionRepository.findById(request.getQuestionId()).orElseThrow(() -> new QuestionNotFoundException("Question not found"));
+        questionValidator.validateOptionSupport(question.getQuestionType());
         QuestionOption option = new QuestionOption();
         BeanUtils.copyProperties(request, option);
         option.setQuestion(question);
@@ -208,22 +223,24 @@ public class AdminFeedbackService {
     public List<QuestionOptionResponseDto> getQuestionOptions(Long questionId) {
         if (!questionRepository.existsById(questionId)) throw new QuestionNotFoundException("Question not found");
         return questionOptionRepository.findByQuestion_IdOrderByDisplayOrderAsc(questionId).stream().map(option -> {
-                    QuestionOptionResponseDto response = new QuestionOptionResponseDto();
-                    BeanUtils.copyProperties(option, response);
-                    response.setQuestionId(questionId);
-                    return response;
-                }).toList();
+            QuestionOptionResponseDto response = new QuestionOptionResponseDto();
+            BeanUtils.copyProperties(option, response);
+            response.setQuestionId(questionId);
+            return response;
+        }).toList();
     }
 
     public QuestionOptionResponseDto updateQuestionOption(Long id, QuestionOptionRequestDto request) {
         QuestionOption option = questionOptionRepository.findById(id).orElseThrow(() -> new QuestionOptionNotFoundException("Question option not found"));
         Question question = questionRepository.findById(request.getQuestionId()).orElseThrow(() -> new QuestionNotFoundException("Question not found"));
+        questionValidator.validateOptionSupport(question.getQuestionType());
         BeanUtils.copyProperties(request, option);
         option.setQuestion(question);
         QuestionOption updated = questionOptionRepository.save(option);
         QuestionOptionResponseDto response = new QuestionOptionResponseDto();
         BeanUtils.copyProperties(updated, response);
         response.setQuestionId(question.getId());
+
         return response;
     }
 
@@ -242,4 +259,67 @@ public class AdminFeedbackService {
         }
         questionRepository.saveAll(descendants);
     }
+
+
+    public SectionResponseDto createSection(Long questionnaireId, SectionRequestDto request) {
+        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId).orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found"));
+        QuestionSection section = new QuestionSection();
+        BeanUtils.copyProperties(request, section);
+        section.setQuestionnaire(questionnaire);
+        QuestionSection savedSection = questionSectionRepository.save(section);
+        SectionResponseDto response = new SectionResponseDto();
+        BeanUtils.copyProperties(savedSection, response);
+        response.setQuestionnaireId(questionnaire.getId());
+        return response;
+    }
+
+    public List<SectionResponseDto> getSectionsByQuestionnaire(Long questionnaireId) {
+        if (!questionnaireRepository.existsById(questionnaireId))
+            throw new QuestionnaireNotFoundException("Questionnaire not found");
+        return questionSectionRepository.findByQuestionnaire_IdOrderByDisplayOrderAsc(questionnaireId)
+                .stream().map(section -> {
+                    SectionResponseDto response = new SectionResponseDto();
+                    BeanUtils.copyProperties(section, response);
+                    response.setQuestionnaireId(section.getQuestionnaire().getId());
+                    return response;
+                }).toList();
+    }
+
+
+    public SectionResponseDto updateSection(Long sectionId, SectionRequestDto request) {
+        QuestionSection section = questionSectionRepository.findById(sectionId).orElseThrow(() -> new SectionNotFoundException("Section not found"));
+        BeanUtils.copyProperties(request, section);
+        QuestionSection updatedSection = questionSectionRepository.save(section);
+        SectionResponseDto response = new SectionResponseDto();
+        BeanUtils.copyProperties(updatedSection, response);
+        response.setQuestionnaireId(updatedSection.getQuestionnaire().getId());
+
+        return response;
+    }
+
+    public void deleteSection(Long sectionId) {
+        QuestionSection section = questionSectionRepository.findById(sectionId).orElseThrow(() -> new SectionNotFoundException("Section not found"));
+        section.setActive(false);
+        questionSectionRepository.save(section);
+    }
+
+    public void reorderQuestions(Long questionnaireId, List<QuestionOrderRequestDto> requests) {
+        if (!questionnaireRepository.existsById(questionnaireId)) {
+            throw new QuestionnaireNotFoundException("Questionnaire not found");
+        }
+        List<Question> questions = requests.stream().map(request -> {
+            Question question = questionRepository.findById(request.getQuestionId()).orElseThrow(() -> new QuestionNotFoundException("Question not found"));
+            if (!question.getQuestionnaire().getId().equals(questionnaireId)) {
+                throw new QuestionHierarchyException("Question does not belong to this questionnaire");
+            }
+            if (request.getDisplayOrder() == null || request.getDisplayOrder() < 1) {
+                throw new QuestionHierarchyException("Display order must be greater than zero");
+            }
+            question.setDisplayOrder(request.getDisplayOrder());
+            return question;
+        }).toList();
+        questionRepository.saveAll(questions);
+    }
+
+
 }

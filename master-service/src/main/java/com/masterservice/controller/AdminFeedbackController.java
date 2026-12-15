@@ -2,10 +2,13 @@ package com.masterservice.controller;
 
 import com.masterservice.dto.QuestionOptionRequestDto;
 import com.masterservice.dto.QuestionOptionResponseDto;
+import com.masterservice.dto.QuestionOrderRequestDto;
 import com.masterservice.dto.QuestionRequestDto;
 import com.masterservice.dto.QuestionResponseDto;
 import com.masterservice.dto.QuestionnaireRequestDto;
 import com.masterservice.dto.QuestionnaireResponseDto;
+import com.masterservice.dto.SectionRequestDto;
+import com.masterservice.dto.SectionResponseDto;
 import com.masterservice.service.AdminFeedbackService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,7 +27,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/feedback/questionnaire")
 @RequiredArgsConstructor
-public class QuestionnaireController {
+public class AdminFeedbackController {
 
     private final AdminFeedbackService adminFeedbackService;
 
@@ -106,6 +109,34 @@ public class QuestionnaireController {
     @DeleteMapping("/questions/{id}")
     public ResponseEntity<Void> deleteQuestion(@PathVariable Long id) {
         adminFeedbackService.deleteQuestion(id);
+        return ResponseEntity.noContent().build();
+    }
+
+
+    @PostMapping("/{questionnaireId}/sections")
+    public ResponseEntity<SectionResponseDto> createSection(@PathVariable Long questionnaireId, @RequestBody SectionRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminFeedbackService.createSection(questionnaireId, request));
+    }
+
+    @GetMapping("/{questionnaireId}/sections")
+    public ResponseEntity<List<SectionResponseDto>> getSectionsByQuestionnaire(@PathVariable Long questionnaireId) {
+        return ResponseEntity.ok(adminFeedbackService.getSectionsByQuestionnaire(questionnaireId));
+    }
+
+    @PutMapping("/sections/{sectionId}")
+    public ResponseEntity<SectionResponseDto> updateSection(@PathVariable Long sectionId, @RequestBody SectionRequestDto request) {
+        return ResponseEntity.ok(adminFeedbackService.updateSection(sectionId, request));
+    }
+
+    @DeleteMapping("/sections/{sectionId}")
+    public ResponseEntity<Void> deleteSection(@PathVariable Long sectionId) {
+        adminFeedbackService.deleteSection(sectionId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{questionnaireId}/questions/order")
+    public ResponseEntity<Void> reorderQuestions(@PathVariable Long questionnaireId, @RequestBody List<QuestionOrderRequestDto> requests) {
+        adminFeedbackService.reorderQuestions(questionnaireId, requests);
         return ResponseEntity.noContent().build();
     }
 }
