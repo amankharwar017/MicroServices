@@ -88,8 +88,13 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
         }
     };
 
-    useEffect(() => { void dispatch(fetchShiftDropdownOptions()); }, [dispatch]);
-    useEffect(() => { if (activePage === "master") void fetchShifts(); }, [activePage, paginationModel, sortModel, searchParams]);
+    useEffect(() => {
+         void dispatch(fetchShiftDropdownOptions()); 
+        }, [dispatch]);
+
+    useEffect(() => {
+         if (activePage === "master") void fetchShifts();
+         }, [activePage, paginationModel, sortModel, searchParams]);
 
     useEffect(() => {
         if (!summaryCountsUpdate?.version) return;
@@ -125,7 +130,9 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
 
     const searchIfChanged = (nextFilters: SearchData) => {
         if (!nextFilters.searchText) {
-            previousSearchRef.current = { formData: { ...filtersRef.current, shiftType: [...filtersRef.current.shiftType] }, filters: { ...nextFilters } };
+            previousSearchRef.current = { 
+                formData: { ...filtersRef.current, shiftType: [...filtersRef.current.shiftType] }, filters: { ...nextFilters }
+             };
         }
         const key = JSON.stringify(nextFilters);
         if (lastSearchRef.current === key) return;
@@ -252,6 +259,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             ? ({ row }) => <ShiftCodeButton code={row.original.shiftCode} onClick={() => setHistoryTarget({ id: row.original.id, code: row.original.shiftCode ?? "" })} />
             : ({ row }) => renderShiftValue(row.original, column.accessorKey as keyof ShiftResponse),
     }));
+
     const mainServerSide = {
         rowCount: totalRows, pagination, sorting,
         onPaginationChange: (updater: MRT_PaginationState | ((old: MRT_PaginationState) => MRT_PaginationState)) => {
@@ -263,6 +271,7 @@ function Activityboard({ activePage, onPageChange, username, role, onLogout }: {
             setSortModel(next.map((item) => ({ field: item.id, sort: item.desc ? "desc" : "asc" })));
         },
     };
+
     const renderRowActions = (shift: ShiftResponse) => (
         <Box className="shift-table-actions" sx={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 0.5 }}>
             {role === "ADMIN" && (

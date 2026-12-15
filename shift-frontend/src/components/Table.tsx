@@ -50,13 +50,11 @@ function Table<TData extends object>({
 }: TableProps<TData>) {
   const stateOptions: Partial<MRT_TableOptions<TData>> =
     loading !== undefined || serverSide
-      ? {
-          state: {
+      ? { state: {
             ...(loading !== undefined ? { isLoading: loading } : {}),
             ...(serverSide ? { pagination: serverSide.pagination, ...(serverSide.sorting ? { sorting: serverSide.sorting } : {}) } : {}),
           },
-        }
-      : {};
+        }: {};
 
   const serverSideOptions: Partial<MRT_TableOptions<TData>> = serverSide ? {
     manualPagination: true,

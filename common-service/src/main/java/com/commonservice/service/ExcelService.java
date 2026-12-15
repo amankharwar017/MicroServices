@@ -59,13 +59,7 @@ public class ExcelService {
                 Cell demoCell = demoRow.createCell(i);
                 Object value = SHIFT_DEMO[i];
 
-                if (value instanceof Boolean) {
-                    demoCell.setCellValue((Boolean) value);
-                } else if (value instanceof Number) {
-                    demoCell.setCellValue(((Number) value).doubleValue());
-                } else {
-                    demoCell.setCellValue(String.valueOf(value));
-                }
+                demoCell.setCellValue(String.valueOf(value));
 
                 sheet.setColumnWidth(i, 20 * 256);
             }
