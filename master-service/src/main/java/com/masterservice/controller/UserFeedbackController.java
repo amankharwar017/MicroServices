@@ -34,9 +34,15 @@ public class UserFeedbackController {
     }
 
     @PostMapping("/{token}/submit")
-    public ResponseEntity<String> submitFeedback(@PathVariable String token, @RequestBody Map<Long, String> answers) {
-        userFeedbackService.submitFeedback(token, answers);
-        return ResponseEntity.ok("Feedback submitted successfully");
+    public ResponseEntity<String> submitFeedback(
+            @PathVariable String token,
+            @RequestParam(required = false) String languageCode,
+            @RequestBody Map<Long, String> answers) {
+
+        String message = userFeedbackService.submitFeedback(
+                token, languageCode, answers);
+
+        return ResponseEntity.ok(message);
     }
 
     @GetMapping("/{token}/languages")

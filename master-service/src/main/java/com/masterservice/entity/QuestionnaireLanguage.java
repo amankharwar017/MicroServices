@@ -27,4 +27,13 @@ public class QuestionnaireLanguage {
 
     @Column(name = "is_default", nullable = false)
     private boolean defaultLanguage = false;
+
+    @Column(columnDefinition = "TEXT")
+    private String instructions;
+
+    @Column(name = "welcome_message", columnDefinition = "TEXT")
+    private String welcomeMessage;
+
+    @Column(name = "submit_success_message", columnDefinition = "TEXT")
+    private String submitSuccessMessage;
 }

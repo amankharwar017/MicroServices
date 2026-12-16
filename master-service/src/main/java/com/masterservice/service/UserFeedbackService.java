@@ -119,11 +119,12 @@ public class UserFeedbackService {
 
         final String selectedLanguage = languageCode.trim();
 
-        questionnaireLanguageRepository
-                .findByQuestionnaire_IdAndLanguageCode(
-                        questionnaire.getId(), selectedLanguage)
-                .orElseThrow(() -> new QuestionHierarchyException(
-                        "Selected language is not configured for this questionnaire"));
+        QuestionnaireLanguage selectedLanguageConfig =
+                questionnaireLanguageRepository
+                        .findByQuestionnaire_IdAndLanguageCode(
+                                questionnaire.getId(), selectedLanguage)
+                        .orElseThrow(() -> new QuestionHierarchyException(
+                                "Selected language is not configured for this questionnaire"));
 
         List<Question> questions =
                 questionRepository.findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrderAsc(
@@ -190,6 +191,18 @@ public class UserFeedbackService {
 
         BeanUtils.copyProperties(questionnaire, questionnaireResponse);
 
+        questionnaireResponse.setLanguageCode(
+                selectedLanguageConfig.getLanguageCode());
+
+        questionnaireResponse.setInstructions(
+                selectedLanguageConfig.getInstructions());
+
+        questionnaireResponse.setWelcomeMessage(
+                selectedLanguageConfig.getWelcomeMessage());
+
+        questionnaireResponse.setSubmitSuccessMessage(
+                selectedLanguageConfig.getSubmitSuccessMessage());
+
         response.setQuestionnaire(questionnaireResponse);
         response.setQuestions(questionResponses);
         response.setOptions(optionResponses);
@@ -210,71 +223,120 @@ public class UserFeedbackService {
               return feedbackUtil.getVisibleQuestionIds(questions, conditions, answers == null ? java.util.Collections.emptyMap() : answers);
     }
 
-
-
     @Transactional
-    public void submitFeedback(String token, Map<Long, String> answers) {
-        // 1. Validate invitation and questionnaire
-        getPublicQuestionnaire(token);
+    public String submitFeedback(
+            String token,
+            String languageCode,
+            Map<Long, String> answers) {
+
+        PublicQuestionnaireResponseDto publicResponse = getPublicQuestionnaire(token, languageCode);
         FeedbackInvitation invitation = feedbackInvitationRepository
-                .findBySecureToken(token).orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
+                .findBySecureToken(token)
+                .orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
+
         Long questionnaireId = invitation.getQuestionnaire().getId();
+
         if (feedbackSubmissionRepository.existsByInvitation_Id(invitation.getId())) {
             throw new QuestionHierarchyException("Feedback has already been submitted");
         }
-        Map<Long, String> submittedAnswers = answers == null ? java.util.Collections.emptyMap() : answers;
-        // 2. Fetch active questions and calculate visibility
-        List<Question> questions = questionRepository.findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrderAsc(questionnaireId);
-        List<QuestionCondition> conditions = questionConditionRepository.findByQuestion_Questionnaire_IdAndActiveTrueOrderByIdAsc(questionnaireId);
-        Set<Long> visibleQuestionIds = feedbackUtil.getVisibleQuestionIds(questions, conditions, submittedAnswers);
-        // 3. Reject answers for hidden or invalid questions
+
+        String submissionLanguage =
+                publicResponse.getQuestionnaire().getLanguageCode();
+
+        Map<Long, String> submittedAnswers = answers == null
+                ? java.util.Collections.emptyMap()
+                : answers;
+
+        List<Question> questions =
+                questionRepository.findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrderAsc(
+                        questionnaireId);
+
+        List<QuestionCondition> conditions =
+                questionConditionRepository
+                        .findByQuestion_Questionnaire_IdAndActiveTrueOrderByIdAsc(
+                                questionnaireId);
+
+        Set<Long> visibleQuestionIds = feedbackUtil.getVisibleQuestionIds(
+                questions, conditions, submittedAnswers);
+
         for (Long questionId : submittedAnswers.keySet()) {
             if (!visibleQuestionIds.contains(questionId)) {
-                throw new QuestionHierarchyException("Answer provided for hidden question: " + questionId);
+                throw new QuestionHierarchyException(
+                        "Answer provided for hidden question: " + questionId);
             }
         }
-        // 4. Validate mandatory visible questions
+
         for (Question question : questions) {
             if (!visibleQuestionIds.contains(question.getId())) {
                 continue;
             }
+
             String value = submittedAnswers.get(question.getId());
+
             if (question.isMandatory() && (value == null || value.isBlank())) {
-                throw new QuestionHierarchyException("Please answer mandatory question: " + question.getQuestionText());
+                throw new QuestionHierarchyException(
+                        "Please answer mandatory question: " + question.getQuestionText());
             }
         }
-        // 5. Create submission
+
         FeedbackSubmission submission = new FeedbackSubmission();
         submission.setInvitation(invitation);
         submission.setQuestionnaire(invitation.getQuestionnaire());
+        submission.setLanguageCode(submissionLanguage);
         submission.setStartedAt(LocalDateTime.now());
         submission.setSubmittedAt(LocalDateTime.now());
         submission.setCompletionStatus("COMPLETED");
+
         submission = feedbackSubmissionRepository.save(submission);
-        // 6. Validate and save answers
+
         List<FeedbackAnswer> feedbackAnswers = new ArrayList<>();
+
         for (Map.Entry<Long, String> entry : submittedAnswers.entrySet()) {
             Long questionId = entry.getKey();
             String answerValue = entry.getValue();
+
             Question question = questions.stream()
                     .filter(q -> q.getId().equals(questionId))
-                    .findFirst().orElseThrow(() -> new QuestionHierarchyException("Invalid question"));
-            String questionType = question.getQuestionType().trim().toUpperCase(java.util.Locale.ROOT);
+                    .findFirst()
+                    .orElseThrow(() -> new QuestionHierarchyException("Invalid question"));
+
+            String questionType = question.getQuestionType()
+                    .trim().toUpperCase(java.util.Locale.ROOT);
+
             List<QuestionOption> activeOptions = questionOptionRepository
-                            .findByQuestion_IdOrderByDisplayOrderAsc(questionId)
-                            .stream().filter(QuestionOption::isActive).toList();
+                    .findByQuestion_IdOrderByDisplayOrderAsc(questionId)
+                    .stream()
+                    .filter(QuestionOption::isActive)
+                    .toList();
+
             if ("CHECKBOX".equals(questionType)) {
-                List<String> selectedValues = answerValue == null ? List.of() : java.util.Arrays.stream(answerValue.split("\\|"))
-                        .map(String::trim).filter(value -> !value.isEmpty()).distinct().toList();
-                if (question.getMinSelection() != null && selectedValues.size() < question.getMinSelection()) {
-                    throw new QuestionHierarchyException("Minimum checkbox selections not met");
+                List<String> selectedValues = answerValue == null
+                        ? List.of()
+                        : java.util.Arrays.stream(answerValue.split("\\|"))
+                        .map(String::trim)
+                        .filter(value -> !value.isEmpty())
+                        .distinct()
+                        .toList();
+
+                if (question.getMinSelection() != null
+                        && selectedValues.size() < question.getMinSelection()) {
+                    throw new QuestionHierarchyException(
+                            "Minimum checkbox selections not met");
                 }
-                if (question.getMaxSelection() != null && selectedValues.size() > question.getMaxSelection()) {
-                    throw new QuestionHierarchyException("Maximum checkbox selections exceeded");
+
+                if (question.getMaxSelection() != null
+                        && selectedValues.size() > question.getMaxSelection()) {
+                    throw new QuestionHierarchyException(
+                            "Maximum checkbox selections exceeded");
                 }
+
                 for (String selectedValue : selectedValues) {
-                    QuestionOption selectedOption = activeOptions.stream().filter(option -> option.getOptionValue().equals(selectedValue))
-                            .findFirst().orElseThrow(() -> new QuestionHierarchyException("Invalid checkbox option"));
+                    QuestionOption selectedOption = activeOptions.stream()
+                            .filter(option -> option.getOptionValue().equals(selectedValue))
+                            .findFirst()
+                            .orElseThrow(() ->
+                                    new QuestionHierarchyException("Invalid checkbox option"));
+
                     FeedbackAnswer answer = new FeedbackAnswer();
                     answer.setSubmission(submission);
                     answer.setQuestion(question);
@@ -282,16 +344,24 @@ public class UserFeedbackService {
                     answer.setAnswerValue(selectedValue);
                     feedbackAnswers.add(answer);
                 }
-            } else if (List.of("DROPDOWN", "RADIO", "EMOJI_RATING", "YES_NO").contains(questionType)) {
-                QuestionOption selectedOption = activeOptions.stream().filter(option ->
-                                option.getOptionValue().equals(answerValue)).findFirst().orElseThrow(() ->
-                                new QuestionHierarchyException("Invalid option for question: " + questionId));
+
+            } else if (List.of("DROPDOWN", "RADIO", "EMOJI_RATING", "YES_NO")
+                    .contains(questionType)) {
+
+                QuestionOption selectedOption = activeOptions.stream()
+                        .filter(option -> option.getOptionValue().equals(answerValue))
+                        .findFirst()
+                        .orElseThrow(() ->
+                                new QuestionHierarchyException(
+                                        "Invalid option for question: " + questionId));
+
                 FeedbackAnswer answer = new FeedbackAnswer();
                 answer.setSubmission(submission);
                 answer.setQuestion(question);
                 answer.setSelectedOption(selectedOption);
                 answer.setAnswerValue(answerValue);
                 feedbackAnswers.add(answer);
+
             } else {
                 FeedbackAnswer answer = new FeedbackAnswer();
                 answer.setSubmission(submission);
@@ -300,12 +370,21 @@ public class UserFeedbackService {
                 feedbackAnswers.add(answer);
             }
         }
+
         feedbackAnswerRepository.saveAll(feedbackAnswers);
-        // 7. Mark invitation as submitted
+
         invitation.setStatus("SUBMITTED");
         invitation.setSubmittedAt(LocalDateTime.now());
         feedbackInvitationRepository.save(invitation);
+        return questionnaireLanguageRepository
+                .findByQuestionnaire_IdAndLanguageCode(
+                        questionnaireId, submissionLanguage)
+                .map(QuestionnaireLanguage::getSubmitSuccessMessage)
+                .filter(message -> !message.isBlank())
+                .orElse("Feedback submitted successfully");
     }
+
+
 
     public List<QuestionnaireLanguageResponseDto> getPublicQuestionnaireLanguages(String token) {
         PublicQuestionnaireResponseDto publicQuestionnaire = getPublicQuestionnaire(token);

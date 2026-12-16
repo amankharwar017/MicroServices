@@ -31,4 +31,8 @@ public class QuestionnaireResponseDto {
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
+    private String instructions;
+    private String welcomeMessage;
+    private String submitSuccessMessage;
+    private String languageCode;
 }
