@@ -153,10 +153,20 @@ public class QuestionValidator {
     }
 
 
+
     public void validateConditionValue(
             Question sourceQuestion,
             String conditionOperator,
             String conditionValue) {
+
+        if (sourceQuestion == null
+                || sourceQuestion.getQuestionType() == null
+                || conditionOperator == null
+                || conditionValue == null
+                || conditionValue.isBlank()) {
+            throw new QuestionHierarchyException(
+                    "Invalid condition configuration");
+        }
 
         String type = sourceQuestion.getQuestionType()
                 .trim().toUpperCase(Locale.ROOT);
@@ -166,11 +176,6 @@ public class QuestionValidator {
 
         String value = conditionValue.trim();
 
-        if (value.isEmpty()) {
-            throw new QuestionHierarchyException(
-                    "Condition value is required");
-        }
-
         if (!CONDITION_OPERATORS.contains(operator)) {
             throw new QuestionHierarchyException(
                     "Unsupported condition operator: " + operator);
@@ -178,6 +183,13 @@ public class QuestionValidator {
 
         boolean textType = type.equals("TEXT") || type.equals("TEXTAREA");
         boolean checkboxType = type.equals("CHECKBOX");
+
+        if (checkboxType
+                && !operator.equals("CONTAINS")
+                && !operator.equals("NOT_CONTAINS")) {
+            throw new QuestionHierarchyException(
+                    "CHECKBOX questions support only CONTAINS and NOT_CONTAINS");
+        }
 
         if ((operator.equals("CONTAINS") || operator.equals("NOT_CONTAINS"))
                 && !textType && !checkboxType) {
@@ -187,7 +199,6 @@ public class QuestionValidator {
 
         try {
             switch (type) {
-
                 case "DATE":
                     LocalDate.parse(value);
                     break;
@@ -216,7 +227,6 @@ public class QuestionValidator {
                 case "RADIO":
                 case "EMOJI_RATING":
                 case "CHECKBOX":
-
                     boolean optionExists = questionOptionRepository
                             .findByQuestion_IdOrderByDisplayOrderAsc(sourceQuestion.getId())
                             .stream()

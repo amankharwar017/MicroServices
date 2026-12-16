@@ -75,7 +75,8 @@ public class FeedbackUtil {
             boolean conditionResult = evaluateSingleCondition(
                     actualAnswer,
                     condition.getConditionValue(),
-                    condition.getConditionOperator()
+                    condition.getConditionOperator(),
+                    condition.getSourceQuestion().getQuestionType()
             );
 
             if (firstCondition) {
@@ -100,18 +101,25 @@ public class FeedbackUtil {
         return firstCondition || result;
     }
 
+
     public Set<Long> getVisibleQuestionIds(
             List<Question> questions,
             List<QuestionCondition> conditions,
             Map<Long, String> answers) {
 
-        Set<Long> visibleQuestionIds = new HashSet<>();
+        Map<Long, Question> questionsById = new HashMap<>();
+        Map<Long, List<QuestionCondition>> conditionsByQuestion = new HashMap<>();
 
-        Map<Long, List<QuestionCondition>> conditionsByQuestion =
-                new HashMap<>();
+        for (Question question : questions) {
+            questionsById.put(question.getId(), question);
+        }
 
-        for (QuestionCondition condition : conditions) {
-            if (condition.isActive()) {
+        if (conditions != null) {
+            for (QuestionCondition condition : conditions) {
+                if (condition == null || !condition.isActive()) {
+                    continue;
+                }
+
                 Long questionId = condition.getQuestion().getId();
 
                 conditionsByQuestion
@@ -120,85 +128,113 @@ public class FeedbackUtil {
             }
         }
 
-        for (Question question : questions) {
-            if (question.isActive() && question.getParentQuestion() == null) {
-                visibleQuestionIds.add(question.getId());
+        Map<Long, Boolean> visibilityCache = new HashMap<>();
+        Set<Long> evaluating = new HashSet<>();
+        Set<Long> visibleQuestionIds = new HashSet<>();
 
-                addVisibleChildren(
-                        question,
-                        questions,
-                        conditionsByQuestion,
-                        answers,
-                        visibleQuestionIds
-                );
+        for (Question question : questions) {
+            if (isQuestionVisible(
+                    question.getId(),
+                    questionsById,
+                    conditionsByQuestion,
+                    answers,
+                    visibilityCache,
+                    evaluating)) {
+
+                visibleQuestionIds.add(question.getId());
             }
         }
 
         return visibleQuestionIds;
     }
 
-
-    private void addVisibleChildren(
-            Question parent,
-            List<Question> questions,
+    private boolean isQuestionVisible(
+            Long questionId,
+            Map<Long, Question> questionsById,
             Map<Long, List<QuestionCondition>> conditionsByQuestion,
             Map<Long, String> answers,
-            Set<Long> visibleQuestionIds) {
+            Map<Long, Boolean> visibilityCache,
+            Set<Long> evaluating) {
 
-        for (Question child : questions) {
+        if (visibilityCache.containsKey(questionId)) {
+            return visibilityCache.get(questionId);
+        }
 
-            if (child.getParentQuestion() == null
-                    || !child.getParentQuestion().getId().equals(parent.getId())
-                    || !child.isActive()) {
-                continue;
+        // Prevent circular evaluation
+        if (!evaluating.add(questionId)) {
+            return false;
+        }
+
+        Question question = questionsById.get(questionId);
+
+        if (question == null || !question.isActive()) {
+            evaluating.remove(questionId);
+            visibilityCache.put(questionId, false);
+            return false;
+        }
+
+        // Parent question must be visible
+        if (question.getParentQuestion() != null) {
+            Long parentId = question.getParentQuestion().getId();
+
+            if (!isQuestionVisible(
+                    parentId,
+                    questionsById,
+                    conditionsByQuestion,
+                    answers,
+                    visibilityCache,
+                    evaluating)) {
+
+                evaluating.remove(questionId);
+                visibilityCache.put(questionId, false);
+                return false;
             }
+        }
 
-            List<QuestionCondition> childConditions =
-                    conditionsByQuestion.get(child.getId());
+        List<QuestionCondition> questionConditions =
+                conditionsByQuestion.get(questionId);
 
-            boolean shouldShow = true;
+        // No conditions means visible
+        if (questionConditions == null || questionConditions.isEmpty()) {
+            evaluating.remove(questionId);
+            visibilityCache.put(questionId, true);
+            return true;
+        }
 
-            if (childConditions != null && !childConditions.isEmpty()) {
+        Map<Long, String> validAnswers = new HashMap<>();
 
-                Map<Long, String> visibleAnswers = new HashMap<>();
+        for (QuestionCondition condition : questionConditions) {
+            Long sourceQuestionId = condition.getSourceQuestion().getId();
 
-                if (answers != null) {
-                    for (QuestionCondition condition : childConditions) {
+            boolean sourceVisible = isQuestionVisible(
+                    sourceQuestionId,
+                    questionsById,
+                    conditionsByQuestion,
+                    answers,
+                    visibilityCache,
+                    evaluating);
 
-                        Long sourceQuestionId =
-                                condition.getSourceQuestion().getId();
+            if (sourceVisible && answers != null
+                    && answers.containsKey(sourceQuestionId)) {
 
-                        if (visibleQuestionIds.contains(sourceQuestionId)
-                                && answers.containsKey(sourceQuestionId)) {
-
-                            visibleAnswers.put(
-                                    sourceQuestionId,
-                                    answers.get(sourceQuestionId)
-                            );
-                        }
-                    }
-                }
-
-                shouldShow = evaluateQuestionConditions(
-                        childConditions,
-                        visibleAnswers
-                );
-            }
-
-            if (shouldShow) {
-
-                visibleQuestionIds.add(child.getId());
-
-                addVisibleChildren(
-                        child,
-                        questions,
-                        conditionsByQuestion,
-                        answers,
-                        visibleQuestionIds
+                validAnswers.put(
+                        sourceQuestionId,
+                        answers.get(sourceQuestionId)
                 );
             }
         }
+
+        boolean visible = evaluateQuestionConditions(
+                questionConditions,
+                validAnswers
+        );
+
+        evaluating.remove(questionId);
+        visibilityCache.put(questionId, visible);
+
+        return visible;
     }
+
 
 
 
@@ -206,25 +242,43 @@ public class FeedbackUtil {
     private boolean evaluateSingleCondition(
             String actualAnswer,
             String expectedValue,
-            String conditionOperator) {
+            String conditionOperator,
+            String questionType) {
 
         if (actualAnswer == null
                 || expectedValue == null
-                || conditionOperator == null) {
+                || conditionOperator == null
+                || questionType == null) {
             return false;
         }
 
         String actual = actualAnswer.trim();
         String expected = expectedValue.trim();
+
         String operator = conditionOperator.trim()
+                .toUpperCase(Locale.ROOT);
+
+        String type = questionType.trim()
                 .toUpperCase(Locale.ROOT);
 
         if (actual.isEmpty() || expected.isEmpty()) {
             return false;
         }
 
-        return switch (operator) {
+        if ("CHECKBOX".equals(type)) {
 
+            boolean selected = java.util.Arrays.stream(actual.split("\\|"))
+                    .map(String::trim)
+                    .anyMatch(value -> value.equalsIgnoreCase(expected));
+
+            return switch (operator) {
+                case "EQUALS", "CONTAINS" -> selected;
+                case "NOT_EQUALS", "NOT_CONTAINS" -> !selected;
+                default -> false;
+            };
+        }
+
+        return switch (operator) {
             case "EQUALS" ->
                     actual.equalsIgnoreCase(expected);
 
@@ -236,8 +290,8 @@ public class FeedbackUtil {
                             .contains(expected.toLowerCase(Locale.ROOT));
 
             case "NOT_CONTAINS" ->
-                    actual.toLowerCase(Locale.ROOT)
-                            .contains(expected.toLowerCase(Locale.ROOT)) == false;
+                    !actual.toLowerCase(Locale.ROOT)
+                            .contains(expected.toLowerCase(Locale.ROOT));
 
             default -> false;
         };

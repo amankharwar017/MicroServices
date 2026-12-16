@@ -1,11 +1,13 @@
 package com.masterservice.controller;
 
 import com.masterservice.dto.PublicQuestionnaireResponseDto;
+import com.masterservice.dto.QuestionnaireLanguageResponseDto;
 import com.masterservice.service.UserFeedbackService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -17,8 +19,13 @@ public class UserFeedbackController {
     private final UserFeedbackService userFeedbackService;
 
     @GetMapping("/{token}")
-    public ResponseEntity<PublicQuestionnaireResponseDto> getPublicQuestionnaire(@PathVariable String token) {
-        return ResponseEntity.ok(userFeedbackService.getPublicQuestionnaire(token));
+    public ResponseEntity<PublicQuestionnaireResponseDto> getPublicQuestionnaire(
+            @PathVariable String token,
+            @RequestParam(required = false) String languageCode) {
+
+        return ResponseEntity.ok(
+                userFeedbackService.getPublicQuestionnaire(token, languageCode)
+        );
     }
 
     @PostMapping("/{token}/visible-questions")
@@ -30,5 +37,10 @@ public class UserFeedbackController {
     public ResponseEntity<String> submitFeedback(@PathVariable String token, @RequestBody Map<Long, String> answers) {
         userFeedbackService.submitFeedback(token, answers);
         return ResponseEntity.ok("Feedback submitted successfully");
+    }
+
+    @GetMapping("/{token}/languages")
+    public ResponseEntity<List<QuestionnaireLanguageResponseDto>> getPublicQuestionnaireLanguages(@PathVariable String token) {
+        return ResponseEntity.ok(userFeedbackService.getPublicQuestionnaireLanguages(token));
     }
 }

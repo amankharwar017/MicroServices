@@ -1,6 +1,7 @@
 package com.masterservice.service;
 
 import com.masterservice.dto.PublicQuestionnaireResponseDto;
+import com.masterservice.dto.QuestionnaireLanguageResponseDto;
 import com.masterservice.dto.QuestionnaireResponseDto;
 import com.masterservice.dto.QuestionResponseDto;
 import com.masterservice.dto.QuestionOptionResponseDto;
@@ -10,13 +11,17 @@ import com.masterservice.entity.FeedbackSubmission;
 import com.masterservice.entity.Question;
 import com.masterservice.entity.QuestionCondition;
 import com.masterservice.entity.QuestionOption;
+import com.masterservice.entity.QuestionnaireLanguage;
 import com.masterservice.exception.QuestionHierarchyException;
 import com.masterservice.repository.FeedbackAnswerRepository;
 import com.masterservice.repository.FeedbackInvitationRepository;
 import com.masterservice.repository.FeedbackSubmissionRepository;
+import com.masterservice.repository.OptionTranslationRepository;
 import com.masterservice.repository.QuestionConditionRepository;
 import com.masterservice.repository.QuestionRepository;
 import com.masterservice.repository.QuestionOptionRepository;
+import com.masterservice.repository.QuestionTranslationRepository;
+import com.masterservice.repository.QuestionnaireLanguageRepository;
 import com.masterservice.util.FeedbackUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -42,62 +47,156 @@ public class UserFeedbackService {
     private final FeedbackUtil feedbackUtil;
     private final FeedbackAnswerRepository feedbackAnswerRepository;
     private final FeedbackSubmissionRepository feedbackSubmissionRepository;
+    private final QuestionnaireLanguageRepository questionnaireLanguageRepository;
+    private final QuestionTranslationRepository questionTranslationRepository;
+    private final OptionTranslationRepository optionTranslationRepository;
+
+
 
 
     public PublicQuestionnaireResponseDto getPublicQuestionnaire(String token) {
+
+        FeedbackInvitation invitation = feedbackInvitationRepository
+                .findBySecureToken(token)
+                .orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
+
+        Long questionnaireId = invitation.getQuestionnaire().getId();
+
+        String defaultLanguageCode = questionnaireLanguageRepository
+                .findByQuestionnaire_IdAndDefaultLanguageTrue(questionnaireId)
+                .map(QuestionnaireLanguage::getLanguageCode)
+                .orElse(null);
+
+        return getPublicQuestionnaire(token, defaultLanguageCode);
+    }
+
+    public PublicQuestionnaireResponseDto getPublicQuestionnaire(
+            String token, String languageCode) {
+
         if (token == null || token.isBlank()) {
             throw new QuestionHierarchyException("Invalid feedback link");
         }
+
         FeedbackInvitation invitation = feedbackInvitationRepository
-                .findBySecureToken(token).orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
-        if (invitation.getExpiresAt() != null && invitation.getExpiresAt().isBefore(LocalDateTime.now())) {
+                .findBySecureToken(token)
+                .orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
+
+        if (invitation.getExpiresAt() != null
+                && invitation.getExpiresAt().isBefore(LocalDateTime.now())) {
             throw new QuestionHierarchyException("Feedback link has expired");
         }
-        if ("SUBMITTED".equalsIgnoreCase(invitation.getStatus()) || invitation.getSubmittedAt() != null) {
+
+        if ("SUBMITTED".equalsIgnoreCase(invitation.getStatus())
+                || invitation.getSubmittedAt() != null) {
             throw new QuestionHierarchyException("Feedback has already been submitted");
         }
+
         var questionnaire = invitation.getQuestionnaire();
+
         if (!"ACTIVE".equalsIgnoreCase(questionnaire.getStatus())) {
             throw new QuestionHierarchyException("Questionnaire is not active");
         }
+
         LocalDate today = LocalDate.now();
-        if (questionnaire.getStartDate() != null && today.isBefore(questionnaire.getStartDate())) {
+
+        if (questionnaire.getStartDate() != null
+                && today.isBefore(questionnaire.getStartDate())) {
             throw new QuestionHierarchyException("Questionnaire is not available yet");
         }
-        if (questionnaire.getEndDate() != null && today.isAfter(questionnaire.getEndDate())) {
+
+        if (questionnaire.getEndDate() != null
+                && today.isAfter(questionnaire.getEndDate())) {
             throw new QuestionHierarchyException("Questionnaire has expired");
         }
 
-        List<Question> questions = questionRepository.findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrderAsc(questionnaire.getId());
+        if (languageCode == null || languageCode.isBlank()) {
+            languageCode = questionnaireLanguageRepository
+                    .findByQuestionnaire_IdAndDefaultLanguageTrue(questionnaire.getId())
+                    .map(QuestionnaireLanguage::getLanguageCode)
+                    .orElseThrow(() -> new QuestionHierarchyException(
+                            "Default questionnaire language is not configured"));
+        }
+
+        final String selectedLanguage = languageCode.trim();
+
+        questionnaireLanguageRepository
+                .findByQuestionnaire_IdAndLanguageCode(
+                        questionnaire.getId(), selectedLanguage)
+                .orElseThrow(() -> new QuestionHierarchyException(
+                        "Selected language is not configured for this questionnaire"));
+
+        List<Question> questions =
+                questionRepository.findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrderAsc(
+                        questionnaire.getId());
+
         List<QuestionResponseDto> questionResponses = new ArrayList<>();
         List<QuestionOptionResponseDto> optionResponses = new ArrayList<>();
+
         for (Question question : questions) {
+
             QuestionResponseDto questionResponse = new QuestionResponseDto();
             BeanUtils.copyProperties(question, questionResponse);
+
             questionResponse.setQuestionnaireId(questionnaire.getId());
-            questionResponse.setSectionId(question.getSection() != null ? question.getSection().getId() : null);
-            questionResponse.setParentQuestionId(question.getParentQuestion() != null ? question.getParentQuestion().getId() : null);
+            questionResponse.setSectionId(
+                    question.getSection() != null ? question.getSection().getId() : null);
+            questionResponse.setParentQuestionId(
+                    question.getParentQuestion() != null
+                            ? question.getParentQuestion().getId() : null);
+
+            questionTranslationRepository
+                    .findByQuestion_IdAndLanguageCode(
+                            question.getId(), selectedLanguage)
+                    .ifPresent(translation -> {
+                        questionResponse.setQuestionText(translation.getQuestionText());
+                        questionResponse.setHelperText(translation.getHelperText());
+                        questionResponse.setPlaceholder(translation.getPlaceholder());
+                    });
+
             questionResponses.add(questionResponse);
-            List<QuestionOption> options = questionOptionRepository.findByQuestion_IdOrderByDisplayOrderAsc(question.getId());
+
+            List<QuestionOption> options =
+                    questionOptionRepository.findByQuestion_IdOrderByDisplayOrderAsc(
+                            question.getId());
+
             for (QuestionOption option : options) {
+
                 if (!option.isActive()) {
                     continue;
                 }
-                QuestionOptionResponseDto optionResponse = new QuestionOptionResponseDto();
+
+                QuestionOptionResponseDto optionResponse =
+                        new QuestionOptionResponseDto();
+
                 BeanUtils.copyProperties(option, optionResponse);
                 optionResponse.setQuestionId(question.getId());
+
+                optionTranslationRepository
+                        .findByQuestionOption_IdAndLanguageCode(
+                                option.getId(), selectedLanguage)
+                        .ifPresent(translation ->
+                                optionResponse.setOptionLabel(
+                                        translation.getOptionLabel()));
+
                 optionResponses.add(optionResponse);
             }
         }
 
-        PublicQuestionnaireResponseDto response = new PublicQuestionnaireResponseDto();
-        QuestionnaireResponseDto questionnaireResponse = new QuestionnaireResponseDto();
+        PublicQuestionnaireResponseDto response =
+                new PublicQuestionnaireResponseDto();
+
+        QuestionnaireResponseDto questionnaireResponse =
+                new QuestionnaireResponseDto();
+
         BeanUtils.copyProperties(questionnaire, questionnaireResponse);
+
         response.setQuestionnaire(questionnaireResponse);
         response.setQuestions(questionResponses);
         response.setOptions(optionResponses);
+
         return response;
     }
+
 
 
     public Set<Long> getVisibleQuestionIds(String token, Map<Long, String> answers) {
@@ -208,6 +307,19 @@ public class UserFeedbackService {
         feedbackInvitationRepository.save(invitation);
     }
 
+    public List<QuestionnaireLanguageResponseDto> getPublicQuestionnaireLanguages(String token) {
+        PublicQuestionnaireResponseDto publicQuestionnaire = getPublicQuestionnaire(token);
+        Long questionnaireId = publicQuestionnaire.getQuestionnaire().getId();
+        return questionnaireLanguageRepository
+                .findByQuestionnaire_Id(questionnaireId)
+                .stream()
+                .map(language -> {
+                    QuestionnaireLanguageResponseDto response = new QuestionnaireLanguageResponseDto();
+                    BeanUtils.copyProperties(language, response);
+                    response.setQuestionnaireId(questionnaireId);
+                    return response;
+                }).toList();
+    }
 
 
 }

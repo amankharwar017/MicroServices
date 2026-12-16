@@ -9,8 +9,6 @@ import com.masterservice.dto.QuestionOptionResponseDto;
 import com.masterservice.dto.QuestionOrderRequestDto;
 import com.masterservice.dto.QuestionRequestDto;
 import com.masterservice.dto.QuestionResponseDto;
-import com.masterservice.dto.QuestionTranslationRequestDto;
-import com.masterservice.dto.QuestionTranslationResponseDto;
 import com.masterservice.dto.QuestionnaireLanguageRequestDto;
 import com.masterservice.dto.QuestionnaireLanguageResponseDto;
 import com.masterservice.dto.QuestionnaireRequestDto;
