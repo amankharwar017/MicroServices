@@ -1,10 +1,18 @@
 package com.masterservice.controller;
 
+import com.masterservice.dto.OptionTranslationRequestDto;
+import com.masterservice.dto.OptionTranslationResponseDto;
+import com.masterservice.dto.QuestionConditionRequestDto;
+import com.masterservice.dto.QuestionConditionResponseDto;
 import com.masterservice.dto.QuestionOptionRequestDto;
 import com.masterservice.dto.QuestionOptionResponseDto;
 import com.masterservice.dto.QuestionOrderRequestDto;
 import com.masterservice.dto.QuestionRequestDto;
 import com.masterservice.dto.QuestionResponseDto;
+import com.masterservice.dto.QuestionTranslationRequestDto;
+import com.masterservice.dto.QuestionTranslationResponseDto;
+import com.masterservice.dto.QuestionnaireLanguageRequestDto;
+import com.masterservice.dto.QuestionnaireLanguageResponseDto;
 import com.masterservice.dto.QuestionnaireRequestDto;
 import com.masterservice.dto.QuestionnaireResponseDto;
 import com.masterservice.dto.SectionRequestDto;
@@ -20,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -138,5 +147,94 @@ public class AdminFeedbackController {
     public ResponseEntity<Void> reorderQuestions(@PathVariable Long questionnaireId, @RequestBody List<QuestionOrderRequestDto> requests) {
         adminFeedbackService.reorderQuestions(questionnaireId, requests);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/questions/conditions")
+    public ResponseEntity<QuestionConditionResponseDto> createQuestionCondition(@RequestBody QuestionConditionRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminFeedbackService.createQuestionCondition(request));
+    }
+
+    @GetMapping("/questions/{questionId}/conditions")
+    public ResponseEntity<List<QuestionConditionResponseDto>> getQuestionConditions(@PathVariable Long questionId) {
+        return ResponseEntity.ok(adminFeedbackService.getQuestionConditions(questionId));
+    }
+
+    @PutMapping("/questions/conditions/update/{conditionId}")
+    public ResponseEntity<QuestionConditionResponseDto> updateQuestionCondition(@PathVariable Long conditionId, @RequestBody QuestionConditionRequestDto request) {
+        return ResponseEntity.ok(adminFeedbackService.updateQuestionCondition(conditionId, request));
+    }
+
+    @DeleteMapping("/questions/conditions/delete/{conditionId}")
+    public ResponseEntity<Void> deleteQuestionConditionById(@PathVariable Long conditionId) {
+        adminFeedbackService.deleteQuestionCondition(conditionId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{questionnaireId}/languages")
+    public ResponseEntity<QuestionnaireLanguageResponseDto> addQuestionnaireLanguage(@PathVariable Long questionnaireId,@RequestBody QuestionnaireLanguageRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminFeedbackService.addQuestionnaireLanguage(questionnaireId, request));
+    }
+
+    @GetMapping("/languages/{questionnaireId}")
+    public ResponseEntity<List<QuestionnaireLanguageResponseDto>> getQuestionnaireLanguages(@PathVariable Long questionnaireId) {
+        return ResponseEntity.ok(adminFeedbackService.getQuestionnaireLanguages(questionnaireId));
+    }
+
+    @PutMapping("/languages/update/{languageId}")
+    public ResponseEntity<QuestionnaireLanguageResponseDto> updateQuestionnaireLanguage(@PathVariable Long languageId, @RequestBody QuestionnaireLanguageRequestDto request) {
+        return ResponseEntity.ok(adminFeedbackService.updateQuestionnaireLanguage(languageId, request));
+    }
+
+    @DeleteMapping("/languages/delete/{languageId}")
+    public ResponseEntity<String> deleteQuestionnaireLanguage(@PathVariable Long languageId) {
+        adminFeedbackService.deleteQuestionnaireLanguage(languageId);
+        return ResponseEntity.ok("Questionnaire language deleted successfully");
+    }
+
+    @PostMapping("/questions/translations/{questionId}")
+    public ResponseEntity<QuestionTranslationResponseDto> addQuestionTranslation(@PathVariable Long questionId, @RequestBody QuestionTranslationRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminFeedbackService.addQuestionTranslation(questionId, request));
+    }
+
+    @GetMapping("/questions/translations/{questionId}")
+    public ResponseEntity<List<QuestionTranslationResponseDto>> getQuestionTranslations(@PathVariable Long questionId) {
+        return ResponseEntity.ok(adminFeedbackService.getQuestionTranslations(questionId));
+    }
+
+    @PutMapping("/questions/translations/update/{translationId}")
+    public ResponseEntity<QuestionTranslationResponseDto> updateQuestionTranslation(@PathVariable Long translationId, @RequestBody QuestionTranslationRequestDto request) {
+        return ResponseEntity.ok(adminFeedbackService.updateQuestionTranslation(translationId, request));
+    }
+
+    @DeleteMapping("/questions/translations/delete/{translationId}")
+    public ResponseEntity<String> deleteQuestionTranslation(@PathVariable Long translationId) {
+        adminFeedbackService.deleteQuestionTranslation(translationId);
+        return ResponseEntity.ok("Question translation deleted successfully");
+    }
+
+    @PostMapping("/questions/options/translations/{optionId}")
+    public ResponseEntity<OptionTranslationResponseDto> addOptionTranslation(@PathVariable Long optionId, @RequestBody OptionTranslationRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminFeedbackService.addOptionTranslation(optionId, request));
+    }
+
+    @GetMapping("/questions/options/translations/{optionId}")
+    public ResponseEntity<List<OptionTranslationResponseDto>> getOptionTranslations(@PathVariable Long optionId) {
+        return ResponseEntity.ok(adminFeedbackService.getOptionTranslations(optionId));
+    }
+
+    @PutMapping("/questions/options/translations/update/{translationId}")
+    public ResponseEntity<OptionTranslationResponseDto> updateOptionTranslation(@PathVariable Long translationId, @RequestBody OptionTranslationRequestDto request) {
+        return ResponseEntity.ok(adminFeedbackService.updateOptionTranslation(translationId, request));
+    }
+
+    @DeleteMapping("/questions/options/translations/delete/{translationId}")
+    public ResponseEntity<String> deleteOptionTranslation(@PathVariable Long translationId) {
+        adminFeedbackService.deleteOptionTranslation(translationId);
+        return ResponseEntity.ok("Option translation deleted successfully");
+    }
+
+    @GetMapping("/questions/translations/questionnaire/{questionnaireId}")
+    public ResponseEntity<List<QuestionResponseDto>> getQuestionsByQuestionnaireAndLanguage(@PathVariable Long questionnaireId, @RequestParam String languageCode) {
+        return ResponseEntity.ok(adminFeedbackService.getQuestionsByQuestionnaireAndLanguage(questionnaireId, languageCode));
     }
 }

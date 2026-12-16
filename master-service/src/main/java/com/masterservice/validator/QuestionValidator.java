@@ -1,5 +1,6 @@
 package com.masterservice.validator;
 
+import com.masterservice.dto.QuestionConditionRequestDto;
 import com.masterservice.dto.QuestionRequestDto;
 import com.masterservice.entity.Question;
 import com.masterservice.entity.QuestionOption;
@@ -20,6 +21,13 @@ public class QuestionValidator {
 
     private static final Set<String> OPTION_SUPPORTED_TYPES = Set.of(
             "DROPDOWN", "RADIO", "CHECKBOX", "EMOJI_RATING", "YES_NO"
+    );
+
+    private static final Set<String> CONDITION_OPERATORS = Set.of(
+            "EQUALS",
+            "NOT_EQUALS",
+            "CONTAINS",
+            "NOT_CONTAINS"
     );
 
     private final QuestionOptionRepository questionOptionRepository;
@@ -112,6 +120,31 @@ public class QuestionValidator {
             throw new QuestionHierarchyException(
                     "Validation configuration cannot be blank"
             );
+        }
+    }
+
+    public void validateQuestionCondition(QuestionConditionRequestDto request) {
+
+        if (request.getQuestionId() == null || request.getSourceQuestionId() == null) {
+            throw new QuestionHierarchyException(
+                    "Question ID and source question ID are required"
+            );
+        }
+
+        if (request.getConditionOperator() == null
+                || !CONDITION_OPERATORS.contains(
+                request.getConditionOperator().trim().toUpperCase(Locale.ROOT))) {
+            throw new QuestionHierarchyException("Invalid condition operator");
+        }
+
+        if (request.getConditionValue() == null || request.getConditionValue().isBlank()) {
+            throw new QuestionHierarchyException("Condition value is required");
+        }
+
+        if (request.getLogicalOperator() != null
+                && !Set.of("AND", "OR").contains(
+                request.getLogicalOperator().trim().toUpperCase(Locale.ROOT))) {
+            throw new QuestionHierarchyException("Logical operator must be AND or OR");
         }
     }
 }
