@@ -5,12 +5,14 @@ import com.masterservice.dto.QuestionnaireLanguageResponseDto;
 import com.masterservice.dto.QuestionnaireResponseDto;
 import com.masterservice.dto.QuestionResponseDto;
 import com.masterservice.dto.QuestionOptionResponseDto;
+import com.masterservice.dto.SectionResponseDto;
 import com.masterservice.entity.FeedbackAnswer;
 import com.masterservice.entity.FeedbackInvitation;
 import com.masterservice.entity.FeedbackSubmission;
 import com.masterservice.entity.Question;
 import com.masterservice.entity.QuestionCondition;
 import com.masterservice.entity.QuestionOption;
+import com.masterservice.entity.QuestionSection;
 import com.masterservice.entity.QuestionnaireLanguage;
 import com.masterservice.exception.QuestionHierarchyException;
 import com.masterservice.repository.FeedbackAnswerRepository;
@@ -20,6 +22,7 @@ import com.masterservice.repository.OptionTranslationRepository;
 import com.masterservice.repository.QuestionConditionRepository;
 import com.masterservice.repository.QuestionRepository;
 import com.masterservice.repository.QuestionOptionRepository;
+import com.masterservice.repository.QuestionSectionRepository;
 import com.masterservice.repository.QuestionTranslationRepository;
 import com.masterservice.repository.QuestionnaireLanguageRepository;
 import com.masterservice.util.FeedbackUtil;
@@ -50,33 +53,25 @@ public class UserFeedbackService {
     private final QuestionnaireLanguageRepository questionnaireLanguageRepository;
     private final QuestionTranslationRepository questionTranslationRepository;
     private final OptionTranslationRepository optionTranslationRepository;
+    private final QuestionSectionRepository questionSectionRepository;
 
 
 
 
     public PublicQuestionnaireResponseDto getPublicQuestionnaire(String token) {
-
         FeedbackInvitation invitation = feedbackInvitationRepository
-                .findBySecureToken(token)
-                .orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
-
+                .findBySecureToken(token).orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
         Long questionnaireId = invitation.getQuestionnaire().getId();
-
         String defaultLanguageCode = questionnaireLanguageRepository
                 .findByQuestionnaire_IdAndDefaultLanguageTrue(questionnaireId)
-                .map(QuestionnaireLanguage::getLanguageCode)
-                .orElse(null);
-
+                .map(QuestionnaireLanguage::getLanguageCode).orElse(null);
         return getPublicQuestionnaire(token, defaultLanguageCode);
     }
 
-    public PublicQuestionnaireResponseDto getPublicQuestionnaire(
-            String token, String languageCode) {
-
+    public PublicQuestionnaireResponseDto getPublicQuestionnaire(String token, String languageCode) {
         if (token == null || token.isBlank()) {
             throw new QuestionHierarchyException("Invalid feedback link");
         }
-
         FeedbackInvitation invitation = feedbackInvitationRepository
                 .findBySecureToken(token)
                 .orElseThrow(() -> new QuestionHierarchyException("Invalid feedback link"));
@@ -185,13 +180,15 @@ public class UserFeedbackService {
 
         PublicQuestionnaireResponseDto response =
                 new PublicQuestionnaireResponseDto();
-
         QuestionnaireResponseDto questionnaireResponse =
                 new QuestionnaireResponseDto();
 
         BeanUtils.copyProperties(questionnaire, questionnaireResponse);
 
-        questionnaireResponse.setLanguageCode(
+        questionnaireResponse.setResponseMode(
+                validatePublicResponseMode(questionnaire.getResponseMode()));
+
+            questionnaireResponse.setLanguageCode(
                 selectedLanguageConfig.getLanguageCode());
 
         questionnaireResponse.setInstructions(
@@ -203,9 +200,29 @@ public class UserFeedbackService {
         questionnaireResponse.setSubmitSuccessMessage(
                 selectedLanguageConfig.getSubmitSuccessMessage());
 
+        List<SectionResponseDto> sectionResponses =
+                questionSectionRepository
+                        .findByQuestionnaire_IdOrderByDisplayOrderAsc(
+                                questionnaire.getId())
+                        .stream()
+                        .filter(QuestionSection::isActive)
+                        .map(section -> {
+                            SectionResponseDto sectionResponse =
+                                    new SectionResponseDto();
+
+                            BeanUtils.copyProperties(section, sectionResponse);
+
+                            sectionResponse.setQuestionnaireId(
+                                    questionnaire.getId());
+
+                            return sectionResponse;
+                        })
+                        .toList();
+
         response.setQuestionnaire(questionnaireResponse);
         response.setQuestions(questionResponses);
         response.setOptions(optionResponses);
+        response.setSections(sectionResponses);
 
         return response;
     }
@@ -400,5 +417,20 @@ public class UserFeedbackService {
                 }).toList();
     }
 
+    private String validatePublicResponseMode(String responseMode) {
+
+        if (responseMode == null || responseMode.isBlank()) {
+            return "STEP_BY_STEP";
+        }
+        String mode = responseMode.trim().toUpperCase(java.util.Locale.ROOT);
+
+        if (!List.of("STEP_BY_STEP", "ALL_QUESTIONS", "SECTION_WISE")
+                .contains(mode)) {
+            throw new QuestionHierarchyException(
+                    "Invalid questionnaire response mode: " + responseMode);
+        }
+
+        return mode;
+    }
 
 }

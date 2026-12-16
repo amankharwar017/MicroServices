@@ -15,4 +15,6 @@ public class PublicQuestionnaireResponseDto {
     private List<QuestionResponseDto> questions;
 
     private List<QuestionOptionResponseDto> options;
+
+    private List<SectionResponseDto> sections;
 }
