@@ -11,4 +11,7 @@ import java.util.List;
 public interface QuestionOptionRepository extends JpaRepository<QuestionOption, Long> {
 
     List<QuestionOption> findByQuestion_IdOrderByDisplayOrderAsc(Long questionId);
+    List<QuestionOption> findByQuestion_IdInAndActiveTrueOrderByDisplayOrderAsc(
+            List<Long> questionIds
+    );
 }
