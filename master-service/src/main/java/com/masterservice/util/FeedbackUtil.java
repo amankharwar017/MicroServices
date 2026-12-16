@@ -49,178 +49,105 @@ public class FeedbackUtil {
         }
     }
 
-    public boolean evaluateQuestionConditions(
-            List<QuestionCondition> conditions,
-            Map<Long, String> answers) {
-
+    public boolean evaluateQuestionConditions(List<QuestionCondition> conditions, Map<Long, String> answers) {
         if (conditions == null || conditions.isEmpty()) {
             return true;
         }
-
         boolean result = false;
         boolean firstCondition = true;
-
         for (QuestionCondition condition : conditions) {
-
             if (condition == null || !condition.isActive()) {
                 continue;
             }
-
             Long sourceQuestionId = condition.getSourceQuestion().getId();
-
-            String actualAnswer = answers == null
-                    ? null
-                    : answers.get(sourceQuestionId);
-
+            String actualAnswer = answers == null ? null : answers.get(sourceQuestionId);
             boolean conditionResult = evaluateSingleCondition(
                     actualAnswer,
                     condition.getConditionValue(),
                     condition.getConditionOperator(),
                     condition.getSourceQuestion().getQuestionType()
             );
-
             if (firstCondition) {
                 result = conditionResult;
                 firstCondition = false;
                 continue;
             }
-
-            String logicalOperator = condition.getLogicalOperator() == null
-                    ? "AND"
-                    : condition.getLogicalOperator().trim()
-                    .toUpperCase(Locale.ROOT);
-
+            String logicalOperator = condition.getLogicalOperator() == null ? "AND" : condition.getLogicalOperator().trim().toUpperCase(Locale.ROOT);
             switch (logicalOperator) {
                 case "AND" -> result = result && conditionResult;
                 case "OR" -> result = result || conditionResult;
-                default -> throw new IllegalArgumentException(
-                        "Unsupported logical operator: " + logicalOperator);
+                default -> throw new IllegalArgumentException("Unsupported logical operator: " + logicalOperator);
             }
         }
-
         return firstCondition || result;
     }
 
-
-    public Set<Long> getVisibleQuestionIds(
-            List<Question> questions,
-            List<QuestionCondition> conditions,
-            Map<Long, String> answers) {
+    public Set<Long> getVisibleQuestionIds(List<Question> questions, List<QuestionCondition> conditions, Map<Long, String> answers) {
 
         Map<Long, Question> questionsById = new HashMap<>();
         Map<Long, List<QuestionCondition>> conditionsByQuestion = new HashMap<>();
-
         for (Question question : questions) {
             questionsById.put(question.getId(), question);
         }
-
         if (conditions != null) {
             for (QuestionCondition condition : conditions) {
                 if (condition == null || !condition.isActive()) {
                     continue;
                 }
-
                 Long questionId = condition.getQuestion().getId();
-
-                conditionsByQuestion
-                        .computeIfAbsent(questionId, key -> new ArrayList<>())
-                        .add(condition);
+                conditionsByQuestion.computeIfAbsent(questionId, key -> new ArrayList<>()).add(condition);
             }
         }
-
         Map<Long, Boolean> visibilityCache = new HashMap<>();
         Set<Long> evaluating = new HashSet<>();
         Set<Long> visibleQuestionIds = new HashSet<>();
-
         for (Question question : questions) {
-            if (isQuestionVisible(
-                    question.getId(),
-                    questionsById,
-                    conditionsByQuestion,
-                    answers,
-                    visibilityCache,
-                    evaluating)) {
-
+            if (isQuestionVisible(question.getId(), questionsById, conditionsByQuestion, answers, visibilityCache, evaluating)) {
                 visibleQuestionIds.add(question.getId());
             }
         }
-
         return visibleQuestionIds;
     }
 
-    private boolean isQuestionVisible(
-            Long questionId,
-            Map<Long, Question> questionsById,
-            Map<Long, List<QuestionCondition>> conditionsByQuestion,
-            Map<Long, String> answers,
-            Map<Long, Boolean> visibilityCache,
-            Set<Long> evaluating) {
+    private boolean isQuestionVisible(Long questionId, Map<Long, Question> questionsById,
+                                      Map<Long, List<QuestionCondition>> conditionsByQuestion, Map<Long, String> answers,
+                                      Map<Long, Boolean> visibilityCache, Set<Long> evaluating) {
 
         if (visibilityCache.containsKey(questionId)) {
             return visibilityCache.get(questionId);
         }
-
         // Prevent circular evaluation
         if (!evaluating.add(questionId)) {
             return false;
         }
-
         Question question = questionsById.get(questionId);
-
         if (question == null || !question.isActive()) {
             evaluating.remove(questionId);
             visibilityCache.put(questionId, false);
             return false;
         }
-
         // Parent question must be visible
         if (question.getParentQuestion() != null) {
             Long parentId = question.getParentQuestion().getId();
-
-            if (!isQuestionVisible(
-                    parentId,
-                    questionsById,
-                    conditionsByQuestion,
-                    answers,
-                    visibilityCache,
-                    evaluating)) {
-
+            if (!isQuestionVisible(parentId, questionsById, conditionsByQuestion, answers, visibilityCache, evaluating)) {
                 evaluating.remove(questionId);
                 visibilityCache.put(questionId, false);
                 return false;
             }
         }
-
-        List<QuestionCondition> questionConditions =
-                conditionsByQuestion.get(questionId);
-
+        List<QuestionCondition> questionConditions = conditionsByQuestion.get(questionId);
         // No conditions means visible
         if (questionConditions == null || questionConditions.isEmpty()) {
             evaluating.remove(questionId);
             visibilityCache.put(questionId, true);
             return true;
         }
-
         Map<Long, String> validAnswers = new HashMap<>();
-
         for (QuestionCondition condition : questionConditions) {
             Long sourceQuestionId = condition.getSourceQuestion().getId();
-
-            boolean sourceVisible = isQuestionVisible(
-                    sourceQuestionId,
-                    questionsById,
-                    conditionsByQuestion,
-                    answers,
-                    visibilityCache,
-                    evaluating);
-
-            if (sourceVisible && answers != null
-                    && answers.containsKey(sourceQuestionId)) {
-
-                validAnswers.put(
-                        sourceQuestionId,
-                        answers.get(sourceQuestionId)
-                );
+            boolean sourceVisible = isQuestionVisible(sourceQuestionId, questionsById, conditionsByQuestion, answers, visibilityCache, evaluating);
+            if (sourceVisible && answers != null && answers.containsKey(sourceQuestionId)) {
+                validAnswers.put(sourceQuestionId, answers.get(sourceQuestionId));
             }
         }
 
@@ -234,9 +161,6 @@ public class FeedbackUtil {
 
         return visible;
     }
-
-
-
 
 
     private boolean evaluateSingleCondition(
@@ -279,19 +203,15 @@ public class FeedbackUtil {
         }
 
         return switch (operator) {
-            case "EQUALS" ->
-                    actual.equalsIgnoreCase(expected);
+            case "EQUALS" -> actual.equalsIgnoreCase(expected);
 
-            case "NOT_EQUALS" ->
-                    !actual.equalsIgnoreCase(expected);
+            case "NOT_EQUALS" -> !actual.equalsIgnoreCase(expected);
 
-            case "CONTAINS" ->
-                    actual.toLowerCase(Locale.ROOT)
-                            .contains(expected.toLowerCase(Locale.ROOT));
+            case "CONTAINS" -> actual.toLowerCase(Locale.ROOT)
+                    .contains(expected.toLowerCase(Locale.ROOT));
 
-            case "NOT_CONTAINS" ->
-                    !actual.toLowerCase(Locale.ROOT)
-                            .contains(expected.toLowerCase(Locale.ROOT));
+            case "NOT_CONTAINS" -> !actual.toLowerCase(Locale.ROOT)
+                    .contains(expected.toLowerCase(Locale.ROOT));
 
             default -> false;
         };
@@ -319,7 +239,6 @@ public class FeedbackUtil {
         }
         return false;
     }
-
 
 
 }

@@ -79,7 +79,6 @@ public class AdminFeedbackService {
     }
 
 
-
     public QuestionnaireResponseDto createQuestionnaire(QuestionnaireRequestDto request) {
         if (questionnaireRepository.existsByQuestionnaireCode(request.getQuestionnaireCode())) {
             throw new QuestionnaireCodeAlreadyExistsException("Questionnaire code already exists: " + request.getQuestionnaireCode());
@@ -378,7 +377,7 @@ public class AdminFeedbackService {
         String conditionOperator = request.getConditionOperator().trim().toUpperCase(Locale.ROOT);
         String conditionValue = request.getConditionValue().trim();
         boolean conditionExists = questionConditionRepository.existsByQuestion_IdAndSourceQuestion_IdAndConditionOperatorAndConditionValueAndActiveTrue(
-                                question.getId(), sourceQuestion.getId(), conditionOperator, conditionValue);
+                question.getId(), sourceQuestion.getId(), conditionOperator, conditionValue);
         if (conditionExists) {
             throw new QuestionHierarchyException("This question condition already exists");
         }
@@ -436,7 +435,7 @@ public class AdminFeedbackService {
         String operator = request.getConditionOperator().trim().toUpperCase(Locale.ROOT);
         String value = request.getConditionValue().trim();
         boolean duplicate = questionConditionRepository.existsByQuestion_IdAndSourceQuestion_IdAndConditionOperatorAndConditionValueAndIdNotAndActiveTrue(
-                        question.getId(), sourceQuestion.getId(), operator, value, conditionId);
+                question.getId(), sourceQuestion.getId(), operator, value, conditionId);
         if (duplicate) {
             throw new QuestionHierarchyException("This question condition already exists");
         }
@@ -463,8 +462,11 @@ public class AdminFeedbackService {
     }
 
     public QuestionnaireLanguageResponseDto addQuestionnaireLanguage(Long questionnaireId, QuestionnaireLanguageRequestDto request) {
-        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId)
-                .orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found"));
+        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId).orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found"));
+        if (request.getLanguageCode() == null || request.getLanguageCode().isBlank()) {
+            throw new QuestionHierarchyException("Language code is required");
+        }
+        request.setLanguageCode(request.getLanguageCode().trim().toLowerCase(Locale.ROOT));
         if (questionnaireLanguageRepository.existsByQuestionnaire_IdAndLanguageCode(questionnaireId, request.getLanguageCode())) {
             throw new QuestionHierarchyException("Language already configured for this questionnaire");
         }
@@ -502,8 +504,11 @@ public class AdminFeedbackService {
 
 
     public QuestionnaireLanguageResponseDto updateQuestionnaireLanguage(Long languageId, QuestionnaireLanguageRequestDto request) {
-        QuestionnaireLanguage language = questionnaireLanguageRepository.findById(languageId)
-                .orElseThrow(() -> new QuestionHierarchyException("Questionnaire language not found"));
+        QuestionnaireLanguage language = questionnaireLanguageRepository.findById(languageId).orElseThrow(() -> new QuestionHierarchyException("Questionnaire language not found"));
+        if (request.getLanguageCode() == null || request.getLanguageCode().isBlank()) {
+            throw new QuestionHierarchyException("Language code is required");
+        }
+        request.setLanguageCode(request.getLanguageCode().trim().toLowerCase(Locale.ROOT));
         if (!language.getLanguageCode().equalsIgnoreCase(request.getLanguageCode())
                 && questionnaireLanguageRepository.existsByQuestionnaire_IdAndLanguageCode(
                 language.getQuestionnaire().getId(), request.getLanguageCode())) {
@@ -684,22 +689,23 @@ public class AdminFeedbackService {
             throw new QuestionHierarchyException("Language is not configured for this questionnaire");
         }
         return questionRepository.findByQuestionnaire_IdOrderByDisplayOrderAsc(questionnaireId).stream().map(question -> {
-                    QuestionResponseDto response = new QuestionResponseDto();
-                    BeanUtils.copyProperties(question, response);
-                    response.setQuestionnaireId(questionnaireId);
-                    response.setSectionId(question.getSection() != null ? question.getSection().getId() : null);
-                    response.setParentQuestionId(question.getParentQuestion() != null ? question.getParentQuestion().getId() : null);
-                    questionTranslationRepository.findByQuestion_IdAndLanguageCode(question.getId(), normalizedLanguage)
-                            .ifPresent(translation -> {response.setQuestionText(translation.getQuestionText());
-                                if (translation.getHelperText() != null) {
-                                    response.setHelperText(translation.getHelperText());
-                                }
-                                if (translation.getPlaceholder() != null) {
-                                    response.setPlaceholder(translation.getPlaceholder());
-                                }
-                            });
-                    return response;
-                }).toList();
+            QuestionResponseDto response = new QuestionResponseDto();
+            BeanUtils.copyProperties(question, response);
+            response.setQuestionnaireId(questionnaireId);
+            response.setSectionId(question.getSection() != null ? question.getSection().getId() : null);
+            response.setParentQuestionId(question.getParentQuestion() != null ? question.getParentQuestion().getId() : null);
+            questionTranslationRepository.findByQuestion_IdAndLanguageCode(question.getId(), normalizedLanguage)
+                    .ifPresent(translation -> {
+                        response.setQuestionText(translation.getQuestionText());
+                        if (translation.getHelperText() != null) {
+                            response.setHelperText(translation.getHelperText());
+                        }
+                        if (translation.getPlaceholder() != null) {
+                            response.setPlaceholder(translation.getPlaceholder());
+                        }
+                    });
+            return response;
+        }).toList();
     }
 
 }

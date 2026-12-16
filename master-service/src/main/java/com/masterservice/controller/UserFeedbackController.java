@@ -20,12 +20,9 @@ public class UserFeedbackController {
 
     @GetMapping("/{token}")
     public ResponseEntity<PublicQuestionnaireResponseDto> getPublicQuestionnaire(
-            @PathVariable String token,
-            @RequestParam(required = false) String languageCode) {
+            @PathVariable String token, @RequestParam(required = false) String languageCode) {
 
-        return ResponseEntity.ok(
-                userFeedbackService.getPublicQuestionnaire(token, languageCode)
-        );
+        return ResponseEntity.ok(userFeedbackService.getPublicQuestionnaire(token, languageCode));
     }
 
     @PostMapping("/{token}/visible-questions")
@@ -39,9 +36,7 @@ public class UserFeedbackController {
             @RequestParam(required = false) String languageCode,
             @RequestBody Map<Long, String> answers) {
 
-        String message = userFeedbackService.submitFeedback(
-                token, languageCode, answers);
-
+        String message = userFeedbackService.submitFeedback(token, languageCode, answers);
         return ResponseEntity.ok(message);
     }
 
