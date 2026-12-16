@@ -12,4 +12,6 @@ public interface QuestionnaireRepository extends JpaRepository<Questionnaire, Lo
 
     boolean existsByQuestionnaireCodeAndIdNot(String questionnaireCode, Long id);
 
+
+
 }

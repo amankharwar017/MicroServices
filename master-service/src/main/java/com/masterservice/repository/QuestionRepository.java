@@ -13,4 +13,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findByQuestionnaire_IdOrderByDisplayOrderAsc(Long questionnaireId);
 
     List<Question> findByParentQuestion_IdOrderByDisplayOrderAsc(Long parentQuestionId);
+
+    List<Question> findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrderAsc(Long questionnaireId);
 }

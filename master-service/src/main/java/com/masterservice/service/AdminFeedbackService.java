@@ -344,6 +344,7 @@ public class AdminFeedbackService {
         questionValidator.validateQuestionCondition(request);
         Question question = questionRepository.findById(request.getQuestionId()).orElseThrow(() -> new QuestionNotFoundException("Question not found"));
         Question sourceQuestion = questionRepository.findById(request.getSourceQuestionId()).orElseThrow(() -> new QuestionNotFoundException("Source question not found"));
+        questionValidator.validateConditionValue(sourceQuestion, request.getConditionOperator(), request.getConditionValue());
         if (!question.getQuestionnaire().getId().equals(sourceQuestion.getQuestionnaire().getId())) {
             throw new QuestionHierarchyException("Both questions must belong to the same questionnaire");
         }
@@ -354,6 +355,8 @@ public class AdminFeedbackService {
         if (descendants.stream().anyMatch(child -> child.getId().equals(sourceQuestion.getId()))) {
             throw new QuestionHierarchyException("A child question cannot be the source of its parent question");
         }
+        boolean circularDependency = feedbackUtil.wouldCreateCircularDependency(questionConditionRepository.findAll(), sourceQuestion.getId(), question.getId(), null);
+        questionValidator.validateCircularDependency(circularDependency);
         String conditionOperator = request.getConditionOperator().trim().toUpperCase(Locale.ROOT);
         String conditionValue = request.getConditionValue().trim();
         boolean conditionExists = questionConditionRepository.existsByQuestion_IdAndSourceQuestion_IdAndConditionOperatorAndConditionValueAndActiveTrue(
@@ -399,6 +402,7 @@ public class AdminFeedbackService {
                 .orElseThrow(() -> new QuestionNotFoundException("Question not found"));
         Question sourceQuestion = questionRepository.findById(request.getSourceQuestionId())
                 .orElseThrow(() -> new QuestionNotFoundException("Source question not found"));
+        questionValidator.validateConditionValue(sourceQuestion, request.getConditionOperator(), request.getConditionValue());
         if (!question.getQuestionnaire().getId().equals(sourceQuestion.getQuestionnaire().getId())) {
             throw new QuestionHierarchyException("Both questions must belong to the same questionnaire");
         }
@@ -409,6 +413,8 @@ public class AdminFeedbackService {
         if (descendants.stream().anyMatch(child -> child.getId().equals(sourceQuestion.getId()))) {
             throw new QuestionHierarchyException("A child question cannot be the source of its parent question");
         }
+        boolean circularDependency = feedbackUtil.wouldCreateCircularDependency(questionConditionRepository.findAll(), sourceQuestion.getId(), question.getId(), conditionId);
+        questionValidator.validateCircularDependency(circularDependency);
         String operator = request.getConditionOperator().trim().toUpperCase(Locale.ROOT);
         String value = request.getConditionValue().trim();
         boolean duplicate = questionConditionRepository.existsByQuestion_IdAndSourceQuestion_IdAndConditionOperatorAndConditionValueAndIdNotAndActiveTrue(

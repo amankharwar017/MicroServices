@@ -1,0 +1,34 @@
+package com.masterservice.controller;
+
+import com.masterservice.dto.PublicQuestionnaireResponseDto;
+import com.masterservice.service.UserFeedbackService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+import java.util.Set;
+
+@RestController
+@RequestMapping("/feedback/public")
+@RequiredArgsConstructor
+public class UserFeedbackController {
+
+    private final UserFeedbackService userFeedbackService;
+
+    @GetMapping("/{token}")
+    public ResponseEntity<PublicQuestionnaireResponseDto> getPublicQuestionnaire(@PathVariable String token) {
+        return ResponseEntity.ok(userFeedbackService.getPublicQuestionnaire(token));
+    }
+
+    @PostMapping("/{token}/visible-questions")
+    public ResponseEntity<Set<Long>> getVisibleQuestionIds(@PathVariable String token, @RequestBody Map<Long, String> answers) {
+        return ResponseEntity.ok(userFeedbackService.getVisibleQuestionIds(token, answers));
+    }
+
+    @PostMapping("/{token}/submit")
+    public ResponseEntity<String> submitFeedback(@PathVariable String token, @RequestBody Map<Long, String> answers) {
+        userFeedbackService.submitFeedback(token, answers);
+        return ResponseEntity.ok("Feedback submitted successfully");
+    }
+}

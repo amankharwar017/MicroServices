@@ -8,6 +8,10 @@ import com.masterservice.exception.QuestionHierarchyException;
 import com.masterservice.repository.QuestionOptionRepository;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Set;
 
@@ -147,4 +151,116 @@ public class QuestionValidator {
             throw new QuestionHierarchyException("Logical operator must be AND or OR");
         }
     }
+
+
+    public void validateConditionValue(
+            Question sourceQuestion,
+            String conditionOperator,
+            String conditionValue) {
+
+        String type = sourceQuestion.getQuestionType()
+                .trim().toUpperCase(Locale.ROOT);
+
+        String operator = conditionOperator.trim()
+                .toUpperCase(Locale.ROOT);
+
+        String value = conditionValue.trim();
+
+        if (value.isEmpty()) {
+            throw new QuestionHierarchyException(
+                    "Condition value is required");
+        }
+
+        if (!CONDITION_OPERATORS.contains(operator)) {
+            throw new QuestionHierarchyException(
+                    "Unsupported condition operator: " + operator);
+        }
+
+        boolean textType = type.equals("TEXT") || type.equals("TEXTAREA");
+        boolean checkboxType = type.equals("CHECKBOX");
+
+        if ((operator.equals("CONTAINS") || operator.equals("NOT_CONTAINS"))
+                && !textType && !checkboxType) {
+            throw new QuestionHierarchyException(
+                    "CONTAINS and NOT_CONTAINS are supported only for TEXT, TEXTAREA and CHECKBOX questions");
+        }
+
+        try {
+            switch (type) {
+
+                case "DATE":
+                    LocalDate.parse(value);
+                    break;
+
+                case "TIME":
+                    LocalTime.parse(value);
+                    break;
+
+                case "NUMBER":
+                case "STAR_RATING":
+                    BigDecimal number = new BigDecimal(value);
+
+                    if (number.compareTo(BigDecimal.ZERO) < 0) {
+                        throw new QuestionHierarchyException(
+                                "Condition value cannot be negative");
+                    }
+
+                    if (type.equals("STAR_RATING")
+                            && number.stripTrailingZeros().scale() > 0) {
+                        throw new QuestionHierarchyException(
+                                "Star rating condition value must be a whole number");
+                    }
+                    break;
+
+                case "DROPDOWN":
+                case "RADIO":
+                case "EMOJI_RATING":
+                case "CHECKBOX":
+
+                    boolean optionExists = questionOptionRepository
+                            .findByQuestion_IdOrderByDisplayOrderAsc(sourceQuestion.getId())
+                            .stream()
+                            .filter(QuestionOption::isActive)
+                            .anyMatch(option ->
+                                    option.getOptionValue().equalsIgnoreCase(value));
+
+                    if (!optionExists) {
+                        throw new QuestionHierarchyException(
+                                "Condition value must match an existing question option");
+                    }
+                    break;
+
+                case "YES_NO":
+                    if (!value.equalsIgnoreCase("YES")
+                            && !value.equalsIgnoreCase("NO")) {
+                        throw new QuestionHierarchyException(
+                                "YES_NO condition value must be YES or NO");
+                    }
+                    break;
+
+                case "TEXT":
+                case "TEXTAREA":
+                    break;
+
+                default:
+                    throw new QuestionHierarchyException(
+                            "Unsupported question type for conditions: " + type);
+            }
+
+        } catch (DateTimeParseException | NumberFormatException ex) {
+            throw new QuestionHierarchyException(
+                    "Invalid condition value for question type: " + type);
+        }
+    }
+
+
+    public void validateCircularDependency(boolean circularDependency) {
+        if (circularDependency) {
+            throw new QuestionHierarchyException("Circular question dependency is not allowed"
+            );
+        }
+    }
+
+
+
 }

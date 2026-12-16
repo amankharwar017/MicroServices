@@ -18,4 +18,7 @@ public interface QuestionConditionRepository extends JpaRepository<QuestionCondi
 
     boolean existsByQuestion_IdAndSourceQuestion_IdAndConditionOperatorAndConditionValueAndIdNotAndActiveTrue(
             Long questionId, Long sourceQuestionId, String conditionOperator, String conditionValue, Long id);
+
+    List<QuestionCondition> findByQuestion_Questionnaire_IdAndActiveTrueOrderByIdAsc(Long questionnaireId);
+
 }
