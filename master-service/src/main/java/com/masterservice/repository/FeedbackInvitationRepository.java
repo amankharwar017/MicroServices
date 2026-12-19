@@ -21,4 +21,20 @@ public interface FeedbackInvitationRepository extends JpaRepository<FeedbackInvi
                                                @Param("emailStatus") String emailStatus,
                                                @Param("search") String search,
                                                Pageable pageable);
+
+    @Query("SELECT i, s FROM FeedbackInvitation i LEFT JOIN FeedbackSubmission s ON s.invitation.id = i.id WHERE " +
+           "(:questionnaireId IS NULL OR i.questionnaire.id = :questionnaireId) AND " +
+           "(:emailStatus IS NULL OR i.emailStatus = :emailStatus) AND " +
+           "(:language IS NULL OR s.selectedLanguage = :language) AND " +
+           "(:submissionStatus IS NULL OR " +
+           "  (:submissionStatus = 'SUBMITTED' AND s.id IS NOT NULL) OR " +
+           "  (:submissionStatus = 'PENDING' AND s.id IS NULL)) AND " +
+           "(:search IS NULL OR LOWER(i.recipientEmail) LIKE LOWER(CONCAT('%', :search, '%')) " +
+           "OR LOWER(i.questionnaire.questionnaireName) LIKE LOWER(CONCAT('%', :search, '%')))")
+    Page<Object[]> searchActivityBoard(@Param("questionnaireId") Long questionnaireId,
+                                       @Param("language") String language,
+                                       @Param("emailStatus") String emailStatus,
+                                       @Param("submissionStatus") String submissionStatus,
+                                       @Param("search") String search,
+                                       Pageable pageable);
 }

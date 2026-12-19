@@ -31,6 +31,10 @@ public class PublicFeedbackService {
                 .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
 
         feedbackValidator.validateInvitationForAccess(invitation);
+        if (submissionRepository.existsByInvitationId(invitation.getId())) {
+            throw new com.masterservice.exception.FeedbackAlreadySubmittedException(
+                    "Feedback has already been submitted for this invitation.");
+        }
         Questionnaire q = invitation.getQuestionnaire();
 
         List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream()
@@ -56,6 +60,10 @@ public class PublicFeedbackService {
                 .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
 
         feedbackValidator.validateInvitationForAccess(invitation);
+        if (submissionRepository.existsByInvitationId(invitation.getId())) {
+            throw new com.masterservice.exception.FeedbackAlreadySubmittedException(
+                    "Feedback has already been submitted for this invitation.");
+        }
         Questionnaire q = invitation.getQuestionnaire();
 
         Map<Long, List<Long>> selectedOptionsByQuestion = new HashMap<>();

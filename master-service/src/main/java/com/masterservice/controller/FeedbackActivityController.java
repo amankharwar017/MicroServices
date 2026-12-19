@@ -20,9 +20,11 @@ public class FeedbackActivityController {
     public ResponseEntity<Page<FeedbackActivityResponseDto>> getSubmissions(
             @RequestParam(required = false) Long questionnaireId,
             @RequestParam(required = false) String language,
+            @RequestParam(required = false) String emailStatus,
+            @RequestParam(required = false) String submissionStatus,
             @RequestParam(required = false) String search,
             Pageable pageable) {
-        return feedbackActivityService.getSubmissions(questionnaireId, language, search, pageable);
+        return feedbackActivityService.getSubmissions(questionnaireId, language, emailStatus, submissionStatus, search, pageable);
     }
 
     @GetMapping("/{submissionId}")

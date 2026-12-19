@@ -2,6 +2,7 @@ package com.masterservice.exception;
 
 import com.masterservice.dto.ErrorResponseDto;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -37,6 +38,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(FeedbackAlreadySubmittedException.class)
     public ResponseEntity<ErrorResponseDto> handleAlreadySubmitted(FeedbackAlreadySubmittedException ex, HttpServletRequest request) {
         return buildError(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponseDto> handleDataIntegrityViolation(DataIntegrityViolationException ex, HttpServletRequest request) {
+        return buildError(HttpStatus.CONFLICT, "Duplicate or conflicting feedback submission.", request.getRequestURI());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

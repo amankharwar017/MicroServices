@@ -162,6 +162,28 @@ public class FeedbackValidator {
             throw new InvalidQuestionnaireException("Selected language '" + selectedLanguage + "' is not supported.");
         }
 
+        Set<Long> validActiveQuestionIds = new HashSet<>();
+        for (QuestionSection section : questionnaire.getSections()) {
+            if (!FeedbackUtil.statusActive().equalsIgnoreCase(section.getStatus())) {
+                continue;
+            }
+            for (FeedbackQuestion mainQ : section.getQuestions()) {
+                if (mainQ.getParentQuestion() == null) {
+                    collectActiveQuestionIds(mainQ, validActiveQuestionIds);
+                }
+            }
+        }
+
+        Set<Long> submittedIds = new HashSet<>();
+        submittedIds.addAll(selectedOptionsByQuestion.keySet());
+        submittedIds.addAll(textAnswersByQuestion.keySet());
+        for (Long qId : submittedIds) {
+            if (!validActiveQuestionIds.contains(qId)) {
+                throw new InvalidQuestionnaireException(
+                        "Question ID " + qId + " does not belong to this questionnaire or is inactive.");
+            }
+        }
+
         for (QuestionSection section : questionnaire.getSections()) {
             if (!FeedbackUtil.statusActive().equalsIgnoreCase(section.getStatus())) {
                 continue;
@@ -170,6 +192,18 @@ public class FeedbackValidator {
                 if (mainQ.getParentQuestion() == null && FeedbackUtil.statusActive().equalsIgnoreCase(mainQ.getStatus())) {
                     validateQuestionTree(mainQ, true, selectedOptionsByQuestion, textAnswersByQuestion);
                 }
+            }
+        }
+    }
+
+    private void collectActiveQuestionIds(FeedbackQuestion q, Set<Long> validIds) {
+        if (!FeedbackUtil.statusActive().equalsIgnoreCase(q.getStatus())) {
+            return;
+        }
+        validIds.add(q.getId());
+        if (q.getFeedbackSubQuestion() != null) {
+            for (FeedbackQuestion child : q.getFeedbackSubQuestion()) {
+                collectActiveQuestionIds(child, validIds);
             }
         }
     }
@@ -184,6 +218,11 @@ public class FeedbackValidator {
             if (!selectedOpts.isEmpty() || (textVal != null && !textVal.isBlank())) {
                 throw new InvalidQuestionnaireException(
                         "Hidden conditional question must not have answers: " + q.getQuestion());
+            }
+            if (q.getFeedbackSubQuestion() != null) {
+                for (FeedbackQuestion child : q.getFeedbackSubQuestion()) {
+                    validateQuestionTree(child, false, selectedOptionsByQuestion, textAnswersByQuestion);
+                }
             }
             return;
         }

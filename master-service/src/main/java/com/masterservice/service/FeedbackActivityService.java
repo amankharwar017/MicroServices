@@ -5,6 +5,7 @@ import com.masterservice.dto.FeedbackSubmissionDetailDto;
 import com.masterservice.dto.QuestionAnswerNodeDto;
 import com.masterservice.entity.*;
 import com.masterservice.exception.ResourceNotFoundException;
+import com.masterservice.repository.FeedbackInvitationRepository;
 import com.masterservice.repository.FeedbackSubmissionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -20,21 +21,30 @@ import java.util.*;
 public class FeedbackActivityService {
 
     private final FeedbackSubmissionRepository submissionRepository;
+    private final FeedbackInvitationRepository invitationRepository;
 
     @Transactional(readOnly = true)
-    public ResponseEntity<Page<FeedbackActivityResponseDto>> getSubmissions(Long questionnaireId, String language, String search, Pageable pageable) {
-        return ResponseEntity.ok(submissionRepository.searchSubmissions(questionnaireId, language, search, pageable)
-                .map(s -> FeedbackActivityResponseDto.builder()
-                        .submissionId(s.getId())
-                        .invitationId(s.getInvitation().getId())
-                        .questionnaireId(s.getQuestionnaire().getId())
-                        .questionnaireName(s.getQuestionnaire().getQuestionnaireName())
-                        .recipientEmail(s.getRecipientEmail())
-                        .submittedAt(s.getSubmittedAt())
-                        .selectedLanguage(s.getSelectedLanguage())
-                        .submissionStatus("SUBMITTED")
-                        .emailStatus(s.getInvitation().getEmailStatus())
-                        .build()));
+    public ResponseEntity<Page<FeedbackActivityResponseDto>> getSubmissions(
+            Long questionnaireId, String language, String emailStatus, String submissionStatus,
+            String search, Pageable pageable) {
+        return ResponseEntity.ok(invitationRepository
+                .searchActivityBoard(questionnaireId, language, emailStatus, submissionStatus, search, pageable)
+                .map(row -> {
+                    FeedbackInvitation inv = (FeedbackInvitation) row[0];
+                    FeedbackSubmission sub = (FeedbackSubmission) row[1];
+                    return FeedbackActivityResponseDto.builder()
+                            .submissionId(sub != null ? sub.getId() : null)
+                            .invitationId(inv.getId())
+                            .questionnaireId(inv.getQuestionnaire().getId())
+                            .questionnaireName(inv.getQuestionnaire().getQuestionnaireName())
+                            .recipientEmail(inv.getRecipientEmail())
+                            .invitationCreatedAt(inv.getCreatedAt())
+                            .submittedAt(sub != null ? sub.getSubmittedAt() : null)
+                            .selectedLanguage(sub != null ? sub.getSelectedLanguage() : null)
+                            .submissionStatus(sub != null ? "SUBMITTED" : "PENDING")
+                            .emailStatus(inv.getEmailStatus())
+                            .build();
+                }));
     }
 
     @Transactional(readOnly = true)

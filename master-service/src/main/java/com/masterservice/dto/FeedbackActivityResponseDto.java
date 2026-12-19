@@ -13,6 +13,7 @@ public class FeedbackActivityResponseDto {
     private Long questionnaireId;
     private String questionnaireName;
     private String recipientEmail;
+    private LocalDateTime invitationCreatedAt;
     private LocalDateTime submittedAt;
     private String selectedLanguage;
     private String submissionStatus;
