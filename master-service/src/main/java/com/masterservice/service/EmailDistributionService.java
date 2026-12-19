@@ -81,8 +81,7 @@ public class EmailDistributionService {
 
     private void sendEmail(FeedbackInvitation invitation, String feedbackLink) {
         if (mailSender == null) {
-            invitation.setEmailStatus(FeedbackUtil.emailSent());
-            invitation.setSentAt(LocalDateTime.now());
+            invitation.setEmailStatus(FeedbackUtil.emailFailed());
             return;
         }
         try {

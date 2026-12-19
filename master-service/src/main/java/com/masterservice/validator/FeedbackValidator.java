@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 
 @Component
@@ -176,11 +177,16 @@ public class FeedbackValidator {
     private void validateQuestionTree(FeedbackQuestion q, boolean isVisible,
                                       Map<Long, List<Long>> selectedOptionsByQuestion,
                                       Map<Long, String> textAnswersByQuestion) {
-        if (!isVisible) {
-            return;
-        }
         List<Long> selectedOpts = selectedOptionsByQuestion.getOrDefault(q.getId(), List.of());
         String textVal = textAnswersByQuestion.get(q.getId());
+
+        if (!isVisible) {
+            if (!selectedOpts.isEmpty() || (textVal != null && !textVal.isBlank())) {
+                throw new InvalidQuestionnaireException(
+                        "Hidden conditional question must not have answers: " + q.getQuestion());
+            }
+            return;
+        }
 
         if (Boolean.TRUE.equals(q.getMandatory())) {
             boolean hasOption = !selectedOpts.isEmpty();
@@ -189,6 +195,8 @@ public class FeedbackValidator {
                 throw new InvalidQuestionnaireException("Mandatory question not answered: " + q.getQuestion());
             }
         }
+
+        validateAnswerByType(q, selectedOpts, textVal);
 
         if (q.getMinSelection() != null && !selectedOpts.isEmpty() && selectedOpts.size() < q.getMinSelection()) {
             throw new InvalidQuestionnaireException(
@@ -207,6 +215,67 @@ public class FeedbackValidator {
                 boolean childVisible = child.getTicketFor() == null || child.getTicketFor().isEmpty()
                         || child.getTicketFor().stream().anyMatch(selectedOpts::contains);
                 validateQuestionTree(child, childVisible, selectedOptionsByQuestion, textAnswersByQuestion);
+            }
+        }
+    }
+
+    private void validateAnswerByType(FeedbackQuestion q, List<Long> selectedOpts, String textVal) {
+        String type = q.getAnswerType().toUpperCase();
+        if (FeedbackUtil.isOptionBasedType(type)) {
+            if (!selectedOpts.isEmpty()) {
+                Set<Long> validIds = extractOptionIds(q.getOption());
+                for (Long optId : selectedOpts) {
+                    if (!validIds.contains(optId)) {
+                        throw new InvalidQuestionnaireException(
+                                "Invalid optionId " + optId + " for question: " + q.getQuestion());
+                    }
+                }
+                if (!"MULTIPLE_SELECT".equals(type) && selectedOpts.size() > 1) {
+                    throw new InvalidQuestionnaireException(
+                            "Question '" + q.getQuestion() + "' allows only a single selection.");
+                }
+            }
+            return;
+        }
+
+        if (textVal == null || textVal.isBlank()) {
+            return;
+        }
+
+        switch (type) {
+            case "NUMBER" -> {
+                try {
+                    Double.parseDouble(textVal.trim());
+                } catch (NumberFormatException e) {
+                    throw new InvalidQuestionnaireException("Invalid number format for question: " + q.getQuestion());
+                }
+            }
+            case "DATE" -> {
+                try {
+                    LocalDate.parse(textVal.trim());
+                } catch (Exception e) {
+                    throw new InvalidQuestionnaireException("Invalid date format (expected YYYY-MM-DD) for question: " + q.getQuestion());
+                }
+            }
+            case "TIME" -> {
+                try {
+                    LocalTime.parse(textVal.trim());
+                } catch (Exception e) {
+                    throw new InvalidQuestionnaireException("Invalid time format (expected HH:MM[:SS]) for question: " + q.getQuestion());
+                }
+            }
+            case "STAR_RATING" -> {
+                try {
+                    int rating = Integer.parseInt(textVal.trim());
+                    if (rating < 1 || rating > 5) {
+                        throw new InvalidQuestionnaireException("Star rating must be between 1 and 5 for question: " + q.getQuestion());
+                    }
+                } catch (NumberFormatException e) {
+                    throw new InvalidQuestionnaireException("Invalid star rating for question: " + q.getQuestion());
+                }
+            }
+            default -> {
+                // TEXT_FIELD, TEXT_AREA
             }
         }
     }
