@@ -1,38 +1,25 @@
 package com.masterservice.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Builder;
+import lombok.Data;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
-@Getter
-@Setter
+@Data
+@Builder
 public class QuestionnaireResponseDto {
-
     private Long id;
-
-    private String questionnaireCode;
-
     private String questionnaireName;
-
+    private String questionnaireCode;
     private String description;
-
-    private String responseMode;
-
+    private List<String> languages;
     private String status;
-
     private LocalDate startDate;
-
     private LocalDate endDate;
-
-    private boolean allowSingleSubmission;
-
+    private String responseMode;
+    private Boolean allowSingleSubmission;
     private LocalDateTime createdAt;
-
     private LocalDateTime updatedAt;
-    private String instructions;
-    private String welcomeMessage;
-    private String submitSuccessMessage;
-    private String languageCode;
 }

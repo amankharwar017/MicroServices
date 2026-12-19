@@ -1,33 +1,36 @@
-
 package com.masterservice.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Builder;
+import lombok.Data;
 
-@Getter
-@Setter
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+@Data
+@Builder
 public class QuestionResponseDto {
-
     private Long id;
-
-    private Long questionnaireId;
-    private Long sectionId;
-    private Long parentQuestionId;
-
-    private String questionText;
-    private String questionType;
-    private Integer questionLevel;
-
-    private boolean mandatory;
-
-    private String helperText;
+    private String answerType;
+    private List<QuestionResponseDto> feedbackSubQuestion;
+    private Boolean mandatory;
+    private String moduleName;
+    private List<Map<String, Object>> option;
+    private String question;
+    private String questionName;
+    private Map<String, Object> showHide;
+    private List<Long> ticketFor;
+    private String description;
     private String placeholder;
     private String defaultValue;
-
-    private Integer displayOrder;
     private Integer minSelection;
     private Integer maxSelection;
-
-    private String validationConfig;
-    private boolean active;
+    private Map<String, Object> validationRules;
+    private Integer displayOrder;
+    private Long parentQuestionId;
+    private Long sectionId;
+    private Map<String, Object> translations;
+    private String status;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

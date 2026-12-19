@@ -1,46 +1,63 @@
 package com.masterservice.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "feedback_submission")
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class FeedbackSubmission {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invitation_id", nullable = false, unique = true)
-    private FeedbackInvitation invitation;
-
+    @NotNull(message = "Questionnaire is required")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "questionnaire_id", nullable = false)
+    @JsonIgnore
     private Questionnaire questionnaire;
 
-    @Column(name = "respondent_name", length = 150)
-    private String respondentName;
+    @NotNull(message = "Invitation is required")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "invitation_id", nullable = false)
+    @JsonIgnore
+    private FeedbackInvitation invitation;
 
-    @Column(name = "respondent_email", length = 150)
-    private String respondentEmail;
+    @NotBlank(message = "Recipient email is required")
+    @Email(message = "Invalid recipient email format")
+    @Column(nullable = false, length = 200)
+    private String recipientEmail;
 
-    @Column(name = "language_code", length = 10)
-    private String languageCode;
+    @NotBlank(message = "Selected language is required")
+    @Column(nullable = false, length = 20)
+    private String selectedLanguage;
 
-    @Column(name = "started_at")
-    private LocalDateTime startedAt;
-
-    @Column(name = "submitted_at")
+    @CreationTimestamp
+    @Column(updatable = false)
     private LocalDateTime submittedAt;
 
-    @Column(name = "ip_address", length = 50)
-    private String ipAddress;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "JSON")
+    private Map<String, Object> questionSnapshot;
 
-    @Column(name = "completion_status", nullable = false, length = 20)
-    private String completionStatus = "IN_PROGRESS";
+    @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<FeedbackAnswer> answers = new ArrayList<>();
 }

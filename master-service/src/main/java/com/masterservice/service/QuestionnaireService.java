@@ -3,89 +3,97 @@ package com.masterservice.service;
 import com.masterservice.dto.QuestionnaireRequestDto;
 import com.masterservice.dto.QuestionnaireResponseDto;
 import com.masterservice.entity.Questionnaire;
-import com.masterservice.exception.QuestionHierarchyException;
-import com.masterservice.exception.QuestionnaireCodeAlreadyExistsException;
-import com.masterservice.exception.QuestionnaireNotFoundException;
+import com.masterservice.exception.DuplicateResourceException;
+import com.masterservice.exception.ResourceNotFoundException;
 import com.masterservice.repository.QuestionnaireRepository;
-import jakarta.transaction.Transactional;
+import com.masterservice.util.FeedbackUtil;
+import com.masterservice.validator.FeedbackValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class QuestionnaireService {
 
     private final QuestionnaireRepository questionnaireRepository;
+    private final FeedbackValidator feedbackValidator;
 
-    private String validateResponseMode(String responseMode) {
-        if (responseMode == null || responseMode.isBlank()) {
-            return "STEP_BY_STEP";
+    @Transactional
+    public ResponseEntity<QuestionnaireResponseDto> createQuestionnaire(QuestionnaireRequestDto dto) {
+        if (questionnaireRepository.existsByQuestionnaireCode(dto.getQuestionnaireCode())) {
+            throw new DuplicateResourceException("Questionnaire code already exists: " + dto.getQuestionnaireCode());
         }
-        String mode = responseMode.trim().toUpperCase(Locale.ROOT);
-        if (!List.of("STEP_BY_STEP", "ALL_QUESTIONS", "SECTION_WISE").contains(mode)) {
-            throw new QuestionHierarchyException("Invalid response mode: " + responseMode);
-        }
-        return mode;
-    }
 
-    public QuestionnaireResponseDto createQuestionnaire(QuestionnaireRequestDto request) {
-        if (questionnaireRepository.existsByQuestionnaireCode(request.getQuestionnaireCode())) {
-            throw new QuestionnaireCodeAlreadyExistsException("Questionnaire code already exists: " + request.getQuestionnaireCode());
-        }
-        request.setResponseMode(validateResponseMode(request.getResponseMode()));
         Questionnaire questionnaire = new Questionnaire();
-        BeanUtils.copyProperties(request, questionnaire);
-        questionnaire.setCreatedAt(LocalDateTime.now());
-        Questionnaire savedQuestionnaire = questionnaireRepository.save(questionnaire);
-        QuestionnaireResponseDto response = new QuestionnaireResponseDto();
-        BeanUtils.copyProperties(savedQuestionnaire, response);
+        BeanUtils.copyProperties(dto, questionnaire);
+        questionnaire.setStatus(dto.getStatus() != null ? dto.getStatus().toUpperCase() : FeedbackUtil.statusActive());
+        questionnaire.setResponseMode(dto.getResponseMode() != null ? dto.getResponseMode().toUpperCase() : "ALL_QUESTIONS");
 
-        return response;
+        feedbackValidator.validateQuestionnaire(questionnaire);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(questionnaireRepository.save(questionnaire)));
     }
 
-    public List<QuestionnaireResponseDto> getAllQuestionnaires() {
-        return questionnaireRepository.findAll().stream().map(questionnaire -> {
-            QuestionnaireResponseDto response = new QuestionnaireResponseDto();
-            BeanUtils.copyProperties(questionnaire, response);
-            return response;
-        }).toList();
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<QuestionnaireResponseDto>> getAllQuestionnaires() {
+        return ResponseEntity.ok(questionnaireRepository.findAll().stream()
+                .map(this::toDto)
+                .toList());
     }
 
-    public QuestionnaireResponseDto getQuestionnaireById(Long id) {
-        Questionnaire questionnaire = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found with ID: " + id));
-        QuestionnaireResponseDto response = new QuestionnaireResponseDto();
-        BeanUtils.copyProperties(questionnaire, response);
-        return response;
+    @Transactional(readOnly = true)
+    public ResponseEntity<QuestionnaireResponseDto> getQuestionnaireById(Long id) {
+        return ResponseEntity.ok(toDto(findById(id)));
     }
 
-    public QuestionnaireResponseDto updateQuestionnaire(Long id, QuestionnaireRequestDto request) {
-        Questionnaire questionnaire = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found with ID: " + id));
-        if (questionnaireRepository.existsByQuestionnaireCodeAndIdNot(request.getQuestionnaireCode(), id)) {
-            throw new QuestionnaireCodeAlreadyExistsException("Questionnaire code already exists: " + request.getQuestionnaireCode());
+    @Transactional
+    public ResponseEntity<QuestionnaireResponseDto> updateQuestionnaire(Long id, QuestionnaireRequestDto dto) {
+        Questionnaire existing = findById(id);
+        if (!existing.getQuestionnaireCode().equals(dto.getQuestionnaireCode())
+                && questionnaireRepository.existsByQuestionnaireCode(dto.getQuestionnaireCode())) {
+            throw new DuplicateResourceException("Questionnaire code already exists: " + dto.getQuestionnaireCode());
         }
-        if (request.getResponseMode() != null && !request.getResponseMode().isBlank()) {
-            request.setResponseMode(validateResponseMode(request.getResponseMode()));
-        }
-        BeanUtils.copyProperties(request, questionnaire);
-        questionnaire.setUpdatedAt(LocalDateTime.now());
-        Questionnaire updatedQuestionnaire = questionnaireRepository.save(questionnaire);
-        QuestionnaireResponseDto response = new QuestionnaireResponseDto();
-        BeanUtils.copyProperties(updatedQuestionnaire, response);
 
-        return response;
+        BeanUtils.copyProperties(dto, existing, "id", "createdAt", "updatedAt", "sections");
+        if (dto.getStatus() != null) {
+            existing.setStatus(dto.getStatus().toUpperCase());
+        }
+        if (dto.getResponseMode() != null) {
+            existing.setResponseMode(dto.getResponseMode().toUpperCase());
+        }
+
+        feedbackValidator.validateQuestionnaire(existing);
+        return ResponseEntity.ok(toDto(questionnaireRepository.save(existing)));
     }
 
-    public void deleteQuestionnaire(Long id) {
-        Questionnaire questionnaire = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found with ID: " + id));
-        questionnaireRepository.delete(questionnaire);
+    @Transactional
+    public ResponseEntity<QuestionnaireResponseDto> updateLanguages(Long id, List<String> languages) {
+        Questionnaire existing = findById(id);
+        existing.setLanguages(languages);
+        feedbackValidator.validateQuestionnaire(existing);
+        return ResponseEntity.ok(toDto(questionnaireRepository.save(existing)));
+    }
+
+    @Transactional
+    public ResponseEntity<Void> deleteQuestionnaire(Long id) {
+        Questionnaire existing = findById(id);
+        questionnaireRepository.delete(existing);
+        return ResponseEntity.noContent().build();
+    }
+
+    public Questionnaire findById(Long id) {
+        return questionnaireRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Questionnaire not found with id: " + id));
+    }
+
+    private QuestionnaireResponseDto toDto(Questionnaire q) {
+        QuestionnaireResponseDto dto = QuestionnaireResponseDto.builder().build();
+        BeanUtils.copyProperties(q, dto);
+        return dto;
     }
 }

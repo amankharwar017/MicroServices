@@ -4,3 +4,10 @@ spring:
 
   config:
     import: "configserver:https://config-server-2pkz.onrender.com"
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+    import: "configserver:http://localhost:8888"

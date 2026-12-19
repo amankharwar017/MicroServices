@@ -1,15 +1,21 @@
 package com.masterservice.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Builder;
+import lombok.Data;
 
-@Getter
-@Setter
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@Builder
 public class SectionResponseDto {
     private Long id;
     private Long questionnaireId;
     private String sectionName;
     private String description;
     private Integer displayOrder;
-    private boolean active;
+    private String status;
+    private List<QuestionResponseDto> questions;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

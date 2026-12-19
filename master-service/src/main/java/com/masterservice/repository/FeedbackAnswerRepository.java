@@ -1,10 +1,10 @@
-
 package com.masterservice.repository;
 
 import com.masterservice.entity.FeedbackAnswer;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-@Repository
+import java.util.List;
+
 public interface FeedbackAnswerRepository extends JpaRepository<FeedbackAnswer, Long> {
+    List<FeedbackAnswer> findBySubmissionId(Long submissionId);
 }

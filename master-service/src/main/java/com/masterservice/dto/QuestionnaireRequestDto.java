@@ -1,27 +1,31 @@
 package com.masterservice.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 
-@Getter
-@Setter
+@Data
 public class QuestionnaireRequestDto {
-
-    private String questionnaireCode;
-
+    @NotBlank(message = "Questionnaire name is required")
     private String questionnaireName;
+
+    @NotBlank(message = "Questionnaire code is required")
+    private String questionnaireCode;
 
     private String description;
 
-    private String responseMode = "STEP_BY_STEP";
+    @NotEmpty(message = "At least one language is required")
+    private List<String> languages;
 
-    private String status = "DRAFT";
-
+    private String status = "ACTIVE";
     private LocalDate startDate;
-
     private LocalDate endDate;
+    private String responseMode = "ALL_QUESTIONS";
 
-    private boolean allowSingleSubmission = true;
+    @NotNull(message = "allowSingleSubmission is required")
+    private Boolean allowSingleSubmission = true;
 }

@@ -1,17 +1,24 @@
 package com.masterservice.validator;
 
+import com.masterservice.dto.LanguageConfig;
 import com.masterservice.dto.QuestionConditionRequestDto;
 import com.masterservice.dto.QuestionRequestDto;
 import com.masterservice.entity.Question;
 import com.masterservice.entity.QuestionOption;
+import com.masterservice.entity.Questionnaire;
 import com.masterservice.exception.QuestionHierarchyException;
+import com.masterservice.exception.QuestionnaireNotFoundException;
 import com.masterservice.repository.QuestionOptionRepository;
+import com.masterservice.repository.QuestionnaireRepository;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -34,10 +41,73 @@ public class QuestionValidator {
             "NOT_CONTAINS"
     );
 
-    private final QuestionOptionRepository questionOptionRepository;
+    private static final Set<String> SUPPORTED_LANGUAGE_CODES = Set.of(Locale.getISOLanguages());
 
-    public QuestionValidator(QuestionOptionRepository questionOptionRepository) {
+    private final QuestionOptionRepository questionOptionRepository;
+    private final QuestionnaireRepository questionnaireRepository;
+
+    public QuestionValidator(QuestionOptionRepository questionOptionRepository,
+                             QuestionnaireRepository questionnaireRepository) {
         this.questionOptionRepository = questionOptionRepository;
+        this.questionnaireRepository = questionnaireRepository;
+    }
+
+    public List<LanguageConfig> validateAndNormalizeLanguages(List<LanguageConfig> languages) {
+        if (languages == null || languages.isEmpty()) {
+            return new ArrayList<>();
+        }
+        Set<String> seenCodes = new HashSet<>();
+        int defaultCount = 0;
+        List<LanguageConfig> normalized = new ArrayList<>();
+
+        for (LanguageConfig lang : languages) {
+            if (lang == null) {
+                throw new QuestionHierarchyException("Language configuration entry cannot be null");
+            }
+            if (lang.getLanguageCode() == null || lang.getLanguageCode().isBlank()) {
+                throw new QuestionHierarchyException("Language code is required");
+            }
+            if (lang.getLanguageName() == null || lang.getLanguageName().isBlank()) {
+                throw new QuestionHierarchyException("Language name is required");
+            }
+            String code = lang.getLanguageCode().trim().toLowerCase(Locale.ROOT);
+            if (!SUPPORTED_LANGUAGE_CODES.contains(code)) {
+                throw new QuestionHierarchyException("Unsupported language code: " + lang.getLanguageCode());
+            }
+            if (!seenCodes.add(code)) {
+                throw new QuestionHierarchyException("Duplicate language code: " + code);
+            }
+            if (lang.isDefaultLanguage()) {
+                defaultCount++;
+            }
+            normalized.add(new LanguageConfig(
+                    code,
+                    lang.getLanguageName().trim(),
+                    lang.isDefaultLanguage(),
+                    lang.getInstructions(),
+                    lang.getWelcomeMessage(),
+                    lang.getSubmitSuccessMessage()
+            ));
+        }
+
+        if (defaultCount != 1) {
+            throw new QuestionHierarchyException("Exactly one default language must be configured");
+        }
+        return normalized;
+    }
+
+    public boolean isLanguageConfigured(Long questionnaireId, String languageCode) {
+        if (languageCode == null || languageCode.isBlank()) {
+            return false;
+        }
+        String normalizedCode = languageCode.trim().toLowerCase(Locale.ROOT);
+        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId)
+                .orElseThrow(() -> new QuestionnaireNotFoundException("Questionnaire not found with ID: " + questionnaireId));
+        if (questionnaire.getLanguages() == null) {
+            return false;
+        }
+        return questionnaire.getLanguages().stream()
+                .anyMatch(lang -> normalizedCode.equalsIgnoreCase(lang.getLanguageCode()));
     }
 
     public String validateQuestionType(String questionType) {
@@ -106,7 +176,6 @@ public class QuestionValidator {
     }
 
 
-
     public void validateConditionValue(Question sourceQuestion, String conditionOperator, String conditionValue) {
         if (sourceQuestion == null
                 || sourceQuestion.getQuestionType() == null
@@ -131,12 +200,15 @@ public class QuestionValidator {
         }
         try {
             switch (type) {
-                case "DATE": LocalDate.parse(value);
+                case "DATE":
+                    LocalDate.parse(value);
                     break;
-                case "TIME": LocalTime.parse(value);
+                case "TIME":
+                    LocalTime.parse(value);
                     break;
                 case "NUMBER":
-                case "STAR_RATING": BigDecimal number = new BigDecimal(value);
+                case "STAR_RATING":
+                    BigDecimal number = new BigDecimal(value);
                     if (number.compareTo(BigDecimal.ZERO) < 0) {
                         throw new QuestionHierarchyException("Condition value cannot be negative");
                     }
@@ -169,7 +241,8 @@ public class QuestionValidator {
                 case "TEXTAREA":
                     break;
 
-                default: throw new QuestionHierarchyException("Unsupported question type for conditions: " + type);
+                default:
+                    throw new QuestionHierarchyException("Unsupported question type for conditions: " + type);
             }
         } catch (DateTimeParseException | NumberFormatException ex) {
             throw new QuestionHierarchyException("Invalid condition value for question type: " + type);
@@ -182,7 +255,6 @@ public class QuestionValidator {
             throw new QuestionHierarchyException("Circular question dependency is not allowed");
         }
     }
-
 
 
 }

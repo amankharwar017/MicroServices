@@ -1,30 +1,41 @@
 package com.masterservice.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
-@Getter
-@Setter
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Data
 public class QuestionRequestDto {
-
-    private Long questionnaireId;
+    @NotNull(message = "Section ID is required")
     private Long sectionId;
+
     private Long parentQuestionId;
 
-    private String questionText;
-    private String questionType;
-    private Integer questionLevel = 1;
+    @NotBlank(message = "Answer type is required")
+    private String answerType;
 
-    private boolean mandatory = false;
+    private Boolean mandatory = false;
+    private String moduleName;
+    private List<Map<String, Object>> option = new ArrayList<>();
 
-    private String helperText;
+    @NotBlank(message = "Question text is required")
+    private String question;
+
+    private String questionName;
+    private Map<String, Object> showHide = new HashMap<>();
+    private List<Long> ticketFor = new ArrayList<>();
+    private String description;
     private String placeholder;
     private String defaultValue;
-
-    private Integer displayOrder;
     private Integer minSelection;
     private Integer maxSelection;
-
-    private String validationConfig;
-    private boolean active = true;
+    private Map<String, Object> validationRules = new HashMap<>();
+    private Integer displayOrder = 0;
+    private Map<String, Object> translations = new HashMap<>();
+    private String status = "ACTIVE";
 }

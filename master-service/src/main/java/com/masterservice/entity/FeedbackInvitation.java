@@ -1,49 +1,63 @@
 package com.masterservice.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "feedback_invitation")
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class FeedbackInvitation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "Questionnaire is required")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "questionnaire_id", nullable = false)
+    @JsonIgnore
     private Questionnaire questionnaire;
 
-    @Column(name = "recipient_name", length = 150)
-    private String recipientName;
-
-    @Column(name = "recipient_email", nullable = false, length = 150)
+    @NotBlank(message = "Recipient email is required")
+    @Email(message = "Invalid recipient email format")
+    @Column(nullable = false, length = 200)
     private String recipientEmail;
 
-    @Column(name = "secure_token", nullable = false, unique = true, length = 255)
-    private String secureToken;
+    @NotBlank(message = "Unique token is required")
+    @Column(nullable = false, unique = true, length = 128)
+    private String uniqueToken;
 
-    // PENDING, SENT, FAILED, SUBMITTED
+    @NotBlank(message = "Email subject is required")
+    @Column(nullable = false, length = 255)
+    private String emailSubject;
+
+    @NotBlank(message = "Email message is required")
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String emailMessage;
+
+    @NotBlank(message = "Email status is required")
     @Column(nullable = false, length = 20)
-    private String status = "PENDING";
+    @Builder.Default
+    private String emailStatus = "PENDING";
 
-    @Column(name = "sent_at")
     private LocalDateTime sentAt;
 
-    @Column(name = "expires_at")
-    private LocalDateTime expiresAt;
-
-    @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
-    @Column(name = "failure_reason", columnDefinition = "TEXT")
-    private String failureReason;
+    private LocalDateTime expiresAt;
 
-    @Column(name = "created_at")
+    @CreationTimestamp
+    @Column(updatable = false)
     private LocalDateTime createdAt;
 }

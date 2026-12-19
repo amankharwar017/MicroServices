@@ -4,96 +4,62 @@ import com.masterservice.dto.ErrorResponseDto;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(QuestionnaireCodeAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponseDto> handleQuestionnaireCodeAlreadyExists(QuestionnaireCodeAlreadyExistsException ex, HttpServletRequest request) {
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
+        return buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI());
+    }
 
-        ErrorResponseDto response = new ErrorResponseDto(
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ErrorResponseDto> handleDuplicate(DuplicateResourceException ex, HttpServletRequest request) {
+        return buildError(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler({
+            InvalidQuestionnaireException.class,
+            InvalidQuestionConfigurationException.class,
+            InvalidInvitationException.class
+    })
+    public ResponseEntity<ErrorResponseDto> handleBadRequest(RuntimeException ex, HttpServletRequest request) {
+        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(FeedbackAlreadySubmittedException.class)
+    public ResponseEntity<ErrorResponseDto> handleAlreadySubmitted(FeedbackAlreadySubmittedException ex, HttpServletRequest request) {
+        return buildError(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponseDto> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .map(FieldError::getDefaultMessage)
+                .collect(Collectors.joining("; "));
+        return buildError(HttpStatus.BAD_REQUEST, message, request.getRequestURI());
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponseDto> handleGeneric(Exception ex, HttpServletRequest request) {
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred: " + ex.getMessage(), request.getRequestURI());
+    }
+
+    private ResponseEntity<ErrorResponseDto> buildError(HttpStatus status, String message, String path) {
+        ErrorResponseDto error = new ErrorResponseDto(
                 LocalDateTime.now(),
-                HttpStatus.CONFLICT.value(),
-                HttpStatus.CONFLICT.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI()
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                path
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
-    }
-
-    @ExceptionHandler(QuestionnaireNotFoundException.class)
-    public ResponseEntity<ErrorResponseDto> handleQuestionnaireNotFound(QuestionnaireNotFoundException ex, HttpServletRequest request) {
-
-        ErrorResponseDto response = new ErrorResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.NOT_FOUND.value(),
-                HttpStatus.NOT_FOUND.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
-    }
-
-    @ExceptionHandler(QuestionNotFoundException.class)
-    public ResponseEntity<ErrorResponseDto> handleQuestionNotFound(
-            QuestionNotFoundException ex, HttpServletRequest request) {
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new ErrorResponseDto(
-                        LocalDateTime.now(),
-                        404,
-                        "Not Found",
-                        ex.getMessage(),
-                        request.getRequestURI()
-                )
-        );
-    }
-
-    @ExceptionHandler(SectionNotFoundException.class)
-    public ResponseEntity<ErrorResponseDto> handleSectionNotFound(
-            SectionNotFoundException ex, HttpServletRequest request) {
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new ErrorResponseDto(
-                        LocalDateTime.now(),
-                        404,
-                        "Not Found",
-                        ex.getMessage(),
-                        request.getRequestURI()
-                )
-        );
-    }
-
-    @ExceptionHandler(QuestionHierarchyException.class)
-    public ResponseEntity<ErrorResponseDto> handleQuestionHierarchy(
-            QuestionHierarchyException ex, HttpServletRequest request) {
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                new ErrorResponseDto(
-                        LocalDateTime.now(),
-                        400,
-                        "Bad Request",
-                        ex.getMessage(),
-                        request.getRequestURI()
-                )
-        );
-    }
-
-    @ExceptionHandler(QuestionOptionNotFoundException.class)
-    public ResponseEntity<ErrorResponseDto> handleQuestionOptionNotFound(QuestionOptionNotFoundException ex, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new ErrorResponseDto(
-                        LocalDateTime.now(),
-                        404,
-                        "Not Found",
-                        ex.getMessage(),
-                        request.getRequestURI()
-                )
-        );
+        return ResponseEntity.status(status).body(error);
     }
 }

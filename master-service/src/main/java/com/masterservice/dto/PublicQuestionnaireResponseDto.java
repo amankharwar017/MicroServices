@@ -1,20 +1,20 @@
-
 package com.masterservice.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Builder;
+import lombok.Data;
 
 import java.util.List;
 
-@Getter
-@Setter
+@Data
+@Builder
 public class PublicQuestionnaireResponseDto {
-
-    private QuestionnaireResponseDto questionnaire;
-
-    private List<QuestionResponseDto> questions;
-
-    private List<QuestionOptionResponseDto> options;
-
+    private Long questionnaireId;
+    private String questionnaireName;
+    private String questionnaireCode;
+    private String description;
+    private List<String> languages;
+    private String responseMode;
+    private Boolean allowSingleSubmission;
+    private String recipientEmail;
     private List<SectionResponseDto> sections;
 }
