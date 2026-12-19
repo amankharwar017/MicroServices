@@ -59,7 +59,7 @@ public class FeedbackActivityService {
 
         List<QuestionAnswerNodeDto> hierarchy = new ArrayList<>();
         for (QuestionSection section : submission.getQuestionnaire().getSections()) {
-            for (FeedbackQuestion q : section.getQuestions()) {
+            for (Question q : section.getQuestions()) {
                 if (q.getParentQuestion() == null) {
                     hierarchy.add(buildNode(q, answerMap));
                 }
@@ -79,7 +79,7 @@ public class FeedbackActivityService {
                 .build());
     }
 
-    private QuestionAnswerNodeDto buildNode(FeedbackQuestion q, Map<Long, FeedbackAnswer> answerMap) {
+    private QuestionAnswerNodeDto buildNode(Question q, Map<Long, FeedbackAnswer> answerMap) {
         FeedbackAnswer ans = answerMap.get(q.getId());
         List<QuestionAnswerNodeDto> subNodes = q.getFeedbackSubQuestion() == null
                 ? List.of()

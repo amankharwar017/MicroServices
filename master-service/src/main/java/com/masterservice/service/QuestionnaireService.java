@@ -29,12 +29,9 @@ public class QuestionnaireService {
         if (questionnaireRepository.existsByQuestionnaireCode(dto.getQuestionnaireCode())) {
             throw new DuplicateResourceException("Questionnaire code already exists: " + dto.getQuestionnaireCode());
         }
-
         Questionnaire questionnaire = new Questionnaire();
         BeanUtils.copyProperties(dto, questionnaire);
-        questionnaire.setStatus(dto.getStatus() != null ? dto.getStatus().toUpperCase() : FeedbackUtil.statusActive());
         questionnaire.setResponseMode(dto.getResponseMode() != null ? dto.getResponseMode().toUpperCase() : "ALL_QUESTIONS");
-
         feedbackValidator.validateQuestionnaire(questionnaire);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(questionnaireRepository.save(questionnaire)));
     }
@@ -60,9 +57,6 @@ public class QuestionnaireService {
         }
 
         BeanUtils.copyProperties(dto, existing, "id", "createdAt", "updatedAt", "sections");
-        if (dto.getStatus() != null) {
-            existing.setStatus(dto.getStatus().toUpperCase());
-        }
         if (dto.getResponseMode() != null) {
             existing.setResponseMode(dto.getResponseMode().toUpperCase());
         }

@@ -1,9 +1,11 @@
 package com.masterservice.dto;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 public class QuestionOrderRequestDto {
     @NotNull(message = "ID is required")
     private Long id;

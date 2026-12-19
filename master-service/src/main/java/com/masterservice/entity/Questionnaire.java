@@ -49,10 +49,9 @@ public class Questionnaire {
     @Builder.Default
     private List<String> languages = new ArrayList<>();
 
-    @NotBlank(message = "Status is required")
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     @Builder.Default
-    private String status = "ACTIVE";
+    private boolean status = true;
 
     private LocalDate startDate;
 
@@ -63,10 +62,9 @@ public class Questionnaire {
     @Builder.Default
     private String responseMode = "ALL_QUESTIONS";
 
-    @NotNull(message = "allowSingleSubmission is required")
     @Column(nullable = false)
     @Builder.Default
-    private Boolean allowSingleSubmission = true;
+    private boolean allowSingleSubmission = true;
 
     @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")

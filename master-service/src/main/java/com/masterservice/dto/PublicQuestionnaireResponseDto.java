@@ -1,11 +1,13 @@
 package com.masterservice.dto;
 
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.List;
 
-@Data
+@Getter
+@Setter
 @Builder
 public class PublicQuestionnaireResponseDto {
     private Long questionnaireId;
@@ -14,7 +16,7 @@ public class PublicQuestionnaireResponseDto {
     private String description;
     private List<String> languages;
     private String responseMode;
-    private Boolean allowSingleSubmission;
+    private boolean allowSingleSubmission;
     private String recipientEmail;
     private List<SectionResponseDto> sections;
 }

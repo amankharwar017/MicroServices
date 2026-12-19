@@ -47,16 +47,15 @@ public class QuestionSection {
     @Builder.Default
     private Integer displayOrder = 0;
 
-    @NotBlank(message = "Status is required")
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     @Builder.Default
-    private String status = "ACTIVE";
+    private boolean status = true;
 
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     @JsonIgnore
     @Builder.Default
-    private List<FeedbackQuestion> questions = new ArrayList<>();
+    private List<Question> questions = new ArrayList<>();
 
     @CreationTimestamp
     @Column(updatable = false)

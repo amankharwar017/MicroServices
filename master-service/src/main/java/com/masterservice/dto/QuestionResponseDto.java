@@ -1,19 +1,21 @@
 package com.masterservice.dto;
 
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-@Data
+@Getter
+@Setter
 @Builder
 public class QuestionResponseDto {
     private Long id;
     private String answerType;
     private List<QuestionResponseDto> feedbackSubQuestion;
-    private Boolean mandatory;
+    private boolean mandatory;
     private String moduleName;
     private List<Map<String, Object>> option;
     private String question;
@@ -30,7 +32,7 @@ public class QuestionResponseDto {
     private Long parentQuestionId;
     private Long sectionId;
     private Map<String, Object> translations;
-    private String status;
+    private boolean status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

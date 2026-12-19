@@ -29,16 +29,10 @@ public class SectionService {
     @Transactional
     public ResponseEntity<SectionResponseDto> createSection(SectionRequestDto dto) {
         Questionnaire questionnaire = questionnaireService.findById(dto.getQuestionnaireId());
-        String status = dto.getStatus() != null ? dto.getStatus().toUpperCase() : FeedbackUtil.statusActive();
-        if (!FeedbackUtil.isValidStatus(status)) {
-            throw new InvalidQuestionnaireException("Invalid section status: " + status);
-        }
-
         QuestionSection section = new QuestionSection();
         BeanUtils.copyProperties(dto, section);
         section.setQuestionnaire(questionnaire);
         section.setDisplayOrder(dto.getDisplayOrder() != null ? dto.getDisplayOrder() : 0);
-        section.setStatus(status);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(sectionRepository.save(section), false));
     }
@@ -64,13 +58,7 @@ public class SectionService {
         if (dto.getDisplayOrder() != null) {
             existing.setDisplayOrder(dto.getDisplayOrder());
         }
-        if (dto.getStatus() != null) {
-            String status = dto.getStatus().toUpperCase();
-            if (!FeedbackUtil.isValidStatus(status)) {
-                throw new InvalidQuestionnaireException("Invalid section status: " + status);
-            }
-            existing.setStatus(status);
-        }
+        existing.setStatus(dto.isStatus());
         return ResponseEntity.ok(toDto(sectionRepository.save(existing), false));
     }
 

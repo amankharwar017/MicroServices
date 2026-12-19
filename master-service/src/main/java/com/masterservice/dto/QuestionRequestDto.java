@@ -2,14 +2,16 @@ package com.masterservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Data
+@Getter
+@Setter
 public class QuestionRequestDto {
     @NotNull(message = "Section ID is required")
     private Long sectionId;
@@ -19,7 +21,7 @@ public class QuestionRequestDto {
     @NotBlank(message = "Answer type is required")
     private String answerType;
 
-    private Boolean mandatory = false;
+    private boolean mandatory = false;
     private String moduleName;
     private List<Map<String, Object>> option = new ArrayList<>();
 
@@ -37,5 +39,5 @@ public class QuestionRequestDto {
     private Map<String, Object> validationRules = new HashMap<>();
     private Integer displayOrder = 0;
     private Map<String, Object> translations = new HashMap<>();
-    private String status = "ACTIVE";
+    private boolean status = true;
 }

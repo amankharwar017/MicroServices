@@ -25,7 +25,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class FeedbackQuestion {
+public class Question {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,10 +35,9 @@ public class FeedbackQuestion {
     @Column(nullable = false, length = 50)
     private String answerType;
 
-    @NotNull(message = "Mandatory flag is required")
     @Column(nullable = false)
     @Builder.Default
-    private Boolean mandatory = false;
+    private boolean mandatory = false;
 
     @Size(max = 100, message = "Module name must not exceed 100 characters")
     @Column(length = 100)
@@ -97,12 +96,12 @@ public class FeedbackQuestion {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_question_id")
     @JsonIgnore
-    private FeedbackQuestion parentQuestion;
+    private Question parentQuestion;
 
     @OneToMany(mappedBy = "parentQuestion", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     @Builder.Default
-    private List<FeedbackQuestion> feedbackSubQuestion = new ArrayList<>();
+    private List<Question> feedbackSubQuestion = new ArrayList<>();
 
     @NotNull(message = "Section is required")
     @ManyToOne(fetch = FetchType.LAZY)
@@ -115,10 +114,9 @@ public class FeedbackQuestion {
     @Builder.Default
     private Map<String, Object> translations = new HashMap<>();
 
-    @NotBlank(message = "Status is required")
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     @Builder.Default
-    private String status = "ACTIVE";
+    private boolean status = true;
 
     @CreationTimestamp
     @Column(updatable = false)

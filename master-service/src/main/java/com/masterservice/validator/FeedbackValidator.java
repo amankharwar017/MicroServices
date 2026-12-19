@@ -14,9 +14,6 @@ import java.util.*;
 public class FeedbackValidator {
 
     public void validateQuestionnaire(Questionnaire q) {
-        if (!FeedbackUtil.isValidStatus(q.getStatus())) {
-            throw new InvalidQuestionnaireException("Invalid questionnaire status: " + q.getStatus());
-        }
         if (!FeedbackUtil.isValidResponseMode(q.getResponseMode())) {
             throw new InvalidQuestionnaireException("Invalid response mode: " + q.getResponseMode());
         }
@@ -33,17 +30,14 @@ public class FeedbackValidator {
         }
     }
 
-    public void validateQuestion(FeedbackQuestion question, FeedbackQuestion parent, List<String> supportedLanguages) {
+    public void validateQuestion(Question question, Question parent, List<String> supportedLanguages) {
         if (!FeedbackUtil.isValidAnswerType(question.getAnswerType())) {
             throw new InvalidQuestionConfigurationException("Unsupported answer type: " + question.getAnswerType());
-        }
-        if (!FeedbackUtil.isValidStatus(question.getStatus())) {
-            throw new InvalidQuestionConfigurationException("Invalid question status: " + question.getStatus());
         }
 
         // Validate 3-level max depth (1 = Main, 2 = Sub, 3 = Sub-Sub)
         int depth = 1;
-        FeedbackQuestion current = parent;
+        Question current = parent;
         while (current != null) {
             depth++;
             if (depth > FeedbackUtil.maxQuestionDepth()) {
@@ -93,7 +87,6 @@ public class FeedbackValidator {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void validateOptions(List<Map<String, Object>> options, List<String> supportedLanguages) {
         Set<Long> seenIds = new HashSet<>();
         for (Map<String, Object> opt : options) {
@@ -136,7 +129,7 @@ public class FeedbackValidator {
 
     public void validateInvitationForAccess(FeedbackInvitation invitation) {
         Questionnaire q = invitation.getQuestionnaire();
-        if (!FeedbackUtil.statusActive().equalsIgnoreCase(q.getStatus())) {
+        if (!q.isStatus()) {
             throw new InvalidInvitationException("This questionnaire is currently inactive.");
         }
         LocalDate today = LocalDate.now();
@@ -149,7 +142,7 @@ public class FeedbackValidator {
         if (invitation.getExpiresAt() != null && LocalDateTime.now().isAfter(invitation.getExpiresAt())) {
             throw new InvalidInvitationException("This invitation link has expired.");
         }
-        if (Boolean.TRUE.equals(q.getAllowSingleSubmission())
+        if (q.isAllowSingleSubmission()
                 && FeedbackUtil.emailSubmitted().equalsIgnoreCase(invitation.getEmailStatus())) {
             throw new FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
         }
@@ -164,10 +157,10 @@ public class FeedbackValidator {
 
         Set<Long> validActiveQuestionIds = new HashSet<>();
         for (QuestionSection section : questionnaire.getSections()) {
-            if (!FeedbackUtil.statusActive().equalsIgnoreCase(section.getStatus())) {
+            if (!section.isStatus()) {
                 continue;
             }
-            for (FeedbackQuestion mainQ : section.getQuestions()) {
+            for (Question mainQ : section.getQuestions()) {
                 if (mainQ.getParentQuestion() == null) {
                     collectActiveQuestionIds(mainQ, validActiveQuestionIds);
                 }
@@ -185,30 +178,30 @@ public class FeedbackValidator {
         }
 
         for (QuestionSection section : questionnaire.getSections()) {
-            if (!FeedbackUtil.statusActive().equalsIgnoreCase(section.getStatus())) {
+            if (!section.isStatus()) {
                 continue;
             }
-            for (FeedbackQuestion mainQ : section.getQuestions()) {
-                if (mainQ.getParentQuestion() == null && FeedbackUtil.statusActive().equalsIgnoreCase(mainQ.getStatus())) {
+            for (Question mainQ : section.getQuestions()) {
+                if (mainQ.getParentQuestion() == null && mainQ.isStatus()) {
                     validateQuestionTree(mainQ, true, selectedOptionsByQuestion, textAnswersByQuestion);
                 }
             }
         }
     }
 
-    private void collectActiveQuestionIds(FeedbackQuestion q, Set<Long> validIds) {
-        if (!FeedbackUtil.statusActive().equalsIgnoreCase(q.getStatus())) {
+    private void collectActiveQuestionIds(Question q, Set<Long> validIds) {
+        if (!q.isStatus()) {
             return;
         }
         validIds.add(q.getId());
         if (q.getFeedbackSubQuestion() != null) {
-            for (FeedbackQuestion child : q.getFeedbackSubQuestion()) {
+            for (Question child : q.getFeedbackSubQuestion()) {
                 collectActiveQuestionIds(child, validIds);
             }
         }
     }
 
-    private void validateQuestionTree(FeedbackQuestion q, boolean isVisible,
+    private void validateQuestionTree(Question q, boolean isVisible,
                                       Map<Long, List<Long>> selectedOptionsByQuestion,
                                       Map<Long, String> textAnswersByQuestion) {
         List<Long> selectedOpts = selectedOptionsByQuestion.getOrDefault(q.getId(), List.of());
@@ -220,14 +213,14 @@ public class FeedbackValidator {
                         "Hidden conditional question must not have answers: " + q.getQuestion());
             }
             if (q.getFeedbackSubQuestion() != null) {
-                for (FeedbackQuestion child : q.getFeedbackSubQuestion()) {
+                for (Question child : q.getFeedbackSubQuestion()) {
                     validateQuestionTree(child, false, selectedOptionsByQuestion, textAnswersByQuestion);
                 }
             }
             return;
         }
 
-        if (Boolean.TRUE.equals(q.getMandatory())) {
+        if (q.isMandatory()) {
             boolean hasOption = !selectedOpts.isEmpty();
             boolean hasText = textVal != null && !textVal.isBlank();
             if (!hasOption && !hasText) {
@@ -247,8 +240,8 @@ public class FeedbackValidator {
         }
 
         if (q.getFeedbackSubQuestion() != null) {
-            for (FeedbackQuestion child : q.getFeedbackSubQuestion()) {
-                if (!FeedbackUtil.statusActive().equalsIgnoreCase(child.getStatus())) {
+            for (Question child : q.getFeedbackSubQuestion()) {
+                if (!child.isStatus()) {
                     continue;
                 }
                 boolean childVisible = child.getTicketFor() == null || child.getTicketFor().isEmpty()
@@ -258,7 +251,7 @@ public class FeedbackValidator {
         }
     }
 
-    private void validateAnswerByType(FeedbackQuestion q, List<Long> selectedOpts, String textVal) {
+    private void validateAnswerByType(Question q, List<Long> selectedOpts, String textVal) {
         String type = q.getAnswerType().toUpperCase();
         if (FeedbackUtil.isOptionBasedType(type)) {
             if (!selectedOpts.isEmpty()) {

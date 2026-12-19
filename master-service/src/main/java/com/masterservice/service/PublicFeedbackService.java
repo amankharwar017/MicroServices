@@ -38,7 +38,7 @@ public class PublicFeedbackService {
         Questionnaire q = invitation.getQuestionnaire();
 
         List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream()
-                .filter(s -> FeedbackUtil.statusActive().equalsIgnoreCase(s.getStatus()))
+                .filter(SectionResponseDto::isStatus)
                 .toList();
 
         return ResponseEntity.ok(PublicQuestionnaireResponseDto.builder()
@@ -48,7 +48,7 @@ public class PublicFeedbackService {
                 .description(q.getDescription())
                 .languages(q.getLanguages())
                 .responseMode(q.getResponseMode())
-                .allowSingleSubmission(q.getAllowSingleSubmission())
+                .allowSingleSubmission(q.isAllowSingleSubmission())
                 .recipientEmail(invitation.getRecipientEmail())
                 .sections(sections)
                 .build());

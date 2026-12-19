@@ -2,9 +2,11 @@ package com.masterservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 public class SectionRequestDto {
     @NotNull(message = "Questionnaire ID is required")
     private Long questionnaireId;
@@ -14,5 +16,5 @@ public class SectionRequestDto {
 
     private String description;
     private Integer displayOrder = 0;
-    private String status = "ACTIVE";
+    private boolean status = true;
 }
