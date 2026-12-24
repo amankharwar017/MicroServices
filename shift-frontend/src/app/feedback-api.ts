@@ -37,49 +37,49 @@ export const parseFeedbackError = (err: unknown, fallback = "Something went wron
 
 // Questionnaires
 export const getQuestionnaires = () =>
-  axiosInstance.get<Questionnaire[]>("/api/admin/questionnaires");
+  axiosInstance.get<Questionnaire[]>("/master/api/admin/questionnaires");
 
 export const createQuestionnaireApi = (dto: QuestionnaireRequest) =>
-  axiosInstance.post<Questionnaire>("/api/admin/questionnaires", dto);
+  axiosInstance.post<Questionnaire>("/master/api/admin/questionnaires", dto);
 
 export const updateQuestionnaireApi = (id: number, dto: QuestionnaireRequest) =>
-  axiosInstance.put<Questionnaire>(`/api/admin/questionnaires/${id}`, dto);
+  axiosInstance.put<Questionnaire>(`/master/api/admin/questionnaires/${id}`, dto);
 
 export const deleteQuestionnaireApi = (id: number) =>
-  axiosInstance.delete<void>(`/api/admin/questionnaires/${id}`);
+  axiosInstance.delete<void>(`/master/api/admin/questionnaires/${id}`);
 
 // Sections
 export const getSectionsByQuestionnaire = (questionnaireId: number) =>
-  axiosInstance.get<Section[]>(`/api/admin/sections/questionnaire/${questionnaireId}`);
+  axiosInstance.get<Section[]>(`/master/api/admin/sections/questionnaire/${questionnaireId}`);
 
 export const createSectionApi = (dto: SectionRequest) =>
-  axiosInstance.post<Section>("/api/admin/sections", dto);
+  axiosInstance.post<Section>("/master/api/admin/sections", dto);
 
 export const updateSectionApi = (id: number, dto: SectionRequest) =>
-  axiosInstance.put<Section>(`/api/admin/sections/${id}`, dto);
+  axiosInstance.put<Section>(`/master/api/admin/sections/${id}`, dto);
 
 export const deleteSectionApi = (id: number) =>
-  axiosInstance.delete<void>(`/api/admin/sections/${id}`);
+  axiosInstance.delete<void>(`/master/api/admin/sections/${id}`);
 
 // Questions
 export const getQuestionsBySection = (sectionId: number) =>
-  axiosInstance.get<Question[]>(`/api/admin/questions/section/${sectionId}`);
+  axiosInstance.get<Question[]>(`/master/api/admin/questions/section/${sectionId}`);
 
 export const createQuestionApi = (dto: QuestionRequest) =>
-  axiosInstance.post<Question>("/api/admin/questions", dto);
+  axiosInstance.post<Question>("/master/api/admin/questions", dto);
 
 export const updateQuestionApi = (id: number, dto: QuestionRequest) =>
-  axiosInstance.put<Question>(`/api/admin/questions/${id}`, dto);
+  axiosInstance.put<Question>(`/master/api/admin/questions/${id}`, dto);
 
 export const deleteQuestionApi = (id: number) =>
-  axiosInstance.delete<void>(`/api/admin/questions/${id}`);
+  axiosInstance.delete<void>(`/master/api/admin/questions/${id}`);
 
 // Email Invitations
 export const sendInvitationsApi = (dto: InvitationRequest) =>
-  axiosInstance.post<Invitation[]>("/api/admin/invitations/send", dto);
+  axiosInstance.post<Invitation[]>("/master/api/admin/invitations/send", dto);
 
 export const resendInvitationApi = (id: number, baseFeedbackUrl?: string) =>
-  axiosInstance.post<Invitation>(`/api/admin/invitations/${id}/resend`, null, {
+  axiosInstance.post<Invitation>(`/master/api/admin/invitations/${id}/resend`, null, {
     params: baseFeedbackUrl ? { baseFeedbackUrl } : undefined,
   });
 
@@ -90,7 +90,7 @@ export const searchInvitationsApi = (params: {
   page?: number;
   size?: number;
 }) =>
-  axiosInstance.get<{ content: Invitation[]; totalElements: number }>("/api/admin/invitations", {
+  axiosInstance.get<{ content: Invitation[]; totalElements: number }>("/master/api/admin/invitations", {
     params,
   });
 
@@ -104,12 +104,12 @@ export const getFeedbackActivityApi = (params: {
   page?: number;
   size?: number;
 }) =>
-  axiosInstance.get<{ content: FeedbackActivity[]; totalElements: number }>("/api/admin/feedback-activity", {
+  axiosInstance.get<{ content: FeedbackActivity[]; totalElements: number }>("/master/api/admin/feedback-activity", {
     params,
   });
 
 export const getFeedbackSubmissionDetailApi = (submissionId: number) =>
-  axiosInstance.get<FeedbackSubmissionDetail>(`/api/admin/feedback-activity/${submissionId}`);
+  axiosInstance.get<FeedbackSubmissionDetail>(`/master/api/admin/feedback-activity/${submissionId}`);
 
 // Public Feedback Form (no auth required)
 const publicAxios = axios.create({
@@ -117,7 +117,7 @@ const publicAxios = axios.create({
 });
 
 export const getPublicQuestionnaireApi = (token: string) =>
-  publicAxios.get<PublicQuestionnaireResponse>(`/api/public/feedback/${token}`);
+  publicAxios.get<PublicQuestionnaireResponse>(`/master/api/public/feedback/${token}`);
 
 export const submitPublicFeedbackApi = (token: string, dto: FeedbackSubmissionRequest) =>
-  publicAxios.post<{ message: string }>(`/api/public/feedback/${token}/submit`, dto);
+  publicAxios.post<{ message: string }>(`/master/api/public/feedback/${token}/submit`, dto);

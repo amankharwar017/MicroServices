@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/admin/questions")
+@RequestMapping("/master/api/admin/questions")
 @RequiredArgsConstructor
 public class QuestionController {
 
