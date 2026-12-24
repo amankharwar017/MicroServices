@@ -34,8 +34,7 @@ public class QuestionController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<QuestionResponseDto> update(@PathVariable Long id,
-                                                      @Valid @RequestBody QuestionRequestDto dto) {
+    public ResponseEntity<QuestionResponseDto> update(@PathVariable Long id, @Valid @RequestBody QuestionRequestDto dto) {
         return questionService.updateQuestion(id, dto);
     }
 

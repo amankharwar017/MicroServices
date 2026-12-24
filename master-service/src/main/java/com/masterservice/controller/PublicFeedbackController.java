@@ -23,8 +23,7 @@ public class PublicFeedbackController {
     }
 
     @PostMapping("/{token}/submit")
-    public ResponseEntity<Map<String, String>> submitFeedback(@PathVariable String token,
-                                                              @Valid @RequestBody FeedbackSubmissionRequestDto request) {
+    public ResponseEntity<Map<String, String>> submitFeedback(@PathVariable String token, @Valid @RequestBody FeedbackSubmissionRequestDto request) {
         return publicFeedbackService.submitFeedback(token, request);
     }
 }

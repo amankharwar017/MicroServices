@@ -24,6 +24,7 @@ type DashboardFilterBarProps = {
 };
 
 export default function DashboardFilterBar({ filters, appliedFilters, setFilters, setAppliedFilters, onApply, onReset, onRemoveChip, optionsData, recordCount }: DashboardFilterBarProps) {
+    
     const chips = getDashboardFilterChips(appliedFilters);
     const today = dayjs().format("YYYY-MM-DD");
     const fromDateError = Boolean(filters.createdDateFrom && filters.createdDateTo && filters.createdDateFrom > filters.createdDateTo);
@@ -59,21 +60,32 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                     </Box>
                 </Box>
 
-                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" }, gap: 2, "& .MuiInputLabel-root": { fontWeight: 700, color: "#17324d" } }}>
+                <Box 
+                   sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))", 
+                         lg: "repeat(5, minmax(0, 1fr))" }, gap: 2, "& .MuiInputLabel-root": { fontWeight: 700, color: "#17324d" } }}
+                >
                     <DatePicker 
                         label="Created From" 
                         value={filters.createdDateFrom ? dayjs(filters.createdDateFrom) : null} 
                         onChange={value => handleDateChange("createdDateFrom", value)} 
                         shouldDisableDate={date => date.isAfter(dayjs(today), "day")} 
                         format="DD-MM-YYYY" 
-                        slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } }} />
+                        slotProps={{ actionBar: { actions: ["today"] }, 
+                                     textField: { size: "small", fullWidth: true, 
+                                     error: fromDateError, helperText: fromDateError ? "From date cannot be greater than To date" : "" } 
+                                     }} 
+                    />
                     <DatePicker 
                         label="Created To" 
                         value={filters.createdDateTo ? dayjs(filters.createdDateTo) : null} 
                         onChange={value => handleDateChange("createdDateTo", value)} 
                         shouldDisableDate={date => date.isAfter(dayjs(today), "day") || Boolean(filters.createdDateFrom && date.isBefore(dayjs(filters.createdDateFrom), "day"))} 
                         format="DD-MM-YYYY" 
-                        slotProps={{ actionBar: { actions: ["today"] }, textField: { size: "small", fullWidth: true, error: toDateFutureError, helperText: toDateFutureError ? "You cannot select future date" : "" } }} />
+                        slotProps={{ actionBar: { actions: ["today"] }, 
+                                     textField: { size: "small", fullWidth: true, 
+                                     error: toDateFutureError, helperText: toDateFutureError ? "You cannot select future date" : "" } 
+                                     }} 
+                    />
                     <MultiselectAutoComplete
                         label="Shift Type"
                         name="shiftType"
@@ -115,16 +127,19 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                        size="small" 
                        variant="contained"
                        onClick={onReset} 
-                       sx={{ textTransform: "none", backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}
-                       >Reset
+                       sx={{ textTransform: "none", backgroundColor: "#eab308", 
+                             color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } 
+                          }}>
+                       Reset
                     </Button>
 
                     <Button 
                        size="small" 
-                       variant="contained" 
+                       variant="contained"   
                        onClick={onApply} 
-                       sx={{ textTransform: "none", bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}
-                       >Apply Filters
+                       sx={{ textTransform: "none", bgcolor: "#17324d", 
+                             "&:hover": { bgcolor: "#0f2032" } }}>
+                       Apply Filters
                     </Button>
                 </Box>
 
@@ -144,7 +159,6 @@ export default function DashboardFilterBar({ filters, appliedFilters, setFilters
                                     onDelete={() => removeFilter(chip.type, chip.value)}
                                 />
                             ))}
-
                             <Typography 
                                 variant="caption" 
                                 color="text.secondary" 

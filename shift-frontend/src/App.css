@@ -1521,3 +1521,217 @@ body {
   align-items: center;
   justify-content: center;
 }
+
+
+
+/* =========================================
+   SHIFT SEARCH SUMMARY
+========================================= */
+
+.dashboard-search-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* =========================================
+   SEARCH GRID
+========================================= */
+
+.shift-search-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+}
+
+@media (min-width: 1200px) {
+  .shift-search-grid:not(.dashboard-layout) {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+
+/* =========================================
+   SEARCH CARD
+========================================= */
+
+.shift-search-card {
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.shift-search-card-content {
+  background-color: #ffffff !important;
+}
+
+.shift-search-inner-card {
+  margin: 0;
+  padding: 0;
+}
+
+.dashboard-layout-content {
+  padding: 0 !important;
+}
+
+.shift-search-header {
+  display: flex;
+  align-items: center;
+}
+
+.shift-search-title {
+  color: #1e293b;
+}
+
+/* =========================================
+   SEARCH FIELDS LAYOUT
+========================================= */
+
+.shift-search-container {
+  display: block;
+}
+
+.shift-search-container.dashboard-layout {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.shift-search-fields {
+  position: relative;
+}
+
+.shift-search-fields.dashboard-fields-layout {
+  display: contents;
+}
+
+.shift-search-more-filters.dashboard-fields-layout {
+  display: contents;
+}
+
+/* =========================================
+   DATE FIELDS
+========================================= */
+
+.shift-search-date-field {
+  min-width: 0;
+}
+
+.shift-search-date-label {
+  color: #334155;
+}
+
+/* =========================================
+   SEARCH INPUT ICONS
+========================================= */
+
+.shift-search-end-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shift-search-clear-icon {
+  cursor: pointer;
+  font-size: 20px;
+  color: #64748b;
+}
+
+.shift-search-icon {
+  color: #f8fcff;
+  background-color: #01070c;
+  border-radius: 50%;
+  padding: 3px;
+  cursor: pointer;
+}
+
+/* =========================================
+   MORE FILTERS
+========================================= */
+
+.shift-search-more-filters {
+  min-width: 0;
+}
+
+.shift-search-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.shift-search-option-item {
+  flex: 1;
+  min-width: 0;
+}
+
+/* =========================================
+   SEARCH ACTION BUTTONS
+========================================= */
+
+.shift-search-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-actions-layout {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end !important;
+}
+
+.shift-search-button {
+  /* Search button styling can be customized here */
+}
+
+.shift-search-more-filter-button {
+  display: flex;
+  align-items: center;
+}
+
+.shift-search-reset-button {
+  background-color: #eab308 !important;
+  color: #111827 !important;
+  font-size: 0.7rem !important;
+  min-width: auto !important;
+  padding: 6px 12px !important;
+}
+
+.shift-search-reset-button:hover {
+  background-color: #ca8a04 !important;
+}
+
+/* =========================================
+   DASHBOARD RESPONSIVENESS
+========================================= */
+
+@media (max-width: 1199px) {
+  .shift-search-container.dashboard-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .shift-search-container.dashboard-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-actions-layout {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+
+  .shift-search-options {
+    flex-wrap: wrap;
+  }
+}

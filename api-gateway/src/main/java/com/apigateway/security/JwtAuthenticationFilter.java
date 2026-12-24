@@ -5,6 +5,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -17,6 +18,9 @@ import java.util.Map;
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private final WebClient.Builder webClientBuilder;
+
+    @Value("${auth.validation-url:https://auth-service-fr33.onrender.com/auth/validate}")
+    private String authValidationUrl;
 
     public JwtAuthenticationFilter(WebClient.Builder webClientBuilder) {
         this.webClientBuilder = webClientBuilder;
@@ -38,7 +42,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         return webClientBuilder
                 .build()
                 .post()
-                .uri("https://auth-service-fr33.onrender.com/auth/validate")
+                .uri(authValidationUrl)
                 .header("Authorization", authHeader)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {

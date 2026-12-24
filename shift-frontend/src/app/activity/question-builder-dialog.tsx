@@ -1,0 +1,387 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  Grid,
+  IconButton,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import Swal from "sweetalert2";
+import {
+  createQuestionApi,
+  createSectionApi,
+  deleteQuestionApi,
+  deleteSectionApi,
+  getQuestionsBySection,
+  getSectionsByQuestionnaire,
+  parseFeedbackError,
+} from "../feedback-api";
+import type { Question, QuestionOption, Questionnaire, Section } from "../../types/feedback";
+
+interface QuestionBuilderDialogProps {
+  open: boolean;
+  onClose: () => void;
+  questionnaire: Questionnaire | null;
+}
+
+const QUESTION_TYPES = ["TEXT", "TEXTAREA", "RADIO", "CHECKBOX", "RATING", "DROPDOWN"];
+
+export default function QuestionBuilderDialog({
+  open,
+  onClose,
+  questionnaire,
+}: QuestionBuilderDialogProps) {
+  const [sections, setSections] = useState<Section[]>([]);
+  const [questionsBySection, setQuestionsBySection] = useState<Record<number, Question[]>>({});
+  const [loading, setLoading] = useState(false);
+
+  // New section form
+  const [sectionName, setSectionName] = useState("");
+  const [sectionDescription, setSectionDescription] = useState("");
+
+  // New question form per section
+  const [activeSectionId, setActiveSectionId] = useState<number | null>(null);
+  const [qText, setQText] = useState("");
+  const [qTextHi, setQTextHi] = useState("");
+  const [answerType, setAnswerType] = useState("TEXT");
+  const [qOptionsText, setQOptionsText] = useState("");
+  const [mandatory, setMandatory] = useState(true);
+
+  const loadAll = useCallback(async () => {
+    if (!questionnaire) return;
+    setLoading(true);
+    try {
+      const { data: secs } = await getSectionsByQuestionnaire(questionnaire.id);
+      setSections(secs || []);
+      const qMap: Record<number, Question[]> = {};
+      await Promise.all(
+        (secs || []).map(async (sec) => {
+          const { data: qs } = await getQuestionsBySection(sec.id);
+          qMap[sec.id] = qs || [];
+        })
+      );
+      setQuestionsBySection(qMap);
+    } catch (err) {
+      Swal.fire("Error", parseFeedbackError(err, "Failed to load sections."), "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [questionnaire]);
+
+  useEffect(() => {
+    if (open && questionnaire) {
+      void loadAll();
+    }
+  }, [open, questionnaire, loadAll]);
+
+  const handleAddSection = async () => {
+    if (!questionnaire || !sectionName.trim()) {
+      Swal.fire("Validation", "Section name is required.", "warning");
+      return;
+    }
+    try {
+      await createSectionApi({
+        questionnaireId: questionnaire.id,
+        sectionName: sectionName.trim(),
+        description: sectionDescription.trim() || undefined,
+        displayOrder: sections.length + 1,
+        status: true,
+      });
+      setSectionName("");
+      setSectionDescription("");
+      void loadAll();
+    } catch (err) {
+      Swal.fire("Error", parseFeedbackError(err, "Failed to create section."), "error");
+    }
+  };
+
+  const handleDeleteSection = async (sectionId: number) => {
+    try {
+      await deleteSectionApi(sectionId);
+      void loadAll();
+    } catch (err) {
+      Swal.fire("Error", parseFeedbackError(err, "Failed to delete section."), "error");
+    }
+  };
+
+  const handleAddQuestion = async (sectionId: number) => {
+    if (!qText.trim()) {
+      Swal.fire("Validation", "Question text is required.", "warning");
+      return;
+    }
+    const needsOptions = ["RADIO", "CHECKBOX", "DROPDOWN"].includes(answerType);
+    const parsedOptions: QuestionOption[] = qOptionsText
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean)
+      .map((label, idx) => ({ id: idx + 1, label, value: label }));
+
+    if (needsOptions && parsedOptions.length === 0) {
+      Swal.fire("Validation", "Please provide comma-separated options.", "warning");
+      return;
+    }
+
+    try {
+      const existing = questionsBySection[sectionId] || [];
+      await createQuestionApi({
+        sectionId,
+        question: qText.trim(),
+        answerType,
+        option: needsOptions ? parsedOptions : [],
+        mandatory,
+        displayOrder: existing.length + 1,
+        translations: qTextHi.trim() ? { hi: qTextHi.trim() } : {},
+        status: true,
+      });
+      setQText("");
+      setQTextHi("");
+      setQOptionsText("");
+      setActiveSectionId(null);
+      void loadAll();
+    } catch (err) {
+      Swal.fire("Error", parseFeedbackError(err, "Failed to create question."), "error");
+    }
+  };
+
+  const handleDeleteQuestion = async (questionId: number) => {
+    try {
+      await deleteQuestionApi(questionId);
+      void loadAll();
+    } catch (err) {
+      Swal.fire("Error", parseFeedbackError(err, "Failed to delete question."), "error");
+    }
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>Question Builder — {questionnaire?.questionnaireName}</DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2}>
+          <Box sx={{ p: 2, bgcolor: "action.hover", borderRadius: 1 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              Add New Section
+            </Typography>
+            <Grid container spacing={1.5} sx={{ alignItems: "center" }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
+                <TextField
+                  label="Section Name *"
+                  fullWidth
+                  size="small"
+                  value={sectionName}
+                  onChange={(e) => setSectionName(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 5 }}>
+                <TextField
+                  label="Description"
+                  fullWidth
+                  size="small"
+                  value={sectionDescription}
+                  onChange={(e) => setSectionDescription(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 2 }}>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  startIcon={<AddIcon />}
+                  onClick={handleAddSection}
+                >
+                  Add
+                </Button>
+              </Grid>
+            </Grid>
+          </Box>
+
+          <Divider />
+
+          {loading ? (
+            <Typography variant="body2" color="text.secondary">
+              Loading sections...
+            </Typography>
+          ) : sections.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              No sections yet. Add a section above to start adding questions.
+            </Typography>
+          ) : (
+            sections.map((sec) => {
+              const qs = questionsBySection[sec.id] || [];
+              return (
+                <Accordion key={sec.id} defaultExpanded>
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <Stack
+                      direction="row"
+                      sx={{ width: "100%", pr: 1, justifyContent: "space-between", alignItems: "center" }}
+                    >
+                      <Typography sx={{ fontWeight: 600 }}>
+                        {sec.sectionName} ({qs.length} questions)
+                      </Typography>
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeleteSection(sec.id);
+                        }}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <Stack spacing={1.5}>
+                      {qs.map((q, idx) => (
+                        <Box
+                          key={q.id}
+                          sx={{
+                            p: 1.5,
+                            border: "1px solid",
+                            borderColor: "divider",
+                            borderRadius: 1,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                              {idx + 1}. {q.question}
+                              {q.mandatory && " *"}
+                            </Typography>
+                            <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
+                              <Chip label={q.answerType} size="small" variant="outlined" />
+                              {q.option?.length ? (
+                                <Typography variant="caption" color="text.secondary">
+                                  Options: {q.option.map((o) => String(o.label ?? o.value ?? "")).join(", ")}
+                                </Typography>
+                              ) : null}
+                            </Stack>
+                          </Box>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => handleDeleteQuestion(q.id)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                      ))}
+
+                      {activeSectionId === sec.id ? (
+                        <Box sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
+                          <Grid container spacing={1.5}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
+                              <TextField
+                                label="Question (English) *"
+                                fullWidth
+                                size="small"
+                                value={qText}
+                                onChange={(e) => setQText(e.target.value)}
+                              />
+                            </Grid>
+                            <Grid size={{ xs: 12, sm: 6 }}>
+                              <TextField
+                                label="Question (Hindi)"
+                                fullWidth
+                                size="small"
+                                value={qTextHi}
+                                onChange={(e) => setQTextHi(e.target.value)}
+                              />
+                            </Grid>
+                            <Grid size={{ xs: 12, sm: 4 }}>
+                              <TextField
+                                select
+                                label="Answer Type"
+                                fullWidth
+                                size="small"
+                                value={answerType}
+                                onChange={(e) => setAnswerType(e.target.value)}
+                              >
+                                {QUESTION_TYPES.map((t) => (
+                                  <MenuItem key={t} value={t}>
+                                    {t}
+                                  </MenuItem>
+                                ))}
+                              </TextField>
+                            </Grid>
+                            {["RADIO", "CHECKBOX", "DROPDOWN"].includes(answerType) && (
+                              <Grid size={{ xs: 12, sm: 5 }}>
+                                <TextField
+                                  label="Options (comma-separated) *"
+                                  fullWidth
+                                  size="small"
+                                  value={qOptionsText}
+                                  onChange={(e) => setQOptionsText(e.target.value)}
+                                />
+                              </Grid>
+                            )}
+                            <Grid size={{ xs: 12, sm: 3 }}>
+                              <FormControlLabel
+                                control={
+                                  <Checkbox
+                                    checked={mandatory}
+                                    onChange={(e) => setMandatory(e.target.checked)}
+                                    size="small"
+                                  />
+                                }
+                                label="Mandatory"
+                              />
+                            </Grid>
+                            <Grid size={{ xs: 12 }}>
+                              <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+                                <Button size="small" onClick={() => setActiveSectionId(null)}>
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  onClick={() => handleAddQuestion(sec.id)}
+                                >
+                                  Save Question
+                                </Button>
+                              </Stack>
+                            </Grid>
+                          </Grid>
+                        </Box>
+                      ) : (
+                        <Box>
+                          <Button
+                            size="small"
+                            startIcon={<AddIcon />}
+                            onClick={() => setActiveSectionId(sec.id)}
+                          >
+                            Add Question
+                          </Button>
+                        </Box>
+                      )}
+                    </Stack>
+                  </AccordionDetails>
+                </Accordion>
+              );
+            })
+          )}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

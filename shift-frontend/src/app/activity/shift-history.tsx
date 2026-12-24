@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Dialog, DialogContent, IconButton, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
@@ -163,13 +162,26 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
     ], []);
 
     return (
-        <Dialog open={open} onClose={onClose} fullWidth maxWidth="xl" slotProps={{ paper: { sx: { borderRadius: "4px", overflow: "hidden", maxWidth: "95vw" } } }}>
+        <Dialog 
+           open={open}
+           onClose={onClose} 
+           fullWidth maxWidth="xl" 
+           slotProps={{ paper: { sx: { borderRadius: "4px", overflow: "hidden", maxWidth: "95vw" } } }}
+        >
             <DialogContent sx={{ p: 0, backgroundColor: "#ffffff" }}>
                 <Box sx={{ width: "100%" }}>
                     <Box sx={{ backgroundColor: "#111111", color: "#ffffff", px: 2.5, py: 1.5, borderRadius: "6px 6px 0 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         <Box>
-                            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1rem" }}>Shift History</Typography>
-                            <Typography variant="caption" sx={{ color: "#d1d5db" }}>{shiftCode} - Historical Records</Typography>
+                            <Typography 
+                                variant="h6" 
+                                sx={{ fontWeight: 700, fontSize: "1rem" }}>
+                                Shift History
+                            </Typography>
+                            <Typography 
+                                variant="caption" 
+                                sx={{ color: "#d1d5db" }}>
+                                {shiftCode} - Historical Records
+                            </Typography>
                         </Box>
                         <IconButton 
                             onClick={onClose} 
@@ -178,7 +190,13 @@ const ShiftHistory = ({ shiftId, shiftCode, onClose }: ShiftHistoryProps) => {
                             <CloseIcon />
                         </IconButton>
                     </Box>
-                    {historyError && <Alert severity="error" sx={{ my: 1 }}>{historyError}</Alert>}
+                    {historyError && 
+                        <Alert 
+                           severity="error" 
+                           sx={{ my: 1 }}>
+                           {historyError}
+                           </Alert>
+                    }
 
                     <Table<ShiftHistoryRecord>
                         data={history}

@@ -25,8 +25,7 @@ public class FeedbackActivityService {
 
     @Transactional(readOnly = true)
     public ResponseEntity<Page<FeedbackActivityResponseDto>> getSubmissions(
-            Long questionnaireId, String language, String emailStatus, String submissionStatus,
-            String search, Pageable pageable) {
+            Long questionnaireId, String language, String emailStatus, String submissionStatus, String search, Pageable pageable) {
         return ResponseEntity.ok(invitationRepository
                 .searchActivityBoard(questionnaireId, language, emailStatus, submissionStatus, search, pageable)
                 .map(row -> {
@@ -51,12 +50,10 @@ public class FeedbackActivityService {
     public ResponseEntity<FeedbackSubmissionDetailDto> getSubmissionDetail(Long submissionId) {
         FeedbackSubmission submission = submissionRepository.findById(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission not found with id: " + submissionId));
-
         Map<Long, FeedbackAnswer> answerMap = new HashMap<>();
         for (FeedbackAnswer ans : submission.getAnswers()) {
             answerMap.put(ans.getQuestionId(), ans);
         }
-
         List<QuestionAnswerNodeDto> hierarchy = new ArrayList<>();
         for (QuestionSection section : submission.getQuestionnaire().getSections()) {
             for (Question q : section.getQuestions()) {
@@ -65,7 +62,6 @@ public class FeedbackActivityService {
                 }
             }
         }
-
         return ResponseEntity.ok(FeedbackSubmissionDetailDto.builder()
                 .submissionId(submission.getId())
                 .questionnaireId(submission.getQuestionnaire().getId())
@@ -82,9 +78,7 @@ public class FeedbackActivityService {
     private QuestionAnswerNodeDto buildNode(Question q, Map<Long, FeedbackAnswer> answerMap) {
         FeedbackAnswer ans = answerMap.get(q.getId());
         List<QuestionAnswerNodeDto> subNodes = q.getFeedbackSubQuestion() == null
-                ? List.of()
-                : q.getFeedbackSubQuestion().stream().map(sub -> buildNode(sub, answerMap)).toList();
-
+                ? List.of() : q.getFeedbackSubQuestion().stream().map(sub -> buildNode(sub, answerMap)).toList();
         return QuestionAnswerNodeDto.builder()
                 .questionId(q.getId())
                 .question(q.getQuestion())

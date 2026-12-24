@@ -53,3 +53,29 @@ eureka:
 
 server:
   port: ${PORT:8080}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:mysql://${LOCAL_DB_HOST:localhost}:${LOCAL_DB_PORT:3306}/${LOCAL_DB_NAME:main}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${LOCAL_DB_USERNAME:root}
+    password: ${LOCAL_DB_PASSWORD:}
+  data:
+    redis:
+      host: localhost
+      port: ${LOCAL_REDIS_PORT:6379}
+      timeout: 60000ms
+
+server:
+  port: ${LOCAL_SHIFT_PORT:8080}
+
+eureka:
+  instance:
+    hostname: localhost
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

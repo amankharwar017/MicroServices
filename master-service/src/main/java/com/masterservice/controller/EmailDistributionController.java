@@ -25,8 +25,7 @@ public class EmailDistributionController {
     }
 
     @PostMapping("/{id}/resend")
-    public ResponseEntity<InvitationResponseDto> resend(@PathVariable Long id,
-                                                        @RequestParam(required = false) String baseFeedbackUrl) {
+    public ResponseEntity<InvitationResponseDto> resend(@PathVariable Long id, @RequestParam(required = false) String baseFeedbackUrl) {
         return emailDistributionService.resendInvitation(id, baseFeedbackUrl);
     }
 

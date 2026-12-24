@@ -29,14 +29,12 @@ public class SectionController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<SectionResponseDto> update(@PathVariable Long id,
-                                                     @Valid @RequestBody SectionRequestDto dto) {
+    public ResponseEntity<SectionResponseDto> update(@PathVariable Long id, @Valid @RequestBody SectionRequestDto dto) {
         return sectionService.updateSection(id, dto);
     }
 
     @PutMapping("/questionnaire/{questionnaireId}/reorder")
-    public ResponseEntity<List<SectionResponseDto>> reorder(@PathVariable Long questionnaireId,
-                                                      @Valid @RequestBody List<QuestionOrderRequestDto> orders) {
+    public ResponseEntity<List<SectionResponseDto>> reorder(@PathVariable Long questionnaireId, @Valid @RequestBody List<QuestionOrderRequestDto> orders) {
         return sectionService.reorderSections(questionnaireId, orders);
     }
 

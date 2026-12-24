@@ -31,3 +31,13 @@ jwt:
 logging:
   level:
     org.springframework.security: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+    import: "configserver:http://localhost:8888"
+  data:
+    redis:
+      host: localhost

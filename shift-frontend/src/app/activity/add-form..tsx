@@ -1,11 +1,10 @@
-import { useState } from "react";
-import type { ChangeEvent } from "react";
-import { Box, Button, Typography } from "@mui/material";
+import { useState, type ChangeEvent } from "react";
+import { Box, Button, IconButton, Paper, Typography } from "@mui/material";
 import AddBoxOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
+import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
-import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
-import ShiftFormFields, { ShiftFormLayout } from "../../components/ShiftForm";
+import ShiftFormFields from "../../components/ShiftForm";
 import type { ShiftOptionsData } from "../../components/ShiftForm";
 import { saveMultipleShifts } from "../shift-api";
 import { shiftValidationSchema } from "../shift-validation";
@@ -20,6 +19,7 @@ interface AddShiftFormProps {
 }
 
 function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftFormProps) {
+  
   const [shifts, setShifts] = useState<ShiftFormData[]>([{ ...initialFormData }]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedFiles, setSelectedFiles] = useState<(File | null)[]>([null]);
@@ -34,14 +34,14 @@ function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftForm
     const { name, value } = event.target;
     updateField(index, name as keyof ShiftFormData, value);
     if (name === "startTime" || name === "endTime") {
-      const currentShift = {...shifts[index],[name]: value,};
+      const currentShift = { ...shifts[index], [name]: value, };
       if (currentShift.startTime && currentShift.endTime) {
         setErrors((previous) => ({
           ...previous,
           [`${index}-endTime`]: currentShift.endTime <= currentShift.startTime ? "End time should be greater than start time" : "",
         }));
       } else {
-        setErrors((previous) => ({...previous,[`${index}-endTime`]: "",}));
+        setErrors((previous) => ({ ...previous, [`${index}-endTime`]: "", }));
       }
     }
   };
@@ -118,28 +118,73 @@ function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftForm
   };
 
   return (
-    <ShiftFormLayout
-      title="Add Shift"
-      icon={<AddBoxOutlinedIcon />}
-      closeAriaLabel="Close Add Shift Form"
-      onBack={onBack}
-      onSubmit={(event) => { event.preventDefault(); void submitValidForm(); }}
-      compactActions
-      actions={
-        <>
+    <Paper elevation={0} className="shift-form-card">
+      <form onSubmit={(event) => { event.preventDefault(); void submitValidForm(); }} noValidate>
+        <Box className="shift-form-header">
+          <Box 
+             className="shift-form-heading-icon">
+             <AddBoxOutlinedIcon />
+          </Box>
+          <Box className="shift-form-heading-text">
+            <Typography variant="h6">Add Shift</Typography>
+          </Box>
+          <IconButton
+            type="button"
+            onClick={onBack}
+            aria-label="Close Add Shift Form"
+            className="shift-form-close-btn">
+            <CloseIcon />
+          </IconButton>
+        </Box>
+
+        {shifts.map((shift, index) => (
+          <Box key={index} sx={{ mb: 2 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", px: 2, py: 1 }}>
+              <Typography 
+                  variant="subtitle1" 
+                  sx={{ fontWeight: 600 }}>
+                  Shift {index + 1}
+              </Typography>
+              {shifts.length > 1 && (
+                <Tooltip title="Delete Shift">
+                  <IconButton
+                    type="button"
+                    color="error"
+                    size="small"
+                    onClick={() => handleRemoveShift(index)}
+                    aria-label={`Delete Shift ${index + 1}`}>
+                    <DeleteIcon />
+                  </IconButton>
+                </Tooltip>)}
+            </Box>
+            <ShiftFormFields
+              data={shift}
+              errOf={(name) => errors[`${index}-${name}`]}
+              onChange={(event) => handleChange(index, event)}
+              onNumberChange={(event) => handleNumberChange(index, event)}
+              onUpdateField={(name, value) => updateField(index, name, value)}
+              onFileChange={(file) => handleFileChange(index, file)}
+              selectedFile={selectedFiles[index]}
+              attachmentKey={`${index}-${attachmentKey}`}
+              optionsData={optionsData}
+            />
+          </Box>
+        ))}
+
+        <Box className="shift-form-actions shift-form-actions--nowrap">
           <Button
             type="submit"
             variant="contained"
             className="shift-form-submit-button"
             sx={{ backgroundColor: "#15803d", color: "#ffffff", "&:hover": { backgroundColor: "#166534" } }}
-          >Save Shift{shifts.length > 1 ? "s" : ""}
+           >Save Shift{shifts.length > 1 ? "s" : ""}
           </Button>
           <Button
             type="button"
             variant="contained"
             onClick={handleReset}
             sx={{ backgroundColor: "#eab308", color: "#111827", "&:hover": { backgroundColor: "#ca8a04" } }}
-          >Reset
+           >Reset
           </Button>
           <Button
             type="button"
@@ -147,7 +192,7 @@ function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftForm
             onClick={onBack}
             className="shift-form-back-button"
             sx={{ backgroundColor: "#dc2626", color: "#ffffff", "&:hover": { backgroundColor: "#b91c1c" } }}
-          >Back
+           >Back
           </Button>
           <Button
             type="button"
@@ -155,31 +200,11 @@ function AddShiftForm({ onSuccess, onError, onBack, optionsData, }: AddShiftForm
             onClick={handleAddNewShift}
             startIcon={<AddBoxOutlinedIcon />}
             sx={{ backgroundColor: "#1976d2", color: "#ffffff", "&:hover": { backgroundColor: "#1565c0" } }}
-          >Add More Shift
+           >Add More Shift
           </Button>
-        </>
-      }
-    >
-      {shifts.map((shift, index) => (
-        <Box key={index} sx={{ mb: 2 }}>
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", px: 2, py: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Shift {index + 1}</Typography>
-            {shifts.length > 1 && (<Tooltip title="Delete Shift"><IconButton type="button" color="error" size="small" onClick={() => handleRemoveShift(index)} aria-label={`Delete Shift ${index + 1}`}><DeleteIcon /></IconButton></Tooltip>)}
-          </Box>
-          <ShiftFormFields
-            data={shift}
-            errOf={(name) => errors[`${index}-${name}`]}
-            onChange={(event) => handleChange(index, event)}
-            onNumberChange={(event) => handleNumberChange(index, event)}
-            onUpdateField={(name, value) => updateField(index, name, value)}
-            onFileChange={(file) => handleFileChange(index, file)}
-            selectedFile={selectedFiles[index]}
-            attachmentKey={`${index}-${attachmentKey}`}
-            optionsData={optionsData}
-          />
         </Box>
-      ))}
-    </ShiftFormLayout>
+      </form>
+    </Paper>
   );
 }
 

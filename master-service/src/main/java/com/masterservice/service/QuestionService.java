@@ -29,20 +29,15 @@ public class QuestionService {
 
     @Transactional
     public ResponseEntity<QuestionResponseDto> createQuestion(QuestionRequestDto dto) {
-        QuestionSection section = sectionRepository.findById(dto.getSectionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Section not found with id: " + dto.getSectionId()));
+        QuestionSection section = sectionRepository.findById(dto.getSectionId()).orElseThrow(() -> new ResourceNotFoundException("Section not found with id: " + dto.getSectionId()));
         Question parent = null;
-        if (dto.getParentQuestionId() != null) {
-            parent = findById(dto.getParentQuestionId());
-        }
-
+        if (dto.getParentQuestionId() != null) parent = findById(dto.getParentQuestionId());
         Question question = new Question();
         BeanUtils.copyProperties(dto, question);
         question.setSection(section);
         question.setParentQuestion(parent);
         question.setAnswerType(dto.getAnswerType().toUpperCase());
         question.setDisplayOrder(dto.getDisplayOrder() != null ? dto.getDisplayOrder() : 0);
-
         feedbackValidator.validateQuestion(question, parent, section.getQuestionnaire().getLanguages());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(questionRepository.save(question)));
     }
@@ -55,9 +50,7 @@ public class QuestionService {
     @Transactional(readOnly = true)
     public List<QuestionResponseDto> getQuestionsBySection(Long sectionId) {
         return questionRepository.findBySectionIdAndParentQuestionIsNullOrderByDisplayOrderAsc(sectionId)
-                .stream()
-                .map(this::toDto)
-                .toList();
+                .stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -68,19 +61,15 @@ public class QuestionService {
     @Transactional
     public ResponseEntity<QuestionResponseDto> updateQuestion(Long id, QuestionRequestDto dto) {
         Question existing = findById(id);
-        QuestionSection section = sectionRepository.findById(dto.getSectionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Section not found with id: " + dto.getSectionId()));
-
+        QuestionSection section = sectionRepository.findById(dto.getSectionId()).orElseThrow(() -> new ResourceNotFoundException("Section not found with id: " + dto.getSectionId()));
         Question parent = null;
         if (dto.getParentQuestionId() != null) {
             parent = findById(dto.getParentQuestionId());
         }
-
         BeanUtils.copyProperties(dto, existing, "id", "createdAt", "updatedAt", "feedbackSubQuestion", "section", "parentQuestion");
         existing.setSection(section);
         existing.setParentQuestion(parent);
         existing.setAnswerType(dto.getAnswerType().toUpperCase());
-
         feedbackValidator.validateQuestion(existing, parent, section.getQuestionnaire().getLanguages());
         return ResponseEntity.ok(toDto(questionRepository.save(existing)));
     }
@@ -103,14 +92,11 @@ public class QuestionService {
     }
 
     public Question findById(Long id) {
-        return questionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Question not found with id: " + id));
+        return questionRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Question not found with id: " + id));
     }
 
     public QuestionResponseDto toDto(Question q) {
-        List<QuestionResponseDto> subQuestions = q.getFeedbackSubQuestion() == null ? List.of()
-                : q.getFeedbackSubQuestion().stream().map(this::toDto).toList();
-
+        List<QuestionResponseDto> subQuestions = q.getFeedbackSubQuestion() == null ? List.of() : q.getFeedbackSubQuestion().stream().map(this::toDto).toList();
         QuestionResponseDto dto = QuestionResponseDto.builder().build();
         BeanUtils.copyProperties(q, dto, "feedbackSubQuestion", "parentQuestionId", "sectionId");
         dto.setFeedbackSubQuestion(subQuestions);

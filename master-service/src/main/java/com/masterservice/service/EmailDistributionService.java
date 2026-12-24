@@ -66,8 +66,7 @@ public class EmailDistributionService {
         FeedbackInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found with id: " + invitationId));
         String baseUrl = (baseFeedbackUrl != null && !baseFeedbackUrl.isBlank())
-                ? baseFeedbackUrl.replaceAll("/$", "")
-                : "http://localhost:5173/feedback";
+                ? baseFeedbackUrl.replaceAll("/$", "") : "http://localhost:5173/feedback";
         String feedbackLink = baseUrl + "/" + invitation.getUniqueToken();
         sendEmail(invitation, feedbackLink);
         return ResponseEntity.ok(toDto(invitationRepository.save(invitation), feedbackLink));

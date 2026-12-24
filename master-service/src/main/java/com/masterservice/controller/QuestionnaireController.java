@@ -33,14 +33,12 @@ public class QuestionnaireController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<QuestionnaireResponseDto> update(@PathVariable Long id,
-                                                           @Valid @RequestBody QuestionnaireRequestDto dto) {
+    public ResponseEntity<QuestionnaireResponseDto> update(@PathVariable Long id, @Valid @RequestBody QuestionnaireRequestDto dto) {
         return questionnaireService.updateQuestionnaire(id, dto);
     }
 
     @PutMapping("/{id}/languages")
-    public ResponseEntity<QuestionnaireResponseDto> updateLanguages(@PathVariable Long id,
-                                                                    @RequestBody List<String> languages) {
+    public ResponseEntity<QuestionnaireResponseDto> updateLanguages(@PathVariable Long id, @RequestBody List<String> languages) {
         return questionnaireService.updateLanguages(id, languages);
     }
 

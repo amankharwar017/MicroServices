@@ -19,7 +19,15 @@ import type { ChartEngine, DrilldownPayload, ShiftAnalytics, TableBreakdownRow }
 import type { AppDispatch } from "../../redux/store";
 import { fetchShiftDropdownOptions, selectFreshDropdownOptions } from "../../redux/cacheSlice";
 
-const defaultFilters = (): ShiftDashboardFilters => ({ search: "", shiftTypes: [], status: [], nightShift: [], createdDateFrom: getDate(7), createdDateTo: getDate() });
+const defaultFilters = (): ShiftDashboardFilters => ({
+    search: "",
+    shiftTypes: [],
+    status: [],
+    nightShift: [],
+    createdDateFrom: getDate(7),
+    createdDateTo: getDate(),
+});
+
 const toPct = (count: number, total: number) => `${((count / (total || 1)) * 100).toFixed(1)}%`;
 
 export default function ShiftDashboard() {
@@ -30,7 +38,13 @@ export default function ShiftDashboard() {
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
-    const [summaryCounts, setSummaryCounts] = useState<{ total: number; active: number; inactive: number; night: number } | null>(null);
+    const [summaryCounts, setSummaryCounts] = useState<{
+        total: number;
+        active: number;
+        inactive: number;
+        night: number;
+    } | null>(null);
+
     const [filters, setFilters] = useState<ShiftDashboardFilters>(defaultFilters);
     const [appliedFilters, setAppliedFilters] = useState<ShiftDashboardFilters>(defaultFilters);
     const [trendLevel, setTrendLevel] = useState<"YEARLY" | "MONTHLY" | "WEEKLY" | "DAILY">("YEARLY");
@@ -44,56 +58,116 @@ export default function ShiftDashboard() {
     const [drilldownSearchParams, setDrilldownSearchParams] = useState<Record<string, unknown>>({});
     const lastAppliedFiltersRef = useRef<string | null>(null);
 
-    useEffect(() => { void dispatch(fetchShiftDropdownOptions()); }, [dispatch]);
+    useEffect(() => {
+        void dispatch(fetchShiftDropdownOptions());
+    }, [dispatch]);
 
-    const buildFilterParams = useCallback((active: ShiftDashboardFilters): ShiftAnalyticsFilterParams => ({
-        shiftType: active.shiftTypes.length ? active.shiftTypes : undefined,
-        status: active.status.length === 1 ? active.status[0] === "Active" : undefined,
-        nightShift: active.nightShift.length === 1 ? active.nightShift[0] === "Yes" : undefined,
-        createdDateFrom: active.createdDateFrom || undefined,
-        createdDateTo: active.createdDateTo || undefined,
-    }), []);
+    const buildFilterParams = useCallback(
+        (active: ShiftDashboardFilters): ShiftAnalyticsFilterParams => ({
+            shiftType: active.shiftTypes.length? active.shiftTypes: undefined,
+            status:
+                active.status.length === 1? active.status[0] === "Active" : undefined,
+            nightShift:
+                active.nightShift.length === 1 ? active.nightShift[0] === "Yes": undefined,
+            createdDateFrom: active.createdDateFrom || undefined,
+            createdDateTo: active.createdDateTo || undefined,
+        }),
+        []
+    );
 
-    const fetchCreationTrends = async (level: "YEARLY" | "MONTHLY" | "WEEKLY" | "DAILY", active: ShiftDashboardFilters = appliedFilters) => {
-        const response = await getCreationTrends(level, buildFilterParams(active));
+    const fetchCreationTrends = async (
+        level: "YEARLY" | "MONTHLY" | "WEEKLY" | "DAILY",
+        active: ShiftDashboardFilters = appliedFilters
+    ) => {
+        const response = await getCreationTrends( level, buildFilterParams(active) );
         setTrendLevel(level);
-        setAnalytics((prev) => ({ ...(prev ?? { total: 0, active: 0, inactive: 0, shiftsByType: [], nightDistribution: [] }), creationTrends: response.data ?? [] }));
+        setAnalytics((prev) => ({
+            ...(prev ?? {
+                total: 0,
+                active: 0,
+                inactive: 0,
+                shiftsByType: [],
+                nightDistribution: [],
+            }),
+            creationTrends: response.data ?? [],
+        }));
     };
 
     const fetchDashboardCounts = useCallback(async () => {
         try {
             const { data } = await getShiftSummary({});
-            setSummaryCounts({ total: data.total, active: data.active, inactive: data.inactive, night: data.nightShift });
+            setSummaryCounts({
+                total: data.total,
+                active: data.active,
+                inactive: data.inactive,
+                night: data.nightShift,
+            });
         } catch (err) {
-            if (!isCancel(err)) console.error("Failed to load dashboard counts:", err);
+            if (!isCancel(err)) {
+                console.error("Failed to load dashboard counts:", err);
+            }
         }
     }, []);
 
-    const fetchAnalytics = useCallback(async (active: ShiftDashboardFilters) => {
-        try {
-            const { data } = await getShiftSummary(buildFilterParams(active));
-            const shiftsByType = Object.keys(data.shiftsByType ?? {}).map((name) => ({ name, count: data.shiftsByType[name] ?? 0, active: data.activeByType?.[name] ?? 0, inactive: data.inactiveByType?.[name] ?? 0 }));
-            const nightCount = data.nightShift ?? 0;
-            const total = data.total ?? 0;
-            setAnalytics((prev) => ({ total, active: data.active ?? 0, inactive: data.inactive ?? 0, shiftsByType, nightDistribution: [{ name: "Night Shift", count: nightCount }, { name: "Day Shift", count: total - nightCount }], creationTrends: prev?.creationTrends ?? [] }));
-        } catch (err) {
-            if (!isCancel(err)) console.error("Failed to load analytics:", err);
-        }
-    }, [buildFilterParams]);
+    const fetchAnalytics = useCallback(
+        async (active: ShiftDashboardFilters) => {
+            try {
+                const { data } = await getShiftSummary(
+                    buildFilterParams(active)
+                );
+                const shiftsByType = Object.keys(data.shiftsByType ?? {}).map(
+                    (name) => ({
+                        name,
+                        count: data.shiftsByType[name] ?? 0,
+                        active: data.activeByType?.[name] ?? 0,
+                        inactive: data.inactiveByType?.[name] ?? 0,
+                    })
+                );
+                const nightCount = data.nightShift ?? 0;
+                const total = data.total ?? 0;
+                setAnalytics((prev) => ({
+                    total,
+                    active: data.active ?? 0,
+                    inactive: data.inactive ?? 0,
+                    shiftsByType,
+                    nightDistribution: [
+                        { name: "Night Shift", count: nightCount },
+                        { name: "Day Shift", count: total - nightCount },
+                    ],
+                    creationTrends: prev?.creationTrends ?? [],
+                }));
+            } catch (err) {
+                if (!isCancel(err)) {
+                    console.error("Failed to load analytics:", err);
+                }
+            }
+        },
+        [buildFilterParams]
+    );
 
-    const loadInitialDashboard = useCallback(async (active: ShiftDashboardFilters) => {
-        setLoading(true);
-        setFailed(false);
-        lastAppliedFiltersRef.current = JSON.stringify(active);
-        try {
-            await Promise.all([fetchDashboardCounts(), fetchCreationTrends("YEARLY", active), fetchAnalytics(active)]);
-        } catch (err) {
-            if (!isCancel(err)) { console.error("Failed to load dashboard:", err); setFailed(true); }
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [fetchDashboardCounts, fetchAnalytics]);
+    const loadInitialDashboard = useCallback(
+        async (active: ShiftDashboardFilters) => {
+            setLoading(true);
+            setFailed(false);
+            lastAppliedFiltersRef.current = JSON.stringify(active);
+            try {
+                await Promise.all([
+                    fetchDashboardCounts(),
+                    fetchCreationTrends("YEARLY", active),
+                    fetchAnalytics(active),
+                ]);
+            } catch (err) {
+                if (!isCancel(err)) {
+                    console.error("Failed to load dashboard:", err);
+                    setFailed(true);
+                }
+            } finally {
+                setLoading(false);
+                setRefreshing(false);
+            }
+        },
+        [fetchDashboardCounts, fetchAnalytics]
+    );
 
     useEffect(() => {
         const def = defaultFilters();
@@ -102,20 +176,33 @@ export default function ShiftDashboard() {
         void loadInitialDashboard(def);
     }, [loadInitialDashboard]);
 
-    const runFilterQuery = (nextFilters: ShiftDashboardFilters, syncMode: "applied" | "both" | "none" = "applied") => {
+    const runFilterQuery = ( nextFilters: ShiftDashboardFilters,syncMode: "applied" | "both" | "none" = "applied") => {
         const key = JSON.stringify(nextFilters);
         if (key === lastAppliedFiltersRef.current) return;
         lastAppliedFiltersRef.current = key;
-        if (syncMode === "both") setFilters(nextFilters);
-        if (syncMode !== "none") setAppliedFilters(nextFilters);
+        if (syncMode === "both") {
+            setFilters(nextFilters);
+        }
+        if (syncMode !== "none") {
+            setAppliedFilters(nextFilters);
+        }
         setLoading(true);
-        void Promise.all([fetchAnalytics(nextFilters), fetchCreationTrends(trendLevel, nextFilters)]).finally(() => setLoading(false));
+        void Promise.all([
+            fetchAnalytics(nextFilters),
+            fetchCreationTrends(trendLevel, nextFilters),
+        ]).finally(() => setLoading(false));
     };
 
     const handleApplyFilters = () => {
         const today = getDate();
-        const { createdDateFrom: fromDate, createdDateTo: toDate } = filters;
-        if ((fromDate && fromDate > today) || (toDate && toDate > today) || (fromDate && toDate && fromDate > toDate)) return;
+        const {createdDateFrom: fromDate, createdDateTo: toDate,} = filters;
+        if (
+            (fromDate && fromDate > today) ||
+            (toDate && toDate > today) ||
+            (fromDate && toDate && fromDate > toDate)
+        ) {
+            return;
+        }
         runFilterQuery({ ...filters }, "applied");
     };
 
@@ -126,11 +213,36 @@ export default function ShiftDashboard() {
     };
 
     const handleTileClick = (type: TileType) => {
-        const baseDates = { createdDateFrom: appliedFilters.createdDateFrom, createdDateTo: appliedFilters.createdDateTo };
+        const baseDates = {
+            createdDateFrom: appliedFilters.createdDateFrom,
+            createdDateTo: appliedFilters.createdDateTo,
+        };
+
         const nextFilters: ShiftDashboardFilters =
-            type === "total" ? { search: "", shiftTypes: [], status: [], nightShift: [], createdDateFrom: "", createdDateTo: "" }
-            : type === "night" ? { ...appliedFilters, status: [], nightShift: ["Yes"], ...baseDates }
-            : { ...appliedFilters, status: [type === "active" ? "Active" : "Inactive"], nightShift: [], ...baseDates };
+            type === "total"
+                ? {
+                    search: "",
+                    shiftTypes: [],
+                    status: [],
+                    nightShift: [],
+                    createdDateFrom: "",
+                    createdDateTo: "",
+                }
+                : type === "night"
+                    ? {
+                        ...appliedFilters,
+                        status: [],
+                        nightShift: ["Yes"],
+                        ...baseDates,
+                    }
+                    : {
+                        ...appliedFilters,
+                        status: [
+                            type === "active" ? "Active" : "Inactive",
+                        ],
+                        nightShift: [],
+                        ...baseDates,
+                    };
         runFilterQuery(nextFilters, "both");
     };
 
@@ -145,67 +257,140 @@ export default function ShiftDashboard() {
         void loadInitialDashboard(def);
     };
 
-    const fetchDrilldownPage = useCallback(async (params: Record<string, unknown>, page: number, pageSize: number) => {
-        setDrilldownLoading(true);
-        try {
-            const { data } = await searchShifts(params, page, pageSize, "id,asc");
-            setDrilldownShifts(data?.content ?? []);
-            setDrilldownTotalCount(data?.totalElements ?? 0);
-            setDrilldownPage(page);
-            setDrilldownPageSize(pageSize);
-        } catch (err) {
-            if (!isCancel(err)) { console.error("Failed to fetch drilldown data:", err); setDrilldownShifts([]); setDrilldownTotalCount(0); }
-        } finally {
-            setDrilldownLoading(false);
-        }
-    }, []);
+    const fetchDrilldownPage = useCallback(
+        async ( params: Record<string, unknown>, page: number, pageSize: number ) => {
+            setDrilldownLoading(true);
+            try {
+                const { data } = await searchShifts( params, page, pageSize,"id,asc" );
+                setDrilldownShifts(data?.content ?? []);
+                setDrilldownTotalCount(data?.totalElements ?? 0);
+                setDrilldownPage(page);
+                setDrilldownPageSize(pageSize);
+            } catch (err) {
+                if (!isCancel(err)) {
+                    console.error("Failed to fetch drilldown data:", err);
+                    setDrilldownShifts([]);
+                    setDrilldownTotalCount(0);
+                }
+            } finally {
+                setDrilldownLoading(false);
+            }
+        },
+        []
+    );
 
-    const handleDrilldown = useCallback(async (payload: DrilldownPayload) => {
-        setDrilldown(payload);
-        setDrilldownShifts([]);
-        setDrilldownOpen(true);
-        const searchParams: Record<string, unknown> = {
-            ...(appliedFilters.shiftTypes.length ? { shiftType: appliedFilters.shiftTypes } : {}),
-            ...(appliedFilters.status.length === 1 ? { status: appliedFilters.status[0] === "Active" } : {}),
-            ...(appliedFilters.nightShift.length === 1 ? { nightShift: appliedFilters.nightShift[0] === "Yes" } : {}),
-            ...(appliedFilters.createdDateFrom ? { createdDateFrom: appliedFilters.createdDateFrom } : {}),
-            ...(appliedFilters.createdDateTo ? { createdDateTo: appliedFilters.createdDateTo } : {}),
-        };
-        if (payload.source === "status") searchParams.status = String(payload.value).toLowerCase() === "active";
-        else if (payload.source === "type") {
-            searchParams.shiftType = [payload.value];
-            if (payload.field === "active" || payload.field === "inactive") searchParams.status = payload.field === "active";
-        } else if (payload.source === "night") searchParams.nightShift = payload.value === "Night Shift";
-        else if (payload.source === "trends") {
-            const { from, to } = getTrendDateRange(String(payload.value ?? ""));
-            if (from) searchParams.createdDateFrom = appliedFilters.createdDateFrom && appliedFilters.createdDateFrom > from ? appliedFilters.createdDateFrom : from;
-            if (to) searchParams.createdDateTo = appliedFilters.createdDateTo && appliedFilters.createdDateTo < to ? appliedFilters.createdDateTo : to;
-        }
-        setDrilldownSearchParams(searchParams);
-        await fetchDrilldownPage(searchParams, 0, 10);
-    }, [appliedFilters, fetchDrilldownPage]);
+    const handleDrilldown = useCallback(
+        async (payload: DrilldownPayload) => {
+            setDrilldown(payload);
+            setDrilldownShifts([]);
+            setDrilldownOpen(true);
+            const searchParams: Record<string, unknown> = {
+                ...(appliedFilters.shiftTypes.length ? { shiftType: appliedFilters.shiftTypes } : {}),
+                ...(appliedFilters.status.length === 1 ? { status: appliedFilters.status[0] === "Active" } : {}),
+                ...(appliedFilters.nightShift.length === 1 ? { nightShift: appliedFilters.nightShift[0] === "Yes" } : {}),
+                ...(appliedFilters.createdDateFrom ? { createdDateFrom: appliedFilters.createdDateFrom } : {}),
+                ...(appliedFilters.createdDateTo ? { createdDateTo: appliedFilters.createdDateTo } : {}),
+            };
+
+            if (payload.source === "status") {
+                searchParams.status = String(payload.value).toLowerCase() === "active";
+            } else if (payload.source === "type") {
+                searchParams.shiftType = [payload.value];
+                if (  payload.field === "active" || payload.field === "inactive" ) {
+                    searchParams.status = payload.field === "active";
+                }
+            } else if (payload.source === "night") {
+                searchParams.nightShift = payload.value === "Night Shift";
+            } else if (payload.source === "trends") {
+                const { from, to } = getTrendDateRange(
+                    String(payload.value ?? "")
+                );
+
+                if (from) {
+                    searchParams.createdDateFrom =
+                        appliedFilters.createdDateFrom &&
+                        appliedFilters.createdDateFrom > from ? appliedFilters.createdDateFrom : from;
+                }
+
+                if (to) {
+                    searchParams.createdDateTo =
+                        appliedFilters.createdDateTo &&
+                        appliedFilters.createdDateTo < to ? appliedFilters.createdDateTo : to;
+                }
+            }
+            setDrilldownSearchParams(searchParams);
+            await fetchDrilldownPage(searchParams, 0, 10);
+        },
+        [appliedFilters, fetchDrilldownPage]
+    );
 
     const tableData = useMemo(() => {
-        if (!analytics) return { trends: [], type: [], status: [], typeStatus: [], night: [] } as Record<string, TableBreakdownRow[]>;
+        if (!analytics) {
+            return {
+                trends: [],
+                type: [],
+                status: [],
+                typeStatus: [],
+                night: [],
+            } as Record<string, TableBreakdownRow[]>;
+        }
+
         return {
-            trends: (analytics.creationTrends ?? []).map((item) => ({ category: item.period, count: item.count })),
-            type: (analytics.shiftsByType ?? []).map((item) => ({ category: item.name, count: item.count, percentage: toPct(item.count, analytics.total) })),
-            status: [{ category: "Active", count: analytics.active, percentage: toPct(analytics.active, analytics.total) }, { category: "Inactive", count: analytics.inactive, percentage: toPct(analytics.inactive, analytics.total) }],
-            typeStatus: (analytics.shiftsByType ?? []).map((item) => ({ category: item.name, active: item.active, inactive: item.inactive, count: item.active + item.inactive })),
-            night: (analytics.nightDistribution ?? []).map((item) => ({ category: item.name, count: item.count, percentage: toPct(item.count, analytics.total) })),
+            trends: (analytics.creationTrends ?? []).map((item) => ({
+                category: item.period,
+                count: item.count,
+            })),
+
+            type: (analytics.shiftsByType ?? []).map((item) => ({
+                category: item.name,
+                count: item.count,
+                percentage: toPct(item.count, analytics.total),
+            })),
+
+            status: [
+                {
+                    category: "Active",
+                    count: analytics.active,
+                    percentage: toPct(analytics.active, analytics.total),
+                },
+                {
+                    category: "Inactive",
+                    count: analytics.inactive,
+                    percentage: toPct(analytics.inactive, analytics.total),
+                },
+            ],
+            typeStatus: (analytics.shiftsByType ?? []).map((item) => ({
+                category: item.name,
+                active: item.active,
+                inactive: item.inactive,
+                count: item.active + item.inactive,
+            })),
+
+            night: (analytics.nightDistribution ?? []).map((item) => ({
+                category: item.name,
+                count: item.count,
+                percentage: toPct(item.count, analytics.total),
+            })),
         };
     }, [analytics]);
 
     const selectedTile: TileType | undefined = useMemo(() => {
-        if (appliedFilters.nightShift.length === 1 && appliedFilters.nightShift[0] === "Yes") return "night";
-        if (appliedFilters.status.length === 1) return appliedFilters.status[0] === "Active" ? "active" : "inactive";
-        if (!appliedFilters.status.length && !appliedFilters.nightShift.length && !appliedFilters.shiftTypes.length) return "total";
+        if ( appliedFilters.nightShift.length === 1 && appliedFilters.nightShift[0] === "Yes" ) {
+            return "night";
+        }
+        if (appliedFilters.status.length === 1) {
+            return appliedFilters.status[0] === "Active" ? "active" : "inactive";
+        }
+        if ( !appliedFilters.status.length && !appliedFilters.nightShift.length && !appliedFilters.shiftTypes.length) {
+            return "total";
+        }
         return undefined;
     }, [appliedFilters]);
 
     const dateBadgeLabel =
         appliedFilters.createdDateFrom || appliedFilters.createdDateTo
-            ? `From: ${appliedFilters.createdDateFrom ? dayjs(appliedFilters.createdDateFrom).format("DD-MM-YYYY") : "Start"}  To: ${appliedFilters.createdDateTo ? dayjs(appliedFilters.createdDateTo).format("DD-MM-YYYY") : "Now"}`
+            ? `From: ${ appliedFilters.createdDateFrom ? dayjs(appliedFilters.createdDateFrom).format("DD-MM-YYYY")  : "Start" }  
+               To: ${ appliedFilters.createdDateTo ? dayjs(appliedFilters.createdDateTo).format("DD-MM-YYYY") : "Now" }`
             : "All Time Records";
 
     return (
@@ -233,13 +418,18 @@ export default function ShiftDashboard() {
                 >
                     <Chip size="small" className="shift-dash-date-chip" label={dateBadgeLabel} />
                     <Tooltip title="Refresh Dashboard">
-                        <IconButton size="small" onClick={handleRefresh} className="shift-dash-refresh-btn" >
+                        <IconButton 
+                            size="small" 
+                            onClick={handleRefresh} 
+                            className="shift-dash-refresh-btn" >
                             <RefreshIcon className={`shift-dash-refresh-icon ${refreshing ? "shift-dash-refresh-icon--spin" : ""}`} />
                         </IconButton>
                     </Tooltip>
 
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: { xs: "none", lg: "inline" } }} >
+                        <Typography 
+                            variant="caption" 
+                            sx={{ fontWeight: 700, color: "text.secondary", display: { xs: "none", lg: "inline" } }} >
                             Engine:
                         </Typography>
                         <ToggleButtonGroup
@@ -392,6 +582,7 @@ export default function ShiftDashboard() {
                             onCountClick={(row, fieldKey) => {
                                 const isAct = fieldKey === "active";
                                 const isTot = fieldKey === "count";
+
                                 void handleDrilldown({
                                     source: "type",
                                     title: `${isTot ? "All" : isAct ? "Active" : "Inactive"} Shifts in ${row.category}`,
@@ -461,7 +652,7 @@ export default function ShiftDashboard() {
                 totalCount={drilldownTotalCount}
                 page={drilldownPage}
                 pageSize={drilldownPageSize}
-                onPageChange={(page, pageSize) => { void fetchDrilldownPage(drilldownSearchParams, page, pageSize);}}
+                onPageChange={(page, pageSize) => { void fetchDrilldownPage(drilldownSearchParams, page, pageSize); }}
             />
         </>
     );

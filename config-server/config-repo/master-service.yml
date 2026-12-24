@@ -31,3 +31,29 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: https://eureka-service-0gqf.onrender.com/eureka/
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:mysql://${LOCAL_DB_HOST:localhost}:${LOCAL_DB_PORT:3306}/${LOCAL_DB_NAME:main}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${LOCAL_DB_USERNAME:root}
+    password: ${LOCAL_DB_PASSWORD:}
+  data:
+    redis:
+      host: localhost
+      port: ${LOCAL_REDIS_PORT:6379}
+      timeout: 60000ms
+
+server:
+  port: ${LOCAL_MASTER_PORT:8084}
+
+eureka:
+  instance:
+    hostname: localhost
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

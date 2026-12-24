@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
-import type { ChangeEvent } from "react";
-import { Button } from "@mui/material";
+import { useEffect, useState , type ChangeEvent } from "react";
+import { Box, Button, IconButton, Paper, Typography } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import CloseIcon from "@mui/icons-material/Close";
 import { useForm, useWatch } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import ShiftFormFields, { ShiftFormLayout } from "../../components/ShiftForm";
+import ShiftFormFields from "../../components/ShiftForm";
 import type { ShiftOptionsData } from "../../components/ShiftForm";
 import { updateShift } from "../shift-api";
 import { shiftValidationSchema } from "../shift-validation";
@@ -14,7 +14,9 @@ import { getApiErrorMessage, initialFormData, toShiftPayload } from "../shift-ut
 
 interface UpdateShiftFormProps {
   shift: ShiftResponse | null;
-  onSuccess: (message: string, changes?: { statusChanged: boolean; nightShiftChanged: boolean; restored: boolean }, updatedData?: Record<string, unknown>) => void;
+  onSuccess: (message: string, 
+              changes?: { statusChanged: boolean; nightShiftChanged: boolean; restored: boolean }, 
+              updatedData?: Record<string, unknown>) => void;
   onError: (message: string) => void;
   onBack: () => void;
   optionsData: ShiftOptionsData;
@@ -43,13 +45,11 @@ const toFormValues = (shift: ShiftResponse): ShiftFormData => ({
 });
 
 function UpdateShiftForm({ shift, onSuccess, onError, onBack, optionsData }: UpdateShiftFormProps) {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const { control, handleSubmit, reset, setValue, setError, clearErrors, getValues, formState: { errors, isDirty } } =
-    useForm<ShiftFormData>({
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const { control, handleSubmit, reset, setValue, setError, clearErrors, getValues, formState: { errors, isDirty } } = useForm<ShiftFormData>({
       defaultValues: shift ? toFormValues(shift) : initialFormData,
-      resolver: yupResolver(shiftValidationSchema) as unknown as Resolver<ShiftFormData>,
-    });
+      resolver: yupResolver(shiftValidationSchema) as unknown as Resolver<ShiftFormData>, });
 
   useEffect(() => {
     setSelectedFile(null);
@@ -112,14 +112,36 @@ function UpdateShiftForm({ shift, onSuccess, onError, onBack, optionsData }: Upd
   if (!shift) return null;
 
   return (
-    <ShiftFormLayout
-      title="Update Shift"
-      icon={<EditOutlinedIcon />}
-      closeAriaLabel="Close Update Shift Form"
-      onBack={onBack}
-      onSubmit={submitValidForm}
-      actions={
-        <>
+    <Paper elevation={0} className="shift-form-card">
+      <form onSubmit={submitValidForm} noValidate>
+        <Box className="shift-form-header">
+          <Box className="shift-form-heading-icon">
+              <EditOutlinedIcon />
+          </Box>
+          <Box className="shift-form-heading-text">
+            <Typography variant="h6">Update Shift</Typography>
+          </Box>
+          <IconButton 
+              type="button" 
+              onClick={onBack} 
+              aria-label="Close Update Shift Form" 
+              className="shift-form-close-btn">
+            <CloseIcon />
+          </IconButton>
+        </Box>
+
+        <ShiftFormFields
+          data={data}
+          errOf={(name) => errors[name]?.message}
+          onChange={handleChange}
+          onNumberChange={handleNumberChange}
+          onUpdateField={updateField}
+          onFileChange={handleFileChange}
+          selectedFile={selectedFile}
+          optionsData={optionsData}
+        />
+
+        <Box className="shift-form-actions">
           <Button 
             type="submit" 
             variant="contained" 
@@ -135,20 +157,9 @@ function UpdateShiftForm({ shift, onSuccess, onError, onBack, optionsData }: Upd
              sx={{ backgroundColor: "#dc2626", color: "#ffffff", "&:hover": { backgroundColor: "#b91c1c" } }}
              >Back
           </Button>
-        </>
-      }
-    >
-      <ShiftFormFields
-        data={data}
-        errOf={(name) => errors[name]?.message}
-        onChange={handleChange}
-        onNumberChange={handleNumberChange}
-        onUpdateField={updateField}
-        onFileChange={handleFileChange}
-        selectedFile={selectedFile}
-        optionsData={optionsData}
-      />
-    </ShiftFormLayout>
+        </Box>
+      </form>
+    </Paper>
   );
 }
 

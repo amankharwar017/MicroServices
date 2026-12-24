@@ -38,9 +38,7 @@ public class QuestionnaireService {
 
     @Transactional(readOnly = true)
     public ResponseEntity<List<QuestionnaireResponseDto>> getAllQuestionnaires() {
-        return ResponseEntity.ok(questionnaireRepository.findAll().stream()
-                .map(this::toDto)
-                .toList());
+        return ResponseEntity.ok(questionnaireRepository.findAll().stream().map(this::toDto).toList());
     }
 
     @Transactional(readOnly = true)
@@ -51,16 +49,12 @@ public class QuestionnaireService {
     @Transactional
     public ResponseEntity<QuestionnaireResponseDto> updateQuestionnaire(Long id, QuestionnaireRequestDto dto) {
         Questionnaire existing = findById(id);
-        if (!existing.getQuestionnaireCode().equals(dto.getQuestionnaireCode())
-                && questionnaireRepository.existsByQuestionnaireCode(dto.getQuestionnaireCode())) {
+        if (!existing.getQuestionnaireCode().equals(dto.getQuestionnaireCode()) && questionnaireRepository.existsByQuestionnaireCode(dto.getQuestionnaireCode())) {
             throw new DuplicateResourceException("Questionnaire code already exists: " + dto.getQuestionnaireCode());
         }
 
         BeanUtils.copyProperties(dto, existing, "id", "createdAt", "updatedAt", "sections");
-        if (dto.getResponseMode() != null) {
-            existing.setResponseMode(dto.getResponseMode().toUpperCase());
-        }
-
+        if (dto.getResponseMode() != null) existing.setResponseMode(dto.getResponseMode().toUpperCase());
         feedbackValidator.validateQuestionnaire(existing);
         return ResponseEntity.ok(toDto(questionnaireRepository.save(existing)));
     }
@@ -81,8 +75,7 @@ public class QuestionnaireService {
     }
 
     public Questionnaire findById(Long id) {
-        return questionnaireRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Questionnaire not found with id: " + id));
+        return questionnaireRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Questionnaire not found with id: " + id));
     }
 
     private QuestionnaireResponseDto toDto(Questionnaire q) {

@@ -1,0 +1,295 @@
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  Container,
+  Divider,
+  FormControlLabel,
+  FormGroup,
+  MenuItem,
+  Paper,
+  Radio,
+  RadioGroup,
+  Rating,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SendIcon from "@mui/icons-material/Send";
+import {
+  getPublicQuestionnaireApi,
+  parseFeedbackError,
+  submitPublicFeedbackApi,
+} from "../feedback-api";
+import type { PublicQuestionnaireResponse, Question } from "../../types/feedback";
+
+interface PublicFeedbackFormProps {
+  token: string;
+}
+
+export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
+  const [data, setData] = useState<PublicQuestionnaireResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedLanguage, setSelectedLanguage] = useState("en");
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    getPublicQuestionnaireApi(token)
+      .then((res) => {
+        setData(res.data);
+        if (res.data.languages?.length) {
+          setSelectedLanguage(res.data.languages[0]);
+        }
+      })
+      .catch((err) => {
+        setError(parseFeedbackError(err, "Invalid or expired feedback link."));
+      })
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  const setAnswer = (questionId: number, value: string) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: value }));
+  };
+
+  const toggleCheckbox = (questionId: number, option: string) => {
+    const current = (answers[questionId] || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const exists = current.includes(option);
+    const next = exists ? current.filter((o) => o !== option) : [...current, option];
+    setAnswer(questionId, next.join(", "));
+  };
+
+  const getQuestionLabel = (q: Question): string => {
+    if (selectedLanguage !== "en" && q.translations?.[selectedLanguage]) {
+      return String(q.translations[selectedLanguage]);
+    }
+    return q.question;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data) return;
+
+    for (const sec of data.sections || []) {
+      for (const q of sec.questions || []) {
+        if (q.mandatory && !answers[q.id]?.trim()) {
+          setError(`Please answer: ${getQuestionLabel(q)}`);
+          return;
+        }
+      }
+    }
+
+    setSubmitting(true);
+    setError("");
+    try {
+      await submitPublicFeedbackApi(token, {
+        selectedLanguage,
+        answers: Object.entries(answers).map(([qId, val]) => ({
+          questionId: Number(qId),
+          answerValue: val,
+        })),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(parseFeedbackError(err, "Failed to submit feedback."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <Container maxWidth="sm" sx={{ py: 8 }}>
+        <Paper sx={{ p: 4, textAlign: "center" }}>
+          <CheckCircleIcon color="success" sx={{ fontSize: 56, mb: 1 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+            Thank You!
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            Your feedback has been submitted successfully.
+          </Typography>
+        </Paper>
+      </Container>
+    );
+  }
+
+  if (!data) {
+    return (
+      <Container maxWidth="sm" sx={{ py: 8 }}>
+        <Alert severity="error">{error || "Feedback form not found."}</Alert>
+      </Container>
+    );
+  }
+
+  const renderQuestionInput = (q: Question) => {
+    const opts = (q.option || []).map((o) => String(o.label ?? o.value ?? "")).filter(Boolean);
+    const val = answers[q.id] || "";
+
+    switch (q.answerType) {
+      case "TEXTAREA":
+        return (
+          <TextField
+            fullWidth
+            multiline
+            rows={3}
+            size="small"
+            value={val}
+            onChange={(e) => setAnswer(q.id, e.target.value)}
+          />
+        );
+      case "RADIO":
+        return (
+          <RadioGroup value={val} onChange={(e) => setAnswer(q.id, e.target.value)}>
+            {opts.map((opt) => (
+              <FormControlLabel key={opt} value={opt} control={<Radio size="small" />} label={opt} />
+            ))}
+          </RadioGroup>
+        );
+      case "CHECKBOX": {
+        const selected = val.split(",").map((s) => s.trim()).filter(Boolean);
+        return (
+          <FormGroup>
+            {opts.map((opt) => (
+              <FormControlLabel
+                key={opt}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={selected.includes(opt)}
+                    onChange={() => toggleCheckbox(q.id, opt)}
+                  />
+                }
+                label={opt}
+              />
+            ))}
+          </FormGroup>
+        );
+      }
+      case "DROPDOWN":
+        return (
+          <TextField
+            select
+            fullWidth
+            size="small"
+            value={val}
+            onChange={(e) => setAnswer(q.id, e.target.value)}
+          >
+            {opts.map((opt) => (
+              <MenuItem key={opt} value={opt}>
+                {opt}
+              </MenuItem>
+            ))}
+          </TextField>
+        );
+      case "RATING":
+        return (
+          <Rating
+            value={Number(val) || 0}
+            onChange={(_, newValue) => setAnswer(q.id, String(newValue || ""))}
+          />
+        );
+      default:
+        return (
+          <TextField
+            fullWidth
+            size="small"
+            value={val}
+            onChange={(e) => setAnswer(q.id, e.target.value)}
+          />
+        );
+    }
+  };
+
+  return (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <Paper sx={{ p: 4 }}>
+        <Stack spacing={2} component="form" onSubmit={handleSubmit}>
+          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                {data.questionnaireName}
+              </Typography>
+              {data.description && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  {data.description}
+                </Typography>
+              )}
+              <Typography variant="caption" color="text.secondary">
+                Invited Email: {data.recipientEmail}
+              </Typography>
+            </Box>
+            {data.languages?.length > 1 && (
+              <TextField
+                select
+                label="Language"
+                size="small"
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                sx={{ minWidth: 120 }}
+              >
+                {data.languages.map((lang) => (
+                  <MenuItem key={lang} value={lang}>
+                    {lang.toUpperCase()}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          </Stack>
+
+          {error && <Alert severity="error">{error}</Alert>}
+
+          <Divider />
+
+          {(data.sections || []).map((sec) => (
+            <Box key={sec.id} sx={{ mb: 2 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
+                {sec.sectionName}
+              </Typography>
+              <Stack spacing={2}>
+                {(sec.questions || []).map((q, idx) => (
+                  <Box key={q.id}>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }} gutterBottom>
+                      {idx + 1}. {getQuestionLabel(q)}
+                      {q.mandatory && " *"}
+                    </Typography>
+                    {renderQuestionInput(q)}
+                  </Box>
+                ))}
+              </Stack>
+            </Box>
+          ))}
+
+          <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              startIcon={<SendIcon />}
+              disabled={submitting}
+            >
+              {submitting ? "Submitting..." : "Submit Feedback"}
+            </Button>
+          </Box>
+        </Stack>
+      </Paper>
+    </Container>
+  );
+}

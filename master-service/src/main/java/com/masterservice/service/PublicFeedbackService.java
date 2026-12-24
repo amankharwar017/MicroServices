@@ -27,20 +27,13 @@ public class PublicFeedbackService {
 
     @Transactional(readOnly = true)
     public ResponseEntity<PublicQuestionnaireResponseDto> getQuestionnaireByToken(String token) {
-        FeedbackInvitation invitation = invitationRepository.findByUniqueToken(token)
-                .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-
+        FeedbackInvitation invitation = invitationRepository.findByUniqueToken(token).orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
         feedbackValidator.validateInvitationForAccess(invitation);
         if (submissionRepository.existsByInvitationId(invitation.getId())) {
-            throw new com.masterservice.exception.FeedbackAlreadySubmittedException(
-                    "Feedback has already been submitted for this invitation.");
+            throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
         }
         Questionnaire q = invitation.getQuestionnaire();
-
-        List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream()
-                .filter(SectionResponseDto::isStatus)
-                .toList();
-
+        List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream().filter(SectionResponseDto::isStatus).toList();
         return ResponseEntity.ok(PublicQuestionnaireResponseDto.builder()
                 .questionnaireId(q.getId())
                 .questionnaireName(q.getQuestionnaireName())
@@ -58,29 +51,19 @@ public class PublicFeedbackService {
     public ResponseEntity<Map<String, String>> submitFeedback(String token, FeedbackSubmissionRequestDto request) {
         FeedbackInvitation invitation = invitationRepository.findByUniqueToken(token)
                 .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-
         feedbackValidator.validateInvitationForAccess(invitation);
         if (submissionRepository.existsByInvitationId(invitation.getId())) {
-            throw new com.masterservice.exception.FeedbackAlreadySubmittedException(
-                    "Feedback has already been submitted for this invitation.");
+            throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
         }
         Questionnaire q = invitation.getQuestionnaire();
-
         Map<Long, List<Long>> selectedOptionsByQuestion = new HashMap<>();
         Map<Long, String> textAnswersByQuestion = new HashMap<>();
         for (AnswerItemDto item : request.getAnswers()) {
-            selectedOptionsByQuestion.put(
-                    item.getQuestionId(),
-                    item.getSelectedOptionIds() != null ? item.getSelectedOptionIds() : List.of()
-            );
+            selectedOptionsByQuestion.put(item.getQuestionId(), item.getSelectedOptionIds() != null ? item.getSelectedOptionIds() : List.of());
             textAnswersByQuestion.put(item.getQuestionId(), item.getAnswerValue());
         }
-
-        feedbackValidator.validateSubmissionAnswers(q, request.getSelectedLanguage(),
-                selectedOptionsByQuestion, textAnswersByQuestion);
-
+        feedbackValidator.validateSubmissionAnswers(q, request.getSelectedLanguage(), selectedOptionsByQuestion, textAnswersByQuestion);
         Map<String, Object> snapshot = buildSnapshot(q);
-
         FeedbackSubmission submission = FeedbackSubmission.builder()
                 .questionnaire(q)
                 .invitation(invitation)
@@ -88,7 +71,6 @@ public class PublicFeedbackService {
                 .selectedLanguage(request.getSelectedLanguage())
                 .questionSnapshot(snapshot)
                 .build();
-
         List<FeedbackAnswer> answerEntities = new ArrayList<>();
         for (AnswerItemDto item : request.getAnswers()) {
             answerEntities.add(FeedbackAnswer.builder()
@@ -100,12 +82,10 @@ public class PublicFeedbackService {
         }
         submission.setAnswers(answerEntities);
         submissionRepository.save(submission);
-
         invitation.setEmailStatus(FeedbackUtil.emailSubmitted());
         invitation.setSubmittedAt(LocalDateTime.now());
         invitationRepository.save(invitation);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("message", "Feedback submitted successfully."));
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "Feedback submitted successfully."));
     }
 
     private Map<String, Object> buildSnapshot(Questionnaire q) {

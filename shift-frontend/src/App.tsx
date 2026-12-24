@@ -1,9 +1,11 @@
 import { useState } from "react";
 import Activityboard from "./app/activity/shift-activity-board.";
 import ShiftLogin from "./app/activity/shift-login";
+import PublicFeedbackForm from "./app/activity/public-feedback-form";
 
 function App() {
-    const [activePage, setActivePage] = useState<"dashboard" | "master">("master");
+    const feedbackToken = new URLSearchParams(window.location.search).get("feedbackToken");
+    const [activePage, setActivePage] = useState<"dashboard" | "master" | "feedback-management" | "feedback-activity">("master");
 
     const isFreshStart = !sessionStorage.getItem("appStarted");
 
@@ -45,6 +47,10 @@ function App() {
         setRole(null);
         setUsername(null);
     };
+
+    if (feedbackToken) {
+        return <PublicFeedbackForm token={feedbackToken} />;
+    }
 
     if (!token || !role) {
         return <ShiftLogin onLoginSuccess={handleLoginSuccess} />;

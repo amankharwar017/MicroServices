@@ -1,7 +1,35 @@
-
-import type { ShiftResponse, ShiftFormData } from "../types/shift";
-import { Box, Chip, Typography } from "@mui/material";
+import { Button, Dialog, DialogActions, Box, Chip, Typography,DialogContent, DialogContentText, DialogTitle, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import type { ActiveFilterChip } from "./filterUtils";
+import type { ShiftResponse, ShiftFormData ,DropdownOptionResponse, ShiftDropdownOptionsResponse} from "../types/shift";
+import Swal from "sweetalert2";
+import type { MRT_ColumnDef, MRT_RowData } from "material-react-table";
 import dayjs from "dayjs";
+
+export const initialFormData: ShiftFormData = {
+  shiftCode: "",
+  shiftName: "",
+  displayName: "",
+  shiftType: "-",
+  startTime: "",
+  endTime: "",
+  breakStart: "",
+  breakEnd: "",
+  graceIn: null,
+  graceOut: null,
+  overtimeAllowed: false,
+  nightShift: false,
+  weeklyOff: false,
+  shiftColor: "#000000",
+  applicableDays: [],
+  description: "",
+  attachment: "",
+  remarks: "",
+  status: true,
+};
 
 export const formatDateTimeParts = (value: unknown): { date: string; time: string } | null => {
     if (!value) return null;
@@ -129,32 +157,6 @@ export const renderShiftValue = (shift: ShiftResponse, key: keyof ShiftResponse)
     return formatShiftFieldValue(value, key, "N/a");
 };
 
-export const initialFormData: ShiftFormData = {
-  shiftCode: "",
-  shiftName: "",
-  displayName: "",
-  shiftType: "-",
-  startTime: "",
-  endTime: "",
-  breakStart: "",
-  breakEnd: "",
-  graceIn: null,
-  graceOut: null,
-  overtimeAllowed: false,
-  nightShift: false,
-  weeklyOff: false,
-  shiftColor: "#000000",
-  applicableDays: [],
-  description: "",
-  attachment: "",
-  remarks: "",
-  status: true,
-};
-
-import Swal from "sweetalert2";
-import type { MRT_ColumnDef, MRT_RowData } from "material-react-table";
-import type { DropdownOptionResponse, ShiftDropdownOptionsResponse } from "../types/shift";
-
 export const showTimedAlert = (title: string, text: string, icon: "success" | "error") =>
     Swal.fire({
         title, text, icon, timer: 2000, timerProgressBar: true, showConfirmButton: false, heightAuto: false,
@@ -230,19 +232,22 @@ export const SHIFT_FIELDS: readonly ShiftFieldDef[] = [
     { accessorKey: "updatedAt", header: "Updated On", size: 150 },
 ];
 
+
+export const SHIFT_MASTER_COLUMN_KEYS = [
+    "shiftCode", "shiftName", "shiftType", "startTime", "endTime","workingHours", 
+    "nightShift", "overtimeAllowed", "status", "createdAt", "updatedAt",] as const;
+
+export const SHIFT_HISTORY_COLUMN_KEYS = SHIFT_FIELDS.map(({ accessorKey }) => accessorKey).filter((key) => key !== "updatedAt");
+
 export const getShiftFields = (keys: readonly string[]): ShiftFieldDef[] => {
     const byKey = new Map(SHIFT_FIELDS.map((field) => [field.accessorKey, field]));
     return keys.map((key) => byKey.get(key)).filter((field): field is ShiftFieldDef => Boolean(field));
 };
 
-export const SHIFT_MASTER_COLUMN_KEYS = [
-    "shiftCode", "shiftName", "shiftType", "startTime", "endTime",
-    "workingHours", "nightShift", "overtimeAllowed", "status", "createdAt", "updatedAt",
-] as const;
 
-export const SHIFT_HISTORY_COLUMN_KEYS = SHIFT_FIELDS.map(({ accessorKey }) => accessorKey).filter((key) => key !== "updatedAt");
-
-export const createShiftColumns = <TData extends MRT_RowData>(keys: readonly string[], getOverrides?: (field: ShiftFieldDef) => Partial<MRT_ColumnDef<TData>>): MRT_ColumnDef<TData>[] => getShiftFields(keys).map((field) => ({
+export const createShiftColumns = <TData extends MRT_RowData>(keys: readonly string[], getOverrides?: (field: ShiftFieldDef) => 
+    Partial<MRT_ColumnDef<TData>>): MRT_ColumnDef<TData>[] => 
+    getShiftFields(keys).map((field) => ({
     accessorKey: field.accessorKey,
     header: field.accessorKey === "overtimeAllowed" ? "Overtime" : field.header,
     size: field.size ?? 150,
@@ -252,13 +257,6 @@ export const createShiftColumns = <TData extends MRT_RowData>(keys: readonly str
 }));
 
 export const shiftMasterColumns: MRT_ColumnDef<ShiftResponse>[] = createShiftColumns<ShiftResponse>(SHIFT_MASTER_COLUMN_KEYS);
-
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import type { ActiveFilterChip } from "./filterUtils";
 
 export type SummaryCounts = { total: number; active: number; inactive: number; night: number };
 export type SummaryFilter = "all" | "active" | "inactive" | "night";

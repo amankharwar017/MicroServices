@@ -17,3 +17,16 @@ eureka:
 
   server:
     enable-self-preservation: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

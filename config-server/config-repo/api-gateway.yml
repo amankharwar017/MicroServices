@@ -10,6 +10,8 @@ spring:
               '[/**]':
                 allowedOrigins:
                   - "https://shift-master-ui.vercel.app"
+                  - "http://localhost:5173"
+                  - "http://localhost:3000"
                 allowedMethods:
                   - GET
                   - POST
@@ -59,3 +61,45 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: https://eureka-service-0gqf.onrender.com/eureka/
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: lb://auth-service
+              predicates:
+                - Path=/auth/**
+
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/user/**
+
+            - id: shift-service
+              uri: lb://shift-service
+              predicates:
+                - Path=/shift/**
+
+            - id: master-service
+              uri: lb://master-service
+              predicates:
+                - Path=/master/**
+
+            - id: common-service
+              uri: lb://common-service
+              predicates:
+                - Path=/common/**
+auth:
+  validation-url: http://localhost:8081/auth/validate
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
