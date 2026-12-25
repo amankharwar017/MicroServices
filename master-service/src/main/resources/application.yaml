@@ -5,6 +5,18 @@ spring:
   config:
     import: "configserver:https://config-server-2pkz.onrender.com"
 
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: amankharwar755@gmail.com
+    password: ${SPRING_MAIL_PASSWORD:asvm ysnx cfuv ikjk}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
 ---
 spring:
   config:
