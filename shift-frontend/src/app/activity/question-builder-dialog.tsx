@@ -41,7 +41,21 @@ interface QuestionBuilderDialogProps {
   questionnaire: Questionnaire | null;
 }
 
-const QUESTION_TYPES = ["TEXT", "TEXTAREA", "RADIO", "CHECKBOX", "RATING", "DROPDOWN"];
+const QUESTION_TYPES = [
+  "TEXT_FIELD",
+  "TEXT_AREA",
+  "SINGLE_SELECT",
+  "MULTIPLE_SELECT",
+  "STAR_RATING",
+  "EMOJI_RATING",
+  "DROPDOWN",
+  "YES_NO",
+  "DATE",
+  "TIME",
+  "NUMBER",
+];
+
+const OPTION_BASED_TYPES = ["DROPDOWN", "SINGLE_SELECT", "EMOJI_RATING", "MULTIPLE_SELECT", "YES_NO"];
 
 export default function QuestionBuilderDialog({
   open,
@@ -58,10 +72,16 @@ export default function QuestionBuilderDialog({
 
   // New question form per section
   const [activeSectionId, setActiveSectionId] = useState<number | null>(null);
+  const [parentQuestionId, setParentQuestionId] = useState<number | null>(null);
+  const [ticketFor, setTicketFor] = useState<number[]>([]);
   const [qText, setQText] = useState("");
   const [qTextHi, setQTextHi] = useState("");
-  const [answerType, setAnswerType] = useState("TEXT");
+  const [qDescription, setQDescription] = useState("");
+  const [qPlaceholder, setQPlaceholder] = useState("");
+  const [answerType, setAnswerType] = useState("TEXT_FIELD");
   const [qOptionsText, setQOptionsText] = useState("");
+  const [minSelection, setMinSelection] = useState<string>("");
+  const [maxSelection, setMaxSelection] = useState<string>("");
   const [mandatory, setMandatory] = useState(true);
 
   const loadAll = useCallback(async () => {
@@ -126,12 +146,12 @@ export default function QuestionBuilderDialog({
       Swal.fire("Validation", "Question text is required.", "warning");
       return;
     }
-    const needsOptions = ["RADIO", "CHECKBOX", "DROPDOWN"].includes(answerType);
+    const needsOptions = OPTION_BASED_TYPES.includes(answerType);
     const parsedOptions: QuestionOption[] = qOptionsText
       .split(",")
       .map((o) => o.trim())
       .filter(Boolean)
-      .map((label, idx) => ({ id: idx + 1, label, value: label }));
+      .map((label, idx) => ({ optionId: idx + 1, id: idx + 1, label, value: label }));
 
     if (needsOptions && parsedOptions.length === 0) {
       Swal.fire("Validation", "Please provide comma-separated options.", "warning");
@@ -142,9 +162,15 @@ export default function QuestionBuilderDialog({
       const existing = questionsBySection[sectionId] || [];
       await createQuestionApi({
         sectionId,
+        parentQuestionId: parentQuestionId ?? undefined,
+        ticketFor: parentQuestionId && ticketFor.length > 0 ? ticketFor : undefined,
         question: qText.trim(),
+        description: qDescription.trim() || undefined,
+        placeholder: qPlaceholder.trim() || undefined,
         answerType,
         option: needsOptions ? parsedOptions : [],
+        minSelection: minSelection ? Number(minSelection) : undefined,
+        maxSelection: maxSelection ? Number(maxSelection) : undefined,
         mandatory,
         displayOrder: existing.length + 1,
         translations: qTextHi.trim() ? { hi: qTextHi.trim() } : {},
@@ -152,7 +178,13 @@ export default function QuestionBuilderDialog({
       });
       setQText("");
       setQTextHi("");
+      setQDescription("");
+      setQPlaceholder("");
       setQOptionsText("");
+      setParentQuestionId(null);
+      setTicketFor([]);
+      setMinSelection("");
+      setMaxSelection("");
       setActiveSectionId(null);
       void loadAll();
     } catch (err) {
@@ -267,6 +299,9 @@ export default function QuestionBuilderDialog({
                             </Typography>
                             <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
                               <Chip label={q.answerType} size="small" variant="outlined" />
+                              {q.parentQuestionId ? (
+                                <Chip label={`Sub of #${q.parentQuestionId}`} size="small" color="info" variant="outlined" />
+                              ) : null}
                               {q.option?.length ? (
                                 <Typography variant="caption" color="text.secondary">
                                   Options: {q.option.map((o) => String(o.label ?? o.value ?? "")).join(", ")}
@@ -274,13 +309,26 @@ export default function QuestionBuilderDialog({
                               ) : null}
                             </Stack>
                           </Box>
-                          <IconButton
-                            size="small"
+                          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                            <Button
+                              size="small"
+                              variant="text"
+                              onClick={() => {
+                                setActiveSectionId(sec.id);
+                                setParentQuestionId(q.id);
+                                setTicketFor([]);
+                              }}
+                            >
+                              + Sub
+                            </Button>
+                            <IconButton
+                              size="small"
                             color="error"
                             onClick={() => handleDeleteQuestion(q.id)}
                           >
                             <DeleteIcon fontSize="small" />
                           </IconButton>
+                          </Stack>
                         </Box>
                       ))}
 
@@ -321,7 +369,7 @@ export default function QuestionBuilderDialog({
                                 ))}
                               </TextField>
                             </Grid>
-                            {["RADIO", "CHECKBOX", "DROPDOWN"].includes(answerType) && (
+                            {OPTION_BASED_TYPES.includes(answerType) && (
                               <Grid size={{ xs: 12, sm: 5 }}>
                                 <TextField
                                   label="Options (comma-separated) *"

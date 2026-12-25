@@ -62,6 +62,9 @@ export interface QuestionRequest {
   description?: string;
   placeholder?: string;
   displayOrder: number;
+  ticketFor?: number[];
+  minSelection?: number;
+  maxSelection?: number;
   translations?: Record<string, unknown>;
   status: boolean;
 }

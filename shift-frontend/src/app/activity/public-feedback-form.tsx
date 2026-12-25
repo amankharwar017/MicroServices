@@ -144,6 +144,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
     const val = answers[q.id] || "";
 
     switch (q.answerType) {
+      case "TEXT_AREA":
       case "TEXTAREA":
         return (
           <TextField
@@ -155,6 +156,8 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
             onChange={(e) => setAnswer(q.id, e.target.value)}
           />
         );
+      case "SINGLE_SELECT":
+      case "YES_NO":
       case "RADIO":
         return (
           <RadioGroup value={val} onChange={(e) => setAnswer(q.id, e.target.value)}>
@@ -163,6 +166,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
             ))}
           </RadioGroup>
         );
+      case "MULTIPLE_SELECT":
       case "CHECKBOX": {
         const selected = val.split(",").map((s) => s.trim()).filter(Boolean);
         return (
@@ -199,11 +203,52 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
             ))}
           </TextField>
         );
+      case "STAR_RATING":
       case "RATING":
         return (
           <Rating
             value={Number(val) || 0}
             onChange={(_, newValue) => setAnswer(q.id, String(newValue || ""))}
+          />
+        );
+      case "EMOJI_RATING": {
+        const emojis = opts.length > 0 ? opts : ["😊", "😐", "😞"];
+        return (
+          <RadioGroup row value={val} onChange={(e) => setAnswer(q.id, e.target.value)}>
+            {emojis.map((opt) => (
+              <FormControlLabel key={opt} value={opt} control={<Radio size="small" />} label={opt} />
+            ))}
+          </RadioGroup>
+        );
+      }
+      case "DATE":
+        return (
+          <TextField
+            type="date"
+            fullWidth
+            size="small"
+            value={val}
+            onChange={(e) => setAnswer(q.id, e.target.value)}
+          />
+        );
+      case "TIME":
+        return (
+          <TextField
+            type="time"
+            fullWidth
+            size="small"
+            value={val}
+            onChange={(e) => setAnswer(q.id, e.target.value)}
+          />
+        );
+      case "NUMBER":
+        return (
+          <TextField
+            type="number"
+            fullWidth
+            size="small"
+            value={val}
+            onChange={(e) => setAnswer(q.id, e.target.value)}
           />
         );
       default:
