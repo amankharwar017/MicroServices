@@ -448,6 +448,48 @@ export default function QuestionBuilderDialog({
 
                       {activeSectionId === sec.id ? (
                         <Box sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
+                          {parentQuestionId && (() => {
+                            const parentQ = qs.find((item) => item.id === parentQuestionId);
+                            if (!parentQ) return null;
+                            return (
+                              <Box sx={{ mb: 1.5, p: 1, bgcolor: "background.paper", borderRadius: 1, border: "1px solid", borderColor: "info.light" }}>
+                                <Typography variant="caption" color="info.main" sx={{ fontWeight: 600, display: "block" }}>
+                                  Adding Sub-Question under: "{parentQ.question}"
+                                </Typography>
+                                {parentQ.option && parentQ.option.length > 0 && (
+                                  <TextField
+                                    select
+                                    fullWidth
+                                    size="small"
+                                    label="Show When Parent Answer Is (Condition)"
+                                    sx={{ mt: 1 }}
+                                    SelectProps={{
+                                      multiple: true,
+                                      renderValue: (selected) =>
+                                        (selected as number[])
+                                          .map((id) => parentQ.option?.find((o) => (o.id ?? o.optionId) === id)?.label ?? id)
+                                          .join(", "),
+                                    }}
+                                    value={ticketFor}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setTicketFor(typeof val === "string" ? val.split(",").map(Number) : (val as number[]));
+                                    }}
+                                  >
+                                    {parentQ.option.map((opt, oIdx) => {
+                                      const optId = Number(opt.id ?? opt.optionId ?? oIdx + 1);
+                                      return (
+                                        <MenuItem key={optId} value={optId}>
+                                          <Checkbox checked={ticketFor.includes(optId)} size="small" />
+                                          {String(opt.label ?? opt.value ?? `Option ${oIdx + 1}`)}
+                                        </MenuItem>
+                                      );
+                                    })}
+                                  </TextField>
+                                )}
+                              </Box>
+                            );
+                          })()}
                           <Grid container spacing={1.5}>
                             <Grid size={{ xs: 12, sm: 6 }}>
                               <TextField
