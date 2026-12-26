@@ -7,10 +7,6 @@ import {
   Button,
   Checkbox,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
   FormControlLabel,
   Grid,
@@ -20,9 +16,13 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import Drawer from "../../components/Drawer";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import Swal from "sweetalert2";
 import {
   createQuestionApi,
@@ -32,6 +32,7 @@ import {
   getQuestionsBySection,
   getSectionsByQuestionnaire,
   parseFeedbackError,
+  updateQuestionApi,
 } from "../feedback-api";
 import type { Question, QuestionOption, Questionnaire, Section } from "../../types/feedback";
 
@@ -83,6 +84,7 @@ export default function QuestionBuilderDialog({
   const [minSelection, setMinSelection] = useState<string>("");
   const [maxSelection, setMaxSelection] = useState<string>("");
   const [mandatory, setMandatory] = useState(true);
+  const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
 
   const loadAll = useCallback(async () => {
     if (!questionnaire) return;
@@ -160,7 +162,7 @@ export default function QuestionBuilderDialog({
 
     try {
       const existing = questionsBySection[sectionId] || [];
-      await createQuestionApi({
+      const payload = {
         sectionId,
         parentQuestionId: parentQuestionId ?? undefined,
         ticketFor: parentQuestionId && ticketFor.length > 0 ? ticketFor : undefined,
@@ -172,10 +174,18 @@ export default function QuestionBuilderDialog({
         minSelection: minSelection ? Number(minSelection) : undefined,
         maxSelection: maxSelection ? Number(maxSelection) : undefined,
         mandatory,
-        displayOrder: existing.length + 1,
+        displayOrder: editingQuestionId
+          ? (existing.find((item) => item.id === editingQuestionId)?.displayOrder ?? existing.length + 1)
+          : existing.length + 1,
         translations: qTextHi.trim() ? { hi: qTextHi.trim() } : {},
         status: true,
-      });
+      };
+      if (editingQuestionId) {
+        await updateQuestionApi(editingQuestionId, payload);
+      } else {
+        await createQuestionApi(payload);
+      }
+      setEditingQuestionId(null);
       setQText("");
       setQTextHi("");
       setQDescription("");
@@ -201,11 +211,75 @@ export default function QuestionBuilderDialog({
     }
   };
 
+  const startEditQuestion = (secId: number, q: Question) => {
+    setActiveSectionId(secId);
+    setEditingQuestionId(q.id);
+    setParentQuestionId(q.parentQuestionId ?? null);
+    setQText(q.question || "");
+    setQTextHi(typeof q.translations?.hi === "string" ? q.translations.hi : "");
+    setQDescription(q.description || "");
+    setQPlaceholder(q.placeholder || "");
+    setAnswerType(q.answerType || "TEXT_FIELD");
+    setQOptionsText((q.option || []).map((o) => String(o.label ?? o.value ?? "")).filter(Boolean).join(", "));
+    setMandatory(Boolean(q.mandatory));
+    setTicketFor([]);
+  };
+
+  const handleMoveQuestion = async (secId: number, q: Question, direction: -1 | 1) => {
+    const siblings = (questionsBySection[secId] || []).filter(
+      (item) => (item.parentQuestionId ?? null) === (q.parentQuestionId ?? null)
+    );
+    const idx = siblings.findIndex((item) => item.id === q.id);
+    const targetIdx = idx + direction;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= siblings.length) return;
+    const swap = siblings[targetIdx];
+    try {
+      await Promise.all([
+        updateQuestionApi(q.id, {
+          sectionId: secId,
+          parentQuestionId: q.parentQuestionId ?? undefined,
+          answerType: q.answerType,
+          mandatory: q.mandatory,
+          option: q.option || [],
+          question: q.question,
+          description: q.description,
+          placeholder: q.placeholder,
+          displayOrder: swap.displayOrder,
+          translations: q.translations || {},
+          status: q.status,
+        }),
+        updateQuestionApi(swap.id, {
+          sectionId: secId,
+          parentQuestionId: swap.parentQuestionId ?? undefined,
+          answerType: swap.answerType,
+          mandatory: swap.mandatory,
+          option: swap.option || [],
+          question: swap.question,
+          description: swap.description,
+          placeholder: swap.placeholder,
+          displayOrder: q.displayOrder,
+          translations: swap.translations || {},
+          status: swap.status,
+        }),
+      ]);
+      void loadAll();
+    } catch (err) {
+      Swal.fire("Error", parseFeedbackError(err, "Failed to reorder question."), "error");
+    }
+  };
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>Question Builder — {questionnaire?.questionnaireName}</DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2}>
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={`Question Builder — ${questionnaire?.questionnaireName ?? ""}`}
+      footer={
+        <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+          <Button onClick={onClose}>Close</Button>
+        </Stack>
+      }
+    >
+      <Stack spacing={2}>
           <Box sx={{ p: 2, bgcolor: "action.hover", borderRadius: 1 }}>
             <Typography variant="subtitle2" gutterBottom>
               Add New Section
@@ -279,58 +353,98 @@ export default function QuestionBuilderDialog({
                   </AccordionSummary>
                   <AccordionDetails>
                     <Stack spacing={1.5}>
-                      {qs.map((q, idx) => (
-                        <Box
-                          key={q.id}
-                          sx={{
-                            p: 1.5,
-                            border: "1px solid",
-                            borderColor: "divider",
-                            borderRadius: 1,
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
-                        >
-                          <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                              {idx + 1}. {q.question}
-                              {q.mandatory && " *"}
-                            </Typography>
-                            <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
-                              <Chip label={q.answerType} size="small" variant="outlined" />
-                              {q.parentQuestionId ? (
-                                <Chip label={`Sub of #${q.parentQuestionId}`} size="small" color="info" variant="outlined" />
-                              ) : null}
-                              {q.option?.length ? (
-                                <Typography variant="caption" color="text.secondary">
-                                  Options: {q.option.map((o) => String(o.label ?? o.value ?? "")).join(", ")}
-                                </Typography>
-                              ) : null}
-                            </Stack>
-                          </Box>
-                          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                            <Button
-                              size="small"
-                              variant="text"
-                              onClick={() => {
-                                setActiveSectionId(sec.id);
-                                setParentQuestionId(q.id);
-                                setTicketFor([]);
-                              }}
-                            >
-                              + Sub
-                            </Button>
-                            <IconButton
-                              size="small"
-                            color="error"
-                            onClick={() => handleDeleteQuestion(q.id)}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                          </Stack>
-                        </Box>
-                      ))}
+                      {(() => {
+                        const renderQuestionTree = (parentId: number | null, depth: number) =>
+                          qs
+                            .filter((item) => (item.parentQuestionId ?? null) === parentId)
+                            .map((q, idx) => (
+                              <Box key={q.id} sx={{ ml: depth * 3 }}>
+                                <Box
+                                  sx={{
+                                    p: 1.5,
+                                    border: "1px solid",
+                                    borderColor: depth === 0 ? "divider" : depth === 1 ? "primary.light" : "secondary.light",
+                                    borderLeftWidth: depth > 0 ? 3 : 1,
+                                    borderRadius: 1,
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    mb: 1,
+                                  }}
+                                >
+                                  <Box>
+                                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                      {idx + 1}. {q.question}
+                                      {q.mandatory && " *"}
+                                    </Typography>
+                                    <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                                      <Chip label={q.answerType} size="small" variant="outlined" />
+                                      {depth === 1 && (
+                                        <Chip label="Sub-Question" size="small" color="info" variant="outlined" />
+                                      )}
+                                      {depth >= 2 && (
+                                        <Chip label="Sub-Sub-Question" size="small" color="secondary" variant="outlined" />
+                                      )}
+                                      {q.option?.length ? (
+                                        <Typography variant="caption" color="text.secondary">
+                                          Options: {q.option.map((o) => String(o.label ?? o.value ?? "")).join(", ")}
+                                        </Typography>
+                                      ) : null}
+                                    </Stack>
+                                  </Box>
+                                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                                    <IconButton
+                                      size="small"
+                                      onClick={() => handleMoveQuestion(sec.id, q, -1)}
+                                      disabled={idx === 0}
+                                      title="Move Up"
+                                    >
+                                      <ArrowUpwardIcon fontSize="small" />
+                                    </IconButton>
+                                    <IconButton
+                                      size="small"
+                                      onClick={() => handleMoveQuestion(sec.id, q, 1)}
+                                      disabled={idx === qs.filter((item) => (item.parentQuestionId ?? null) === parentId).length - 1}
+                                      title="Move Down"
+                                    >
+                                      <ArrowDownwardIcon fontSize="small" />
+                                    </IconButton>
+                                    <IconButton
+                                      size="small"
+                                      color="info"
+                                      onClick={() => startEditQuestion(sec.id, q)}
+                                      title="Edit Question"
+                                    >
+                                      <EditIcon fontSize="small" />
+                                    </IconButton>
+                                    {depth < 2 && (
+                                      <Button
+                                        size="small"
+                                        variant="text"
+                                        onClick={() => {
+                                          setEditingQuestionId(null);
+                                          setActiveSectionId(sec.id);
+                                          setParentQuestionId(q.id);
+                                          setTicketFor([]);
+                                        }}
+                                      >
+                                        {depth === 0 ? "+ Sub-Question" : "+ Sub-Sub-Question"}
+                                      </Button>
+                                    )}
+                                    <IconButton
+                                      size="small"
+                                      color="error"
+                                      onClick={() => handleDeleteQuestion(q.id)}
+                                    >
+                                      <DeleteIcon fontSize="small" />
+                                    </IconButton>
+                                  </Stack>
+                                </Box>
+                                {renderQuestionTree(q.id, depth + 1)}
+                              </Box>
+                            ));
+                        return renderQuestionTree(null, 0);
+                      })()}
 
                       {activeSectionId === sec.id ? (
                         <Box sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
@@ -426,10 +540,6 @@ export default function QuestionBuilderDialog({
             })
           )}
         </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }

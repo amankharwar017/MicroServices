@@ -4,10 +4,6 @@ import {
   Box,
   Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
   IconButton,
   MenuItem,
@@ -16,6 +12,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import Drawer from "../../components/Drawer";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import type { MRT_ColumnDef, MRT_PaginationState } from "material-react-table";
@@ -201,9 +198,16 @@ export default function FeedbackActivityBoard() {
         }}
       />
 
-      <Dialog open={detailOpen} onClose={() => setDetailOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Feedback Submission Details</DialogTitle>
-        <DialogContent dividers>
+      <Drawer
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        title="Feedback Submission Details"
+        footer={
+          <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+            <Button onClick={() => setDetailOpen(false)}>Close</Button>
+          </Stack>
+        }
+      >
           {detailLoading ? (
             <Typography variant="body2">Loading...</Typography>
           ) : !detail ? (
@@ -231,11 +235,7 @@ export default function FeedbackActivityBoard() {
               ))}
             </Stack>
           )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDetailOpen(false)}>Close</Button>
-        </DialogActions>
-      </Dialog>
+      </Drawer>
     </Box>
   );
 }

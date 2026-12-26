@@ -30,7 +30,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         if (path.equals("/user/login") || path.equals("/user/register")
-                || path.equals("/shift/dashboard-counts") || path.equals("/shift/creation-trends") || path.equals("/shift/summary-count")) {
+                || path.equals("/shift/dashboard-counts") || path.equals("/shift/creation-trends") || path.equals("/shift/summary-count")
+                || path.startsWith("/master/api/public/feedback/")) {
             return chain.filter(exchange);
         }
         String authHeader = exchange.getRequest().getHeaders().getFirst("Authorization");

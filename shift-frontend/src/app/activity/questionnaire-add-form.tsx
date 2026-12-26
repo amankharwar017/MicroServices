@@ -2,16 +2,13 @@ import { useEffect, useState } from "react";
 import {
   Button,
   Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   FormControlLabel,
   Grid,
   MenuItem,
   Stack,
   TextField,
 } from "@mui/material";
+import Drawer from "../../components/Drawer";
 import Swal from "sweetalert2";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "../../redux/store";
@@ -112,10 +109,22 @@ export default function QuestionnaireDialog({ open, onClose, questionnaire }: Qu
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{questionnaire ? "Edit Questionnaire" : "Add Questionnaire"}</DialogTitle>
-      <DialogContent dividers>
-        <Grid container spacing={2} sx={{ mt: 0.5 }}>
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={questionnaire ? "Edit Questionnaire" : "Add Questionnaire"}
+      footer={
+        <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+          <Button onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button variant="contained" onClick={handleSubmit} disabled={saving}>
+            {saving ? "Saving..." : questionnaire ? "Update" : "Create"}
+          </Button>
+        </Stack>
+      }
+    >
+      <Grid container spacing={2} sx={{ mt: 0.5 }}>
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               label="Questionnaire Name *"
@@ -223,15 +232,6 @@ export default function QuestionnaireDialog({ open, onClose, questionnaire }: Qu
             />
           </Grid>
         </Grid>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={saving}>
-          Cancel
-        </Button>
-        <Button variant="contained" onClick={handleSubmit} disabled={saving}>
-          {saving ? "Saving..." : questionnaire ? "Update" : "Create"}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
   IconButton,
   Stack,
@@ -14,6 +11,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import Drawer from "../../components/Drawer";
 import SendIcon from "@mui/icons-material/Send";
 import ReplayIcon from "@mui/icons-material/Replay";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
@@ -164,12 +162,17 @@ export default function EmailDistributionDialog({
   );
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>
-        Send Feedback via Email — {questionnaire?.questionnaireName}
-      </DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2}>
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={`Send Feedback via Email — ${questionnaire?.questionnaireName ?? ""}`}
+      footer={
+        <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+          <Button onClick={onClose}>Close</Button>
+        </Stack>
+      }
+    >
+      <Stack spacing={2}>
           <TextField
             label="Recipient Emails (comma, space, or newline separated) *"
             fullWidth
@@ -196,6 +199,14 @@ export default function EmailDistributionDialog({
             value={emailMessage}
             onChange={(e) => setEmailMessage(e.target.value)}
           />
+          <Alert severity="info" sx={{ py: 0.5 }}>
+            <Typography variant="caption" sx={{ display: "block", fontWeight: 600 }}>
+              Unique Feedback Link Format (per recipient):
+            </Typography>
+            <Typography variant="caption" sx={{ wordBreak: "break-all" }}>
+              {`${baseFeedbackUrl}<unique-token>`}
+            </Typography>
+          </Alert>
           <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
             <Button
               variant="contained"
@@ -244,10 +255,6 @@ export default function EmailDistributionDialog({
             maxHeight="32vh"
           />
         </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }
