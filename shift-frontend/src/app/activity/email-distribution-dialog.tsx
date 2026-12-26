@@ -203,22 +203,28 @@ export default function EmailDistributionDialog({
           <Alert severity="info" sx={{ py: 1 }}>
             <Typography variant="caption" sx={{ display: "block", fontWeight: 600 }}>
               {invitations.length > 0
-                ? `Latest Generated Feedback Link (${invitations[0].recipientEmail}):`
-                : "Unique Feedback Link Format (generated per recipient on send):"}
+                ? `Questionnaire Feedback Link (${invitations[0].recipientEmail}):`
+                : `Questionnaire Feedback Link (${questionnaire?.questionnaireCode ?? ""}):`}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 0.5 }}>
               <Typography variant="caption" sx={{ wordBreak: "break-all", flex: 1 }}>
                 {invitations.length > 0
                   ? `${baseFeedbackUrl}${invitations[0].uniqueToken}`
-                  : `${baseFeedbackUrl}<unique-token>`}
+                  : `${baseFeedbackUrl}${questionnaire?.questionnaireCode ?? ""}`}
               </Typography>
-              {invitations.length > 0 && (
+              {(invitations.length > 0 || questionnaire?.questionnaireCode) && (
                 <>
                   <Tooltip title="Copy Link">
                     <IconButton
                       size="small"
                       color="primary"
-                      onClick={() => handleCopyLink(invitations[0].uniqueToken)}
+                      onClick={() =>
+                        handleCopyLink(
+                          invitations.length > 0
+                            ? invitations[0].uniqueToken
+                            : questionnaire?.questionnaireCode || ""
+                        )
+                      }
                     >
                       <ContentCopyIcon fontSize="small" />
                     </IconButton>
@@ -228,7 +234,14 @@ export default function EmailDistributionDialog({
                       size="small"
                       color="primary"
                       onClick={() =>
-                        window.open(`${baseFeedbackUrl}${invitations[0].uniqueToken}`, "_blank")
+                        window.open(
+                          `${baseFeedbackUrl}${
+                            invitations.length > 0
+                              ? invitations[0].uniqueToken
+                              : questionnaire?.questionnaireCode || ""
+                          }`,
+                          "_blank"
+                        )
                       }
                     >
                       <OpenInNewIcon fontSize="small" />

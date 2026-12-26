@@ -5,6 +5,7 @@ import com.masterservice.entity.*;
 import com.masterservice.exception.InvalidInvitationException;
 import com.masterservice.repository.FeedbackInvitationRepository;
 import com.masterservice.repository.FeedbackSubmissionRepository;
+import com.masterservice.repository.QuestionnaireRepository;
 import com.masterservice.util.FeedbackUtil;
 import com.masterservice.validator.FeedbackValidator;
 import lombok.RequiredArgsConstructor;
@@ -22,17 +23,28 @@ public class PublicFeedbackService {
 
     private final FeedbackInvitationRepository invitationRepository;
     private final FeedbackSubmissionRepository submissionRepository;
+    private final QuestionnaireRepository questionnaireRepository;
     private final SectionService sectionService;
     private final FeedbackValidator feedbackValidator;
 
     @Transactional(readOnly = true)
     public ResponseEntity<PublicQuestionnaireResponseDto> getQuestionnaireByToken(String token) {
-        FeedbackInvitation invitation = invitationRepository.findByUniqueToken(token).orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-        feedbackValidator.validateInvitationForAccess(invitation);
-        if (submissionRepository.existsByInvitationId(invitation.getId())) {
-            throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
+        Optional<FeedbackInvitation> invOpt = invitationRepository.findByUniqueToken(token);
+        Questionnaire q;
+        String recipientEmail;
+        if (invOpt.isPresent()) {
+            FeedbackInvitation invitation = invOpt.get();
+            feedbackValidator.validateInvitationForAccess(invitation);
+            if (submissionRepository.existsByInvitationId(invitation.getId())) {
+                throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
+            }
+            q = invitation.getQuestionnaire();
+            recipientEmail = invitation.getRecipientEmail();
+        } else {
+            q = questionnaireRepository.findByQuestionnaireCode(token)
+                    .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
+            recipientEmail = "Public Link";
         }
-        Questionnaire q = invitation.getQuestionnaire();
         List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream().filter(SectionResponseDto::isStatus).toList();
         return ResponseEntity.ok(PublicQuestionnaireResponseDto.builder()
                 .questionnaireId(q.getId())
@@ -42,7 +54,7 @@ public class PublicFeedbackService {
                 .languages(q.getLanguages())
                 .responseMode(q.getResponseMode())
                 .allowSingleSubmission(q.isAllowSingleSubmission())
-                .recipientEmail(invitation.getRecipientEmail())
+                .recipientEmail(recipientEmail)
                 .sections(sections)
                 .build());
     }
