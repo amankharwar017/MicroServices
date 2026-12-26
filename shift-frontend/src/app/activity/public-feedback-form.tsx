@@ -309,15 +309,48 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                 {sec.sectionName}
               </Typography>
               <Stack spacing={2}>
-                {(sec.questions || []).map((q, idx) => (
-                  <Box key={q.id}>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }} gutterBottom>
-                      {idx + 1}. {getQuestionLabel(q)}
-                      {q.mandatory && " *"}
-                    </Typography>
-                    {renderQuestionInput(q)}
-                  </Box>
-                ))}
+                {(sec.questions || []).map((q, idx) => {
+                  const isSubQuestionVisible = (parentQ: Question, subQ: Question): boolean => {
+                    const cond = (subQ as Question & { ticketFor?: number[] }).ticketFor;
+                    if (!cond || cond.length === 0) return true;
+                    const parentVal = answers[parentQ.id] || "";
+                    if (!parentVal) return false;
+                    const selectedLabels = parentVal.split(",").map((s) => s.trim()).filter(Boolean);
+                    const matchingOptionIds = (parentQ.option || [])
+                      .filter((o) => selectedLabels.includes(String(o.label ?? o.value ?? "")))
+                      .map((o, oIdx) => Number(o.id ?? o.optionId ?? oIdx + 1));
+                    return matchingOptionIds.some((id) => cond.includes(id));
+                  };
+
+                  const renderQuestionNode = (node: Question, labelPrefix: string, depth: number) => {
+                    const subQuestions = (node.feedbackSubQuestion || []).filter((subQ) =>
+                      isSubQuestionVisible(node, subQ)
+                    );
+                    return (
+                      <Box
+                        key={node.id}
+                        sx={{
+                          ml: depth * 3,
+                          mt: depth > 0 ? 1.5 : 0,
+                          pl: depth > 0 ? 2 : 0,
+                          borderLeft: depth > 0 ? "2px solid" : "none",
+                          borderColor: "primary.light",
+                        }}
+                      >
+                        <Typography variant="body2" sx={{ fontWeight: 500 }} gutterBottom>
+                          {labelPrefix}. {getQuestionLabel(node)}
+                          {node.mandatory && " *"}
+                        </Typography>
+                        {renderQuestionInput(node)}
+                        {subQuestions.map((subQ, sIdx) =>
+                          renderQuestionNode(subQ, `${labelPrefix}.${sIdx + 1}`, depth + 1)
+                        )}
+                      </Box>
+                    );
+                  };
+
+                  return renderQuestionNode(q, String(idx + 1), 0);
+                })}
               </Stack>
             </Box>
           ))}

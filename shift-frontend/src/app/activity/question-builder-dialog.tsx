@@ -358,90 +358,101 @@ export default function QuestionBuilderDialog({
                           qs
                             .filter((item) => (item.parentQuestionId ?? null) === parentId)
                             .map((q, idx) => (
-                              <Box key={q.id} sx={{ ml: depth * 3 }}>
-                                <Box
-                                  sx={{
-                                    p: 1.5,
-                                    border: "1px solid",
-                                    borderColor: depth === 0 ? "divider" : depth === 1 ? "primary.light" : "secondary.light",
-                                    borderLeftWidth: depth > 0 ? 3 : 1,
-                                    borderRadius: 1,
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                    mb: 1,
-                                  }}
-                                >
-                                  <Box>
-                                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                      {idx + 1}. {q.question}
-                                      {q.mandatory && " *"}
-                                    </Typography>
-                                    <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
-                                      <Chip label={q.answerType} size="small" variant="outlined" />
-                                      {depth === 1 && (
-                                        <Chip label="Sub-Question" size="small" color="info" variant="outlined" />
-                                      )}
-                                      {depth >= 2 && (
-                                        <Chip label="Sub-Sub-Question" size="small" color="secondary" variant="outlined" />
-                                      )}
-                                      {q.option?.length ? (
-                                        <Typography variant="caption" color="text.secondary">
-                                          Options: {q.option.map((o) => String(o.label ?? o.value ?? "")).join(", ")}
-                                        </Typography>
-                                      ) : null}
-                                    </Stack>
-                                  </Box>
-                                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                                    <IconButton
-                                      size="small"
-                                      onClick={() => handleMoveQuestion(sec.id, q, -1)}
-                                      disabled={idx === 0}
-                                      title="Move Up"
+                              <Accordion
+                                key={q.id}
+                                defaultExpanded={depth === 0}
+                                sx={{
+                                  ml: depth * 2,
+                                  mb: 1,
+                                  border: "1px solid",
+                                  borderColor: depth === 0 ? "divider" : depth === 1 ? "primary.light" : "secondary.light",
+                                  borderLeftWidth: depth > 0 ? 3 : 1,
+                                  "&:before": { display: "none" },
+                                }}
+                              >
+                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                  <Stack
+                                    direction="row"
+                                    sx={{ width: "100%", pr: 1, justifyContent: "space-between", alignItems: "center" }}
+                                  >
+                                    <Box>
+                                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                        {idx + 1}. {q.question}
+                                        {q.mandatory && " *"}
+                                      </Typography>
+                                      <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                                        <Chip label={q.answerType} size="small" variant="outlined" />
+                                        {depth === 1 && (
+                                          <Chip label="Sub-Question" size="small" color="info" variant="outlined" />
+                                        )}
+                                        {depth >= 2 && (
+                                          <Chip label="Sub-Sub-Question" size="small" color="secondary" variant="outlined" />
+                                        )}
+                                        {q.option?.length ? (
+                                          <Typography variant="caption" color="text.secondary">
+                                            Options: {q.option.map((o) => String(o.label ?? o.value ?? "")).join(", ")}
+                                          </Typography>
+                                        ) : null}
+                                      </Stack>
+                                    </Box>
+                                    <Stack
+                                      direction="row"
+                                      spacing={0.5}
+                                      sx={{ alignItems: "center" }}
+                                      onClick={(e) => e.stopPropagation()}
                                     >
-                                      <ArrowUpwardIcon fontSize="small" />
-                                    </IconButton>
-                                    <IconButton
-                                      size="small"
-                                      onClick={() => handleMoveQuestion(sec.id, q, 1)}
-                                      disabled={idx === qs.filter((item) => (item.parentQuestionId ?? null) === parentId).length - 1}
-                                      title="Move Down"
-                                    >
-                                      <ArrowDownwardIcon fontSize="small" />
-                                    </IconButton>
-                                    <IconButton
-                                      size="small"
-                                      color="info"
-                                      onClick={() => startEditQuestion(sec.id, q)}
-                                      title="Edit Question"
-                                    >
-                                      <EditIcon fontSize="small" />
-                                    </IconButton>
-                                    {depth < 2 && (
-                                      <Button
+                                      <IconButton
                                         size="small"
-                                        variant="text"
-                                        onClick={() => {
-                                          setEditingQuestionId(null);
-                                          setActiveSectionId(sec.id);
-                                          setParentQuestionId(q.id);
-                                          setTicketFor([]);
-                                        }}
+                                        onClick={() => handleMoveQuestion(sec.id, q, -1)}
+                                        disabled={idx === 0}
+                                        title="Move Up"
                                       >
-                                        {depth === 0 ? "+ Sub-Question" : "+ Sub-Sub-Question"}
-                                      </Button>
-                                    )}
-                                    <IconButton
-                                      size="small"
-                                      color="error"
-                                      onClick={() => handleDeleteQuestion(q.id)}
-                                    >
-                                      <DeleteIcon fontSize="small" />
-                                    </IconButton>
+                                        <ArrowUpwardIcon fontSize="small" />
+                                      </IconButton>
+                                      <IconButton
+                                        size="small"
+                                        onClick={() => handleMoveQuestion(sec.id, q, 1)}
+                                        disabled={idx === qs.filter((item) => (item.parentQuestionId ?? null) === parentId).length - 1}
+                                        title="Move Down"
+                                      >
+                                        <ArrowDownwardIcon fontSize="small" />
+                                      </IconButton>
+                                      <IconButton
+                                        size="small"
+                                        color="info"
+                                        onClick={() => startEditQuestion(sec.id, q)}
+                                        title="Edit Question"
+                                      >
+                                        <EditIcon fontSize="small" />
+                                      </IconButton>
+                                      {depth < 2 && (
+                                        <Button
+                                          size="small"
+                                          variant="outlined"
+                                          onClick={() => {
+                                            setEditingQuestionId(null);
+                                            setActiveSectionId(sec.id);
+                                            setParentQuestionId(q.id);
+                                            setTicketFor([]);
+                                          }}
+                                        >
+                                          {depth === 0 ? "+ Sub-Question" : "+ Sub-Sub-Question"}
+                                        </Button>
+                                      )}
+                                      <IconButton
+                                        size="small"
+                                        color="error"
+                                        onClick={() => handleDeleteQuestion(q.id)}
+                                      >
+                                        <DeleteIcon fontSize="small" />
+                                      </IconButton>
+                                    </Stack>
                                   </Stack>
-                                </Box>
-                                {renderQuestionTree(q.id, depth + 1)}
-                              </Box>
+                                </AccordionSummary>
+                                <AccordionDetails sx={{ pt: 0 }}>
+                                  {renderQuestionTree(q.id, depth + 1)}
+                                </AccordionDetails>
+                              </Accordion>
                             ));
                         return renderQuestionTree(null, 0);
                       })()}
