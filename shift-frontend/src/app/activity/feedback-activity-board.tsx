@@ -82,31 +82,35 @@ export default function FeedbackActivityBoard() {
 
   const columns = useMemo<MRT_ColumnDef<FeedbackActivity>[]>(
     () => [
-      { accessorKey: "questionnaireName", header: "Questionnaire", size: 200 },
-      { accessorKey: "recipientEmail", header: "Email", size: 220 },
+      {
+        accessorKey: "respondentName",
+        header: "Respondent Name",
+        size: 180,
+        Cell: ({ cell }) => cell.getValue<string>() || "—",
+      },
+      {
+        accessorKey: "mobileNumber",
+        header: "Mobile Number",
+        size: 150,
+        Cell: ({ cell }) => cell.getValue<string>() || "—",
+      },
+      { accessorKey: "recipientEmail", header: "Email Address", size: 220 },
+      { accessorKey: "questionnaireName", header: "Questionnaire Name", size: 200 },
       {
         accessorKey: "selectedLanguage",
-        header: "Language",
-        size: 110,
+        header: "Selected Language",
+        size: 130,
         Cell: ({ cell }) => (
           <Chip label={(cell.getValue<string>() || "").toUpperCase()} size="small" />
         ),
       },
       {
-        accessorKey: "emailStatus",
-        header: "Email Status",
-        size: 120,
-        Cell: ({ cell }) => (
-          <Chip label={cell.getValue<string>() || "—"} size="small" variant="outlined" />
-        ),
-      },
-      {
         accessorKey: "submissionStatus",
-        header: "Status",
-        size: 120,
+        header: "Submission Status",
+        size: 140,
         Cell: ({ cell }) => (
           <Chip
-            label={cell.getValue<string>()}
+            label={cell.getValue<string>() || "SUBMITTED"}
             size="small"
             color={cell.getValue<string>() === "SUBMITTED" ? "success" : "default"}
           />
@@ -219,9 +223,22 @@ export default function FeedbackActivityBoard() {
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 {detail.questionnaireName}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Email: {detail.recipientEmail} | Language: {detail.selectedLanguage?.toUpperCase()}
-              </Typography>
+              <Stack spacing={0.5}>
+                <Typography variant="body2">
+                  <strong>Respondent Name:</strong> {detail.respondentName || "—"}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Mobile Number:</strong> {detail.mobileNumber || "—"}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Email Address:</strong> {detail.recipientEmail}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Selected Language:</strong> {detail.selectedLanguage?.toUpperCase()} |{" "}
+                  <strong>Status:</strong> {detail.submissionStatus || "SUBMITTED"} |{" "}
+                  <strong>Submitted At:</strong> {detail.submittedAt}
+                </Typography>
+              </Stack>
               <Divider />
               {(detail.hierarchy || []).map((node, idx) => (
                 <Box key={node.questionId} sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>

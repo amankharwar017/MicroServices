@@ -14,6 +14,8 @@ public class FeedbackActivityResponseDto {
     private Long invitationId;
     private Long questionnaireId;
     private String questionnaireName;
+    private String respondentName;
+    private String mobileNumber;
     private String recipientEmail;
     private LocalDateTime invitationCreatedAt;
     private LocalDateTime submittedAt;

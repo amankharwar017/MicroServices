@@ -15,8 +15,11 @@ public class FeedbackSubmissionDetailDto {
     private Long submissionId;
     private Long questionnaireId;
     private String questionnaireName;
+    private String respondentName;
+    private String mobileNumber;
     private String recipientEmail;
     private String selectedLanguage;
+    private String submissionStatus;
     private LocalDateTime submittedAt;
     private String emailStatus;
     private Map<String, Object> questionSnapshot;

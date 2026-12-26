@@ -14,6 +14,8 @@ public interface FeedbackSubmissionRepository extends JpaRepository<FeedbackSubm
            "(:questionnaireId IS NULL OR s.questionnaire.id = :questionnaireId) AND " +
            "(:language IS NULL OR s.selectedLanguage = :language) AND " +
            "(:search IS NULL OR LOWER(s.recipientEmail) LIKE LOWER(CONCAT('%', :search, '%')) " +
+           "OR LOWER(COALESCE(s.respondentName, '')) LIKE LOWER(CONCAT('%', :search, '%')) " +
+           "OR LOWER(COALESCE(s.mobileNumber, '')) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(s.questionnaire.questionnaireName) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<FeedbackSubmission> searchSubmissions(@Param("questionnaireId") Long questionnaireId,
                                                @Param("language") String language,

@@ -36,6 +36,9 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState("en");
+  const [respondentName, setRespondentName] = useState("");
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [email, setEmail] = useState("");
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -78,7 +81,20 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!data) return;
+    if (!data || submitting || submitted) return;
+
+    if (!respondentName.trim()) {
+      setError("Respondent Name is required.");
+      return;
+    }
+    if (!mobileNumber.trim()) {
+      setError("Mobile Number is required.");
+      return;
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("A valid Email Address is required.");
+      return;
+    }
 
     for (const sec of data.sections || []) {
       for (const q of sec.questions || []) {
@@ -93,6 +109,9 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
     setError("");
     try {
       await submitPublicFeedbackApi(token, {
+        respondentName: respondentName.trim(),
+        mobileNumber: mobileNumber.trim(),
+        email: email.trim(),
         selectedLanguage,
         answers: Object.entries(answers).map(([qId, val]) => ({
           questionId: Number(qId),
@@ -300,6 +319,39 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
           </Stack>
 
           {error && <Alert severity="error">{error}</Alert>}
+
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
+              Respondent Details
+            </Typography>
+            <Stack spacing={2}>
+              <TextField
+                label="Respondent Name"
+                value={respondentName}
+                onChange={(e) => setRespondentName(e.target.value)}
+                required
+                fullWidth
+                size="small"
+              />
+              <TextField
+                label="Mobile Number"
+                value={mobileNumber}
+                onChange={(e) => setMobileNumber(e.target.value)}
+                required
+                fullWidth
+                size="small"
+              />
+              <TextField
+                label="Email Address"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                fullWidth
+                size="small"
+              />
+            </Stack>
+          </Paper>
 
           <Divider />
 

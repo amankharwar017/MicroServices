@@ -235,11 +235,7 @@ export default function EmailDistributionDialog({
                       color="primary"
                       onClick={() =>
                         window.open(
-                          `${baseFeedbackUrl}${
-                            invitations.length > 0
-                              ? invitations[0].uniqueToken
-                              : questionnaire?.questionnaireCode || ""
-                          }`,
+                          `${baseFeedbackUrl}${questionnaire?.questionnaireCode || ""}`,
                           "_blank"
                         )
                       }
@@ -293,7 +289,7 @@ export default function EmailDistributionDialog({
                   <IconButton
                     size="small"
                     color="primary"
-                    onClick={() => window.open(`${baseFeedbackUrl}${row.uniqueToken}`, "_blank")}
+                    onClick={() => window.open(`${baseFeedbackUrl}${questionnaire?.questionnaireCode || row.uniqueToken}`, "_blank")}
                   >
                     <OpenInNewIcon fontSize="small" />
                   </IconButton>

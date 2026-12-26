@@ -29,21 +29,17 @@ public class PublicFeedbackService {
 
     @Transactional(readOnly = true)
     public ResponseEntity<PublicQuestionnaireResponseDto> getQuestionnaireByToken(String token) {
-        Optional<FeedbackInvitation> invOpt = invitationRepository.findByUniqueToken(token);
+        Optional<Questionnaire> qOpt = questionnaireRepository.findByQuestionnaireCode(token);
         Questionnaire q;
-        String recipientEmail;
-        if (invOpt.isPresent()) {
-            FeedbackInvitation invitation = invOpt.get();
+        String recipientEmail = "";
+        if (qOpt.isPresent()) {
+            q = qOpt.get();
+        } else {
+            FeedbackInvitation invitation = invitationRepository.findByUniqueToken(token)
+                    .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback link."));
             feedbackValidator.validateInvitationForAccess(invitation);
-            if (submissionRepository.existsByInvitationId(invitation.getId())) {
-                throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
-            }
             q = invitation.getQuestionnaire();
             recipientEmail = invitation.getRecipientEmail();
-        } else {
-            q = questionnaireRepository.findByQuestionnaireCode(token)
-                    .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-            recipientEmail = "public@feedback.local";
         }
         List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream().filter(SectionResponseDto::isStatus).toList();
         return ResponseEntity.ok(PublicQuestionnaireResponseDto.builder()
@@ -61,21 +57,19 @@ public class PublicFeedbackService {
 
     @Transactional
     public ResponseEntity<Map<String, String>> submitFeedback(String token, FeedbackSubmissionRequestDto request) {
-        Optional<FeedbackInvitation> invOpt = invitationRepository.findByUniqueToken(token);
-        FeedbackInvitation invitation = invOpt.orElse(null);
+        Optional<Questionnaire> qOpt = questionnaireRepository.findByQuestionnaireCode(token);
+        FeedbackInvitation invitation = null;
         Questionnaire q;
-        String recipientEmail;
-        if (invitation != null) {
+        if (qOpt.isPresent()) {
+            q = qOpt.get();
+        } else {
+            invitation = invitationRepository.findByUniqueToken(token)
+                    .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback link."));
             feedbackValidator.validateInvitationForAccess(invitation);
             if (submissionRepository.existsByInvitationId(invitation.getId())) {
-                throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
+                invitation = null;
             }
-            q = invitation.getQuestionnaire();
-            recipientEmail = invitation.getRecipientEmail();
-        } else {
-            q = questionnaireRepository.findByQuestionnaireCode(token)
-                    .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-            recipientEmail = "public@feedback.local";
+            q = qOpt.orElseGet(invitation::getQuestionnaire);
         }
         Map<Long, List<Long>> selectedOptionsByQuestion = new HashMap<>();
         Map<Long, String> textAnswersByQuestion = new HashMap<>();
@@ -88,8 +82,12 @@ public class PublicFeedbackService {
         FeedbackSubmission submission = FeedbackSubmission.builder()
                 .questionnaire(q)
                 .invitation(invitation)
-                .recipientEmail(recipientEmail)
+                .respondentName(request.getRespondentName().trim())
+                .mobileNumber(request.getMobileNumber().trim())
+                .recipientEmail(request.getEmail().trim())
+                .questionnaireCode(q.getQuestionnaireCode())
                 .selectedLanguage(request.getSelectedLanguage())
+                .submissionStatus("SUBMITTED")
                 .questionSnapshot(snapshot)
                 .build();
         List<FeedbackAnswer> answerEntities = new ArrayList<>();

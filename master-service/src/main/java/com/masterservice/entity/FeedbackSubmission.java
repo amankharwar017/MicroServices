@@ -39,10 +39,23 @@ public class FeedbackSubmission {
     @JsonIgnore
     private FeedbackInvitation invitation;
 
+    @Column(length = 150)
+    private String respondentName;
+
+    @Column(length = 20)
+    private String mobileNumber;
+
     @NotBlank(message = "Recipient email is required")
     @Email(message = "Invalid recipient email format")
     @Column(nullable = false, length = 200)
     private String recipientEmail;
+
+    @Column(length = 100)
+    private String questionnaireCode;
+
+    @Column(length = 30)
+    @Builder.Default
+    private String submissionStatus = "SUBMITTED";
 
     @NotBlank(message = "Selected language is required")
     @Column(nullable = false, length = 20)

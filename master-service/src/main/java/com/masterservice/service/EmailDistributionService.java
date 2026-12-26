@@ -36,8 +36,9 @@ public class EmailDistributionService {
     public ResponseEntity<List<InvitationResponseDto>> createAndSendInvitations(InvitationRequestDto dto) {
         Questionnaire questionnaire = questionnaireService.findById(dto.getQuestionnaireId());
         String baseUrl = (dto.getBaseFeedbackUrl() != null && !dto.getBaseFeedbackUrl().isBlank())
-                ? dto.getBaseFeedbackUrl().replaceAll("/$", "")
-                : "http://localhost:5173/feedback";
+                ? dto.getBaseFeedbackUrl().trim()
+                : "http://localhost:5173/?feedbackToken=";
+        String feedbackLink = buildPermanentFeedbackLink(baseUrl, questionnaire.getQuestionnaireCode());
 
         List<InvitationResponseDto> results = new ArrayList<>();
         for (String email : dto.getRecipientEmails()) {
@@ -53,7 +54,6 @@ public class EmailDistributionService {
                     .build();
 
             invitation = invitationRepository.save(invitation);
-            String feedbackLink = baseUrl + "/" + token;
             sendEmail(invitation, feedbackLink);
             invitation = invitationRepository.save(invitation);
             results.add(toDto(invitation, feedbackLink));
@@ -66,10 +66,18 @@ public class EmailDistributionService {
         FeedbackInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found with id: " + invitationId));
         String baseUrl = (baseFeedbackUrl != null && !baseFeedbackUrl.isBlank())
-                ? baseFeedbackUrl.replaceAll("/$", "") : "http://localhost:5173/feedback";
-        String feedbackLink = baseUrl + "/" + invitation.getUniqueToken();
+                ? baseFeedbackUrl.trim() : "http://localhost:5173/?feedbackToken=";
+        String feedbackLink = buildPermanentFeedbackLink(baseUrl, invitation.getQuestionnaire().getQuestionnaireCode());
         sendEmail(invitation, feedbackLink);
         return ResponseEntity.ok(toDto(invitationRepository.save(invitation), feedbackLink));
+    }
+
+    private String buildPermanentFeedbackLink(String baseUrl, String questionnaireCode) {
+        if (baseUrl.endsWith("=")) {
+            return baseUrl + questionnaireCode;
+        }
+        String normalized = baseUrl.replaceAll("/$", "");
+        return normalized + "/?feedbackToken=" + questionnaireCode;
     }
 
     @Transactional(readOnly = true)

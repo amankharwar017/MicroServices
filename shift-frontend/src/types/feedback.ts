@@ -117,6 +117,8 @@ export interface FeedbackActivity {
   invitationId?: number;
   questionnaireId: number;
   questionnaireName: string;
+  respondentName?: string;
+  mobileNumber?: string;
   recipientEmail: string;
   invitationCreatedAt?: string;
   submittedAt: string;
@@ -138,8 +140,11 @@ export interface FeedbackSubmissionDetail {
   submissionId: number;
   questionnaireId: number;
   questionnaireName: string;
+  respondentName?: string;
+  mobileNumber?: string;
   recipientEmail: string;
   selectedLanguage: string;
+  submissionStatus?: string;
   submittedAt: string;
   emailStatus?: string;
   hierarchy: QuestionAnswerNode[];
@@ -158,6 +163,9 @@ export interface PublicQuestionnaireResponse {
 }
 
 export interface FeedbackSubmissionRequest {
+  respondentName: string;
+  mobileNumber: string;
+  email: string;
   selectedLanguage: string;
   answers: Array<{
     questionId: number;
