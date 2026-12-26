@@ -468,35 +468,37 @@ export default function QuestionBuilderDialog({
                                   Adding Sub-Question under: "{parentQ.question}"
                                 </Typography>
                                 {parentQ.option && parentQ.option.length > 0 && (
-                                  <TextField
-                                    select
-                                    fullWidth
-                                    size="small"
-                                    label="Show When Parent Answer Is (Condition)"
-                                    sx={{ mt: 1 }}
-                                    SelectProps={{
-                                      multiple: true,
-                                      renderValue: (selected) =>
-                                        (selected as number[])
-                                          .map((id) => parentQ.option?.find((o) => (o.id ?? o.optionId) === id)?.label ?? id)
-                                          .join(", "),
-                                    }}
-                                    value={ticketFor}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setTicketFor(typeof val === "string" ? val.split(",").map(Number) : (val as number[]));
-                                    }}
-                                  >
-                                    {parentQ.option.map((opt, oIdx) => {
-                                      const optId = Number(opt.id ?? opt.optionId ?? oIdx + 1);
-                                      return (
-                                        <MenuItem key={optId} value={optId}>
-                                          <Checkbox checked={ticketFor.includes(optId)} size="small" />
-                                          {String(opt.label ?? opt.value ?? `Option ${oIdx + 1}`)}
-                                        </MenuItem>
-                                      );
-                                    })}
-                                  </TextField>
+                                  <Box sx={{ mt: 1 }}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+                                      Show When Parent Answer Is (Condition):
+                                    </Typography>
+                                    <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+                                      {parentQ.option.map((opt, oIdx) => {
+                                        const optId = Number(opt.id ?? opt.optionId ?? oIdx + 1);
+                                        const optLabel = String(opt.label ?? opt.value ?? `Option ${oIdx + 1}`);
+                                        const checked = ticketFor.includes(optId);
+                                        return (
+                                          <FormControlLabel
+                                            key={optId}
+                                            control={
+                                              <Checkbox
+                                                size="small"
+                                                checked={checked}
+                                                onChange={() => {
+                                                  setTicketFor((prev) =>
+                                                    prev.includes(optId)
+                                                      ? prev.filter((id) => id !== optId)
+                                                      : [...prev, optId]
+                                                  );
+                                                }}
+                                              />
+                                            }
+                                            label={optLabel}
+                                          />
+                                        );
+                                      })}
+                                    </Stack>
+                                  </Box>
                                 )}
                               </Box>
                             );
