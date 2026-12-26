@@ -15,6 +15,7 @@ import Drawer from "../../components/Drawer";
 import SendIcon from "@mui/icons-material/Send";
 import ReplayIcon from "@mui/icons-material/Replay";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import type { MRT_ColumnDef } from "material-react-table";
 import Swal from "sweetalert2";
 import Table from "../../components/Table";
@@ -199,13 +200,43 @@ export default function EmailDistributionDialog({
             value={emailMessage}
             onChange={(e) => setEmailMessage(e.target.value)}
           />
-          <Alert severity="info" sx={{ py: 0.5 }}>
+          <Alert severity="info" sx={{ py: 1 }}>
             <Typography variant="caption" sx={{ display: "block", fontWeight: 600 }}>
-              Unique Feedback Link Format (per recipient):
+              {invitations.length > 0
+                ? `Latest Generated Feedback Link (${invitations[0].recipientEmail}):`
+                : "Unique Feedback Link Format (generated per recipient on send):"}
             </Typography>
-            <Typography variant="caption" sx={{ wordBreak: "break-all" }}>
-              {`${baseFeedbackUrl}<unique-token>`}
-            </Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 0.5 }}>
+              <Typography variant="caption" sx={{ wordBreak: "break-all", flex: 1 }}>
+                {invitations.length > 0
+                  ? `${baseFeedbackUrl}${invitations[0].uniqueToken}`
+                  : `${baseFeedbackUrl}<unique-token>`}
+              </Typography>
+              {invitations.length > 0 && (
+                <>
+                  <Tooltip title="Copy Link">
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => handleCopyLink(invitations[0].uniqueToken)}
+                    >
+                      <ContentCopyIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Open Feedback Form">
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() =>
+                        window.open(`${baseFeedbackUrl}${invitations[0].uniqueToken}`, "_blank")
+                      }
+                    >
+                      <OpenInNewIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              )}
+            </Stack>
           </Alert>
           <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
             <Button
@@ -243,6 +274,15 @@ export default function EmailDistributionDialog({
                     onClick={() => handleCopyLink(row.uniqueToken)}
                   >
                     <ContentCopyIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Open Feedback Form">
+                  <IconButton
+                    size="small"
+                    color="primary"
+                    onClick={() => window.open(`${baseFeedbackUrl}${row.uniqueToken}`, "_blank")}
+                  >
+                    <OpenInNewIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
               </Stack>
