@@ -14,8 +14,7 @@ import java.util.Map;
 public class QuestionResponseDto {
     private Long id;
     private String answerType;
-    private List<QuestionResponseDto> feedbackSubQuestion;
-    private Map<String, List<QuestionResponseDto>> feedbackSubQuestionMap;
+    private Map<String, List<QuestionResponseDto>> feedbackSubQuestion;
     private boolean mandatory;
     private String moduleName;
     private List<Map<String, Object>> option;

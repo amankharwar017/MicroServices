@@ -102,7 +102,6 @@ public class QuestionService {
         List<QuestionResponseDto> subQuestions = q.getFeedbackSubQuestion() == null ? List.of() : q.getFeedbackSubQuestion().stream().map(this::toDto).toList();
         QuestionResponseDto dto = QuestionResponseDto.builder().build();
         BeanUtils.copyProperties(q, dto, "feedbackSubQuestion", "parentQuestionId", "sectionId");
-        dto.setFeedbackSubQuestion(subQuestions);
         Map<String, List<QuestionResponseDto>> subMap = new LinkedHashMap<>();
         for (QuestionResponseDto sub : subQuestions) {
             List<String> keys = (sub.getTicketFor() != null && !sub.getTicketFor().isEmpty())
@@ -112,7 +111,10 @@ public class QuestionService {
                 subMap.computeIfAbsent(key, k -> new ArrayList<>()).add(sub);
             }
         }
-        dto.setFeedbackSubQuestionMap(subMap);
+        dto.setFeedbackSubQuestion(subMap);
+        if (q.getOption() == null || q.getOption().isEmpty()) {
+            dto.setTicketFor(List.of());
+        }
         dto.setParentQuestionId(q.getParentQuestion() != null ? q.getParentQuestion().getId() : null);
         dto.setSectionId(q.getSection().getId());
         return dto;

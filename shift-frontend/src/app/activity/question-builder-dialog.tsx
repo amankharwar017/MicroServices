@@ -361,9 +361,10 @@ export default function QuestionBuilderDialog({
                       {(() => {
                         const renderQuestionTree = (list: Question[], depth: number) =>
                           list.map((q, idx) => {
+                            const mapChildren = Object.values(q.feedbackSubQuestion || {}).flat();
                             const children =
-                              q.feedbackSubQuestion && q.feedbackSubQuestion.length > 0
-                                ? q.feedbackSubQuestion
+                              mapChildren.length > 0
+                                ? mapChildren
                                 : qs.filter((item) => item.parentQuestionId === q.id);
                             return (
                               <Accordion

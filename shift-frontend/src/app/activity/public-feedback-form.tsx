@@ -315,12 +315,12 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                     const parentTicketFor = (node as Question & { ticketFor?: string[] }).ticketFor;
                     const inTicketFor =
                       !parentTicketFor || parentTicketFor.length === 0 || (selectedVal !== "" && parentTicketFor.includes(selectedVal));
-                    const subQuestions = node.feedbackSubQuestionMap
+                    const subQuestions = node.feedbackSubQuestion
                       ? [
-                          ...(inTicketFor && selectedVal ? node.feedbackSubQuestionMap[selectedVal] || [] : []),
-                          ...(node.feedbackSubQuestionMap["default"] || []),
+                          ...(inTicketFor && selectedVal ? node.feedbackSubQuestion[selectedVal] || [] : []),
+                          ...(node.feedbackSubQuestion["default"] || []),
                         ]
-                      : node.feedbackSubQuestion || [];
+                      : [];
                     return (
                       <Box
                         key={node.id}

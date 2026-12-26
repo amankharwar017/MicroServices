@@ -48,8 +48,7 @@ export interface Question {
   displayOrder: number;
   translations?: Record<string, unknown>;
   status: boolean;
-  feedbackSubQuestion?: Question[];
-  feedbackSubQuestionMap?: Record<string, Question[]>;
+  feedbackSubQuestion?: Record<string, Question[]>;
 }
 
 export interface QuestionRequest {
