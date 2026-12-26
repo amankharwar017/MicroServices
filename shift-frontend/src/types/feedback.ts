@@ -49,6 +49,7 @@ export interface Question {
   translations?: Record<string, unknown>;
   status: boolean;
   feedbackSubQuestion?: Question[];
+  feedbackSubQuestionMap?: Record<string, Question[]>;
 }
 
 export interface QuestionRequest {
@@ -62,7 +63,7 @@ export interface QuestionRequest {
   description?: string;
   placeholder?: string;
   displayOrder: number;
-  ticketFor?: number[];
+  ticketFor?: string[];
   minSelection?: number;
   maxSelection?: number;
   translations?: Record<string, unknown>;

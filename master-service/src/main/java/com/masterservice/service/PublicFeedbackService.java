@@ -61,13 +61,22 @@ public class PublicFeedbackService {
 
     @Transactional
     public ResponseEntity<Map<String, String>> submitFeedback(String token, FeedbackSubmissionRequestDto request) {
-        FeedbackInvitation invitation = invitationRepository.findByUniqueToken(token)
-                .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-        feedbackValidator.validateInvitationForAccess(invitation);
-        if (submissionRepository.existsByInvitationId(invitation.getId())) {
-            throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
+        Optional<FeedbackInvitation> invOpt = invitationRepository.findByUniqueToken(token);
+        FeedbackInvitation invitation = invOpt.orElse(null);
+        Questionnaire q;
+        String recipientEmail;
+        if (invitation != null) {
+            feedbackValidator.validateInvitationForAccess(invitation);
+            if (submissionRepository.existsByInvitationId(invitation.getId())) {
+                throw new com.masterservice.exception.FeedbackAlreadySubmittedException("Feedback has already been submitted for this invitation.");
+            }
+            q = invitation.getQuestionnaire();
+            recipientEmail = invitation.getRecipientEmail();
+        } else {
+            q = questionnaireRepository.findByQuestionnaireCode(token)
+                    .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
+            recipientEmail = "Public Link";
         }
-        Questionnaire q = invitation.getQuestionnaire();
         Map<Long, List<Long>> selectedOptionsByQuestion = new HashMap<>();
         Map<Long, String> textAnswersByQuestion = new HashMap<>();
         for (AnswerItemDto item : request.getAnswers()) {
@@ -79,7 +88,7 @@ public class PublicFeedbackService {
         FeedbackSubmission submission = FeedbackSubmission.builder()
                 .questionnaire(q)
                 .invitation(invitation)
-                .recipientEmail(invitation.getRecipientEmail())
+                .recipientEmail(recipientEmail)
                 .selectedLanguage(request.getSelectedLanguage())
                 .questionSnapshot(snapshot)
                 .build();
@@ -94,9 +103,11 @@ public class PublicFeedbackService {
         }
         submission.setAnswers(answerEntities);
         submissionRepository.save(submission);
-        invitation.setEmailStatus(FeedbackUtil.emailSubmitted());
-        invitation.setSubmittedAt(LocalDateTime.now());
-        invitationRepository.save(invitation);
+        if (invitation != null) {
+            invitation.setEmailStatus(FeedbackUtil.emailSubmitted());
+            invitation.setSubmittedAt(LocalDateTime.now());
+            invitationRepository.save(invitation);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "Feedback submitted successfully."));
     }
 

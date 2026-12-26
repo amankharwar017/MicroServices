@@ -15,13 +15,14 @@ public class QuestionResponseDto {
     private Long id;
     private String answerType;
     private List<QuestionResponseDto> feedbackSubQuestion;
+    private Map<String, List<QuestionResponseDto>> feedbackSubQuestionMap;
     private boolean mandatory;
     private String moduleName;
     private List<Map<String, Object>> option;
     private String question;
     private String questionName;
     private Map<String, Object> showHide;
-    private List<Long> ticketFor;
+    private List<String> ticketFor;
     private String description;
     private String placeholder;
     private String defaultValue;

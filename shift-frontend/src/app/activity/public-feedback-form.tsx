@@ -310,22 +310,17 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
               </Typography>
               <Stack spacing={2}>
                 {(sec.questions || []).map((q, idx) => {
-                  const isSubQuestionVisible = (parentQ: Question, subQ: Question): boolean => {
-                    const cond = (subQ as Question & { ticketFor?: number[] }).ticketFor;
-                    if (!cond || cond.length === 0) return true;
-                    const parentVal = answers[parentQ.id] || "";
-                    if (!parentVal) return false;
-                    const selectedLabels = parentVal.split(",").map((s) => s.trim()).filter(Boolean);
-                    const matchingOptionIds = (parentQ.option || [])
-                      .filter((o) => selectedLabels.includes(String(o.label ?? o.value ?? "")))
-                      .map((o, oIdx) => Number(o.id ?? o.optionId ?? oIdx + 1));
-                    return matchingOptionIds.some((id) => cond.includes(id));
-                  };
-
                   const renderQuestionNode = (node: Question, labelPrefix: string, depth: number) => {
-                    const subQuestions = (node.feedbackSubQuestion || []).filter((subQ) =>
-                      isSubQuestionVisible(node, subQ)
-                    );
+                    const selectedVal = (answers[node.id] || "").trim();
+                    const parentTicketFor = (node as Question & { ticketFor?: string[] }).ticketFor;
+                    const inTicketFor =
+                      !parentTicketFor || parentTicketFor.length === 0 || (selectedVal !== "" && parentTicketFor.includes(selectedVal));
+                    const subQuestions = node.feedbackSubQuestionMap
+                      ? [
+                          ...(inTicketFor && selectedVal ? node.feedbackSubQuestionMap[selectedVal] || [] : []),
+                          ...(node.feedbackSubQuestionMap["default"] || []),
+                        ]
+                      : node.feedbackSubQuestion || [];
                     return (
                       <Box
                         key={node.id}

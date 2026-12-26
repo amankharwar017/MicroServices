@@ -30,7 +30,7 @@ public class QuestionRequestDto {
 
     private String questionName;
     private Map<String, Object> showHide = new HashMap<>();
-    private List<Long> ticketFor = new ArrayList<>();
+    private List<String> ticketFor = new ArrayList<>();
     private String description;
     private String placeholder;
     private String defaultValue;

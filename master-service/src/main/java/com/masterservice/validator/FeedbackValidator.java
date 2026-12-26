@@ -53,14 +53,13 @@ public class FeedbackValidator {
                 }
             }
         }
-        if (question.getTicketFor() != null && !question.getTicketFor().isEmpty()) {
-            if (parent == null) {
-                throw new InvalidQuestionConfigurationException("Main questions cannot have ticketFor conditions.");
-            }
-            Set<Long> parentOptionIds = extractOptionIds(parent.getOption());
-            for (Long targetOptionId : question.getTicketFor()) {
-                if (!parentOptionIds.contains(targetOptionId)) {
-                    throw new InvalidQuestionConfigurationException("ticketFor optionId " + targetOptionId + " does not exist in parent question.");
+        if (parent != null && question.getTicketFor() != null && !question.getTicketFor().isEmpty()) {
+            List<String> parentLabels = parent.getOption() == null ? List.of() : parent.getOption().stream()
+                    .map(o -> String.valueOf(o.get("label") != null ? o.get("label") : o.get("value")))
+                    .toList();
+            for (String targetOption : question.getTicketFor()) {
+                if (!parentLabels.contains(targetOption)) {
+                    throw new InvalidQuestionConfigurationException("ticketFor option '" + targetOption + "' does not exist in parent question.");
                 }
             }
         }

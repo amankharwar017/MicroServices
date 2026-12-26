@@ -64,7 +64,7 @@ public class Question {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "JSON")
     @Builder.Default
-    private List<Long> ticketFor = new ArrayList<>();
+    private List<String> ticketFor = new ArrayList<>();
 
     @Column(columnDefinition = "TEXT")
     private String description;

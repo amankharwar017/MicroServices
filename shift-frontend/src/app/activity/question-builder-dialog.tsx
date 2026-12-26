@@ -74,7 +74,7 @@ export default function QuestionBuilderDialog({
   // New question form per section
   const [activeSectionId, setActiveSectionId] = useState<number | null>(null);
   const [parentQuestionId, setParentQuestionId] = useState<number | null>(null);
-  const [ticketFor, setTicketFor] = useState<number[]>([]);
+  const [ticketFor, setTicketFor] = useState<string[]>([]);
   const [qText, setQText] = useState("");
   const [qTextHi, setQTextHi] = useState("");
   const [qDescription, setQDescription] = useState("");
@@ -165,7 +165,12 @@ export default function QuestionBuilderDialog({
       const payload = {
         sectionId,
         parentQuestionId: parentQuestionId ?? undefined,
-        ticketFor: parentQuestionId && ticketFor.length > 0 ? ticketFor : undefined,
+        ticketFor:
+          parentQuestionId && ticketFor.length > 0
+            ? ticketFor
+            : needsOptions
+            ? parsedOptions.map((o) => String(o.label ?? o.value ?? "")).filter(Boolean)
+            : undefined,
         question: qText.trim(),
         description: qDescription.trim() || undefined,
         placeholder: qPlaceholder.trim() || undefined,
@@ -479,21 +484,20 @@ export default function QuestionBuilderDialog({
                                     </Typography>
                                     <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
                                       {parentQ.option.map((opt, oIdx) => {
-                                        const optId = Number(opt.id ?? opt.optionId ?? oIdx + 1);
                                         const optLabel = String(opt.label ?? opt.value ?? `Option ${oIdx + 1}`);
-                                        const checked = ticketFor.includes(optId);
+                                        const checked = ticketFor.includes(optLabel);
                                         return (
                                           <FormControlLabel
-                                            key={optId}
+                                            key={optLabel}
                                             control={
                                               <Checkbox
                                                 size="small"
                                                 checked={checked}
                                                 onChange={() => {
                                                   setTicketFor((prev) =>
-                                                    prev.includes(optId)
-                                                      ? prev.filter((id) => id !== optId)
-                                                      : [...prev, optId]
+                                                    prev.includes(optLabel)
+                                                      ? prev.filter((val) => val !== optLabel)
+                                                      : [...prev, optLabel]
                                                   );
                                                 }}
                                               />
