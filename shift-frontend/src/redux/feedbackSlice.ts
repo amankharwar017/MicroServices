@@ -94,7 +94,8 @@ const feedbackSlice = createSlice({
         if (idx !== -1) state.questionnaires[idx] = action.payload;
       })
       .addCase(removeQuestionnaire.fulfilled, (state, action) => {
-        state.questionnaires = state.questionnaires.filter((q) => q.id !== action.payload);
+        const idx = state.questionnaires.findIndex((q) => q.id === action.payload);
+        if (idx !== -1) state.questionnaires[idx].status = false;
       });
   },
 });

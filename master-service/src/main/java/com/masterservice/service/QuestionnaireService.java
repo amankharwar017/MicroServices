@@ -70,7 +70,8 @@ public class QuestionnaireService {
     @Transactional
     public ResponseEntity<Void> deleteQuestionnaire(Long id) {
         Questionnaire existing = findById(id);
-        questionnaireRepository.delete(existing);
+        existing.setStatus(false);
+        questionnaireRepository.save(existing);
         return ResponseEntity.noContent().build();
     }
 
