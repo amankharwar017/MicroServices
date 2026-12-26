@@ -34,9 +34,8 @@ public class FeedbackSubmission {
     @JsonIgnore
     private Questionnaire questionnaire;
 
-    @NotNull(message = "Invitation is required")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invitation_id", nullable = false, unique = true)
+    @JoinColumn(name = "invitation_id", nullable = true, unique = true)
     @JsonIgnore
     private FeedbackInvitation invitation;
 

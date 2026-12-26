@@ -43,7 +43,7 @@ public class PublicFeedbackService {
         } else {
             q = questionnaireRepository.findByQuestionnaireCode(token)
                     .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-            recipientEmail = "Public Link";
+            recipientEmail = "public@feedback.local";
         }
         List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream().filter(SectionResponseDto::isStatus).toList();
         return ResponseEntity.ok(PublicQuestionnaireResponseDto.builder()
@@ -75,7 +75,7 @@ public class PublicFeedbackService {
         } else {
             q = questionnaireRepository.findByQuestionnaireCode(token)
                     .orElseThrow(() -> new InvalidInvitationException("Invalid or unknown feedback invitation token."));
-            recipientEmail = "Public Link";
+            recipientEmail = "public@feedback.local";
         }
         Map<Long, List<Long>> selectedOptionsByQuestion = new HashMap<>();
         Map<Long, String> textAnswersByQuestion = new HashMap<>();
