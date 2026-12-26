@@ -354,13 +354,16 @@ export default function QuestionBuilderDialog({
                   <AccordionDetails>
                     <Stack spacing={1.5}>
                       {(() => {
-                        const renderQuestionTree = (parentId: number | null, depth: number) =>
-                          qs
-                            .filter((item) => (item.parentQuestionId ?? null) === parentId)
-                            .map((q, idx) => (
+                        const renderQuestionTree = (list: Question[], depth: number) =>
+                          list.map((q, idx) => {
+                            const children =
+                              q.feedbackSubQuestion && q.feedbackSubQuestion.length > 0
+                                ? q.feedbackSubQuestion
+                                : qs.filter((item) => item.parentQuestionId === q.id);
+                            return (
                               <Accordion
                                 key={q.id}
-                                defaultExpanded={depth === 0}
+                                defaultExpanded
                                 sx={{
                                   ml: depth * 2,
                                   mb: 1,
@@ -412,7 +415,7 @@ export default function QuestionBuilderDialog({
                                       <IconButton
                                         size="small"
                                         onClick={() => handleMoveQuestion(sec.id, q, 1)}
-                                        disabled={idx === qs.filter((item) => (item.parentQuestionId ?? null) === parentId).length - 1}
+                                        disabled={idx === list.length - 1}
                                         title="Move Down"
                                       >
                                         <ArrowDownwardIcon fontSize="small" />
@@ -450,11 +453,13 @@ export default function QuestionBuilderDialog({
                                   </Stack>
                                 </AccordionSummary>
                                 <AccordionDetails sx={{ pt: 0 }}>
-                                  {renderQuestionTree(q.id, depth + 1)}
+                                  {renderQuestionTree(children, depth + 1)}
                                 </AccordionDetails>
                               </Accordion>
-                            ));
-                        return renderQuestionTree(null, 0);
+                            );
+                          });
+                        const topLevel = qs.filter((item) => !item.parentQuestionId);
+                        return renderQuestionTree(topLevel, 0);
                       })()}
 
                       {activeSectionId === sec.id ? (
