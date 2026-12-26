@@ -178,9 +178,16 @@ public class FeedbackValidator {
             throw new InvalidQuestionnaireException("Question '" + q.getQuestion() + "' allows at most " + q.getMaxSelection() + " selection(s).");
         }
         if (q.getFeedbackSubQuestion() != null) {
+            List<String> selectedTexts = new ArrayList<>();
+            if (textVal != null && !textVal.isBlank()) {
+                for (String part : textVal.split(",")) {
+                    if (!part.isBlank()) selectedTexts.add(part.trim());
+                }
+            }
             for (Question child : q.getFeedbackSubQuestion()) {
                 if (!child.isStatus()) continue;
-                boolean childVisible = child.getTicketFor() == null || child.getTicketFor().isEmpty() || child.getTicketFor().stream().anyMatch(selectedOpts::contains);
+                boolean childVisible = child.getTicketFor() == null || child.getTicketFor().isEmpty()
+                        || child.getTicketFor().stream().anyMatch(selectedTexts::contains);
                 validateQuestionTree(child, childVisible, selectedOptionsByQuestion, textAnswersByQuestion);
             }
         }
