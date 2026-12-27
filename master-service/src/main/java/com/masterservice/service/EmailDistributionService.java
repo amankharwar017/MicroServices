@@ -8,7 +8,8 @@ import com.masterservice.exception.ResourceNotFoundException;
 import com.masterservice.repository.FeedbackInvitationRepository;
 import com.masterservice.util.FeedbackUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,15 +23,17 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailDistributionService {
 
     private final FeedbackInvitationRepository invitationRepository;
     private final QuestionnaireService questionnaireService;
+    private final JavaMailSender mailSender;
 
-    @Autowired(required = false)
-    private JavaMailSender mailSender;
+    @Value("${spring.mail.username}")
+    private String senderEmail;
 
     @Transactional
     public ResponseEntity<List<InvitationResponseDto>> createAndSendInvitations(InvitationRequestDto dto) {
@@ -87,12 +90,9 @@ public class EmailDistributionService {
     }
 
     private void sendEmail(FeedbackInvitation invitation, String feedbackLink) {
-        if (mailSender == null) {
-            invitation.setEmailStatus(FeedbackUtil.emailFailed());
-            return;
-        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(senderEmail);
             message.setTo(invitation.getRecipientEmail());
             message.setSubject(invitation.getEmailSubject());
             message.setText(invitation.getEmailMessage() + "\n\nFeedback Link: " + feedbackLink);
@@ -100,6 +100,7 @@ public class EmailDistributionService {
             invitation.setEmailStatus(FeedbackUtil.emailSent());
             invitation.setSentAt(LocalDateTime.now());
         } catch (Exception ex) {
+            log.error("Failed to send feedback invitation email to {}: {}", invitation.getRecipientEmail(), ex.getMessage(), ex);
             invitation.setEmailStatus(FeedbackUtil.emailFailed());
         }
     }

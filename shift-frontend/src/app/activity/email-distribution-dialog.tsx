@@ -93,14 +93,22 @@ export default function EmailDistributionDialog({
 
     setSending(true);
     try {
-      await sendInvitationsApi({
+      const results = await sendInvitationsApi({
         questionnaireId: questionnaire.id,
         recipientEmails,
         emailSubject,
         emailMessage,
         baseFeedbackUrl,
       });
-      Swal.fire("Success", `Invitations sent to ${recipientEmails.length} recipient(s).`, "success");
+      const sentCount = results.filter((r) => r.emailStatus === "SENT").length;
+      const failedCount = results.filter((r) => r.emailStatus === "FAILED").length;
+      if (failedCount === 0 && sentCount > 0) {
+        Swal.fire("Success", `Invitations sent to ${sentCount} recipient(s).`, "success");
+      } else if (sentCount === 0) {
+        Swal.fire("Error", "Failed to send invitation emails. Please check SMTP configuration.", "error");
+      } else {
+        Swal.fire("Warning", `Sent to ${sentCount} recipient(s), failed for ${failedCount} recipient(s).`, "warning");
+      }
       setEmailsInput("");
       void loadInvitations();
     } catch (err) {
@@ -112,8 +120,12 @@ export default function EmailDistributionDialog({
 
   const handleResend = async (invitation: Invitation) => {
     try {
-      await resendInvitationApi(invitation.id, baseFeedbackUrl);
-      Swal.fire("Success", `Invitation resent to ${invitation.recipientEmail}`, "success");
+      const updated = await resendInvitationApi(invitation.id, baseFeedbackUrl);
+      if (updated.emailStatus === "SENT") {
+        Swal.fire("Success", `Invitation resent to ${invitation.recipientEmail}`, "success");
+      } else {
+        Swal.fire("Error", `Failed to resend invitation to ${invitation.recipientEmail}.`, "error");
+      }
       void loadInvitations();
     } catch (err) {
       Swal.fire("Error", parseFeedbackError(err, "Failed to resend invitation."), "error");
