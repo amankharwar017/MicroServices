@@ -277,7 +277,9 @@ export default function QuestionBuilderDialog({
       title={`Question Builder — ${questionnaire?.questionnaireName ?? ""}`}
       footer={
         <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
-          <Button onClick={onClose}>Close</Button>
+          <Button variant="contained" color="error" onClick={onClose}>
+            CLOSE
+          </Button>
         </Stack>
       }
     >

@@ -115,8 +115,8 @@ export default function QuestionnaireDialog({ open, onClose, questionnaire }: Qu
       title={questionnaire ? "Edit Questionnaire" : "Add Questionnaire"}
       footer={
         <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
-          <Button onClick={onClose} disabled={saving}>
-            Cancel
+          <Button variant="contained" color="error" onClick={onClose} disabled={saving}>
+            CANCEL
           </Button>
           <Button variant="contained" onClick={handleSubmit} disabled={saving}>
             {saving ? "Saving..." : questionnaire ? "Update" : "Create"}
