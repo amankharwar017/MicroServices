@@ -93,13 +93,14 @@ export default function EmailDistributionDialog({
 
     setSending(true);
     try {
-      const results = await sendInvitationsApi({
+      const responseData = await sendInvitationsApi({
         questionnaireId: questionnaire.id,
         recipientEmails,
         emailSubject,
         emailMessage,
         baseFeedbackUrl,
       });
+      const results = Array.isArray(responseData) ? responseData : [];
       const sentCount = results.filter((r) => r.emailStatus === "SENT").length;
       const failedCount = results.filter((r) => r.emailStatus === "FAILED").length;
       if (failedCount === 0 && sentCount > 0) {

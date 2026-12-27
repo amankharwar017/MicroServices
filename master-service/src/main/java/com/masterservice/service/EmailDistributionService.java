@@ -12,16 +12,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -34,6 +39,9 @@ public class EmailDistributionService {
 
     @Value("${spring.mail.username}")
     private String senderEmail;
+
+    @Value("${brevo.api.key:}")
+    private String brevoApiKey;
 
     @Transactional
     public ResponseEntity<List<InvitationResponseDto>> createAndSendInvitations(InvitationRequestDto dto) {
@@ -90,12 +98,43 @@ public class EmailDistributionService {
     }
 
     private void sendEmail(FeedbackInvitation invitation, String feedbackLink) {
+        String bodyText = invitation.getEmailMessage() + "\n\nFeedback Link: " + feedbackLink;
+        if (brevoApiKey != null && !brevoApiKey.isBlank()) {
+            try {
+                RestTemplate restTemplate = new RestTemplate();
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                headers.set("api-key", brevoApiKey.trim());
+                Map<String, Object> payload = Map.of(
+                        "sender", Map.of("email", senderEmail, "name", "ShiftMaster"),
+                        "to", List.of(Map.of("email", invitation.getRecipientEmail())),
+                        "subject", invitation.getEmailSubject(),
+                        "textContent", bodyText
+                );
+                ResponseEntity<String> response = restTemplate.postForEntity(
+                        "https://api.brevo.com/v3/smtp/email",
+                        new HttpEntity<>(payload, headers),
+                        String.class
+                );
+                if (response.getStatusCode().is2xxSuccessful()) {
+                    invitation.setEmailStatus(FeedbackUtil.emailSent());
+                    invitation.setSentAt(LocalDateTime.now());
+                } else {
+                    log.error("Brevo API returned non-2xx status {} for {}: {}", response.getStatusCode(), invitation.getRecipientEmail(), response.getBody());
+                    invitation.setEmailStatus(FeedbackUtil.emailFailed());
+                }
+            } catch (Exception ex) {
+                log.error("Failed to send feedback invitation email via Brevo to {}: {}", invitation.getRecipientEmail(), ex.getMessage(), ex);
+                invitation.setEmailStatus(FeedbackUtil.emailFailed());
+            }
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(senderEmail);
             message.setTo(invitation.getRecipientEmail());
             message.setSubject(invitation.getEmailSubject());
-            message.setText(invitation.getEmailMessage() + "\n\nFeedback Link: " + feedbackLink);
+            message.setText(bodyText);
             mailSender.send(message);
             invitation.setEmailStatus(FeedbackUtil.emailSent());
             invitation.setSentAt(LocalDateTime.now());
