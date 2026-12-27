@@ -240,16 +240,33 @@ export default function FeedbackActivityBoard() {
                 </Typography>
               </Stack>
               <Divider />
-              {(detail.hierarchy || []).map((node, idx) => (
-                <Box key={node.questionId} sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {idx + 1}. {node.question}
-                  </Typography>
-                  <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    {node.answerValue || "—"}
-                  </Typography>
-                </Box>
-              ))}
+              {(detail.hierarchy || []).map((node, idx) => {
+                const renderNode = (qNode: typeof node, label: string, depth = 0): React.ReactNode => (
+                  <Box
+                    key={qNode.questionId}
+                    sx={{
+                      p: 1.5,
+                      ml: depth * 2,
+                      mt: depth > 0 ? 1 : 0,
+                      bgcolor: depth === 0 ? "action.hover" : "background.paper",
+                      borderRadius: 1,
+                      borderLeft: depth > 0 ? "3px solid" : undefined,
+                      borderColor: depth > 0 ? "primary.main" : undefined,
+                    }}
+                  >
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {label}. {qNode.question}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.5 }}>
+                      {qNode.answerValue || "—"}
+                    </Typography>
+                    {(qNode.subQuestions || []).map((sub, sIdx) =>
+                      renderNode(sub, `${label}.${sIdx + 1}`, depth + 1)
+                    )}
+                  </Box>
+                );
+                return renderNode(node, `${idx + 1}`);
+              })}
             </Stack>
           )}
       </Drawer>
