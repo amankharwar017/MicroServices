@@ -116,7 +116,26 @@ export default function FeedbackActivityBoard() {
           />
         ),
       },
-      { accessorKey: "submittedAt", header: "Submitted At", size: 180 },
+      {
+        accessorKey: "submittedAt",
+        header: "Submitted At",
+        size: 190,
+        Cell: ({ cell }) => {
+          const raw = cell.getValue<string>();
+          if (!raw) return "—";
+          const normalized = /[Z+-]\d{2}:?\d{2}$|Z$/i.test(raw) ? raw : `${raw}Z`;
+          const date = new Date(normalized);
+          if (Number.isNaN(date.getTime())) return raw;
+          return new Intl.DateTimeFormat("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          }).format(date);
+        },
+      },
     ],
     []
   );
@@ -236,7 +255,25 @@ export default function FeedbackActivityBoard() {
                 <Typography variant="body2">
                   <strong>Selected Language:</strong> {detail.selectedLanguage?.toUpperCase()} |{" "}
                   <strong>Status:</strong> {detail.submissionStatus || "SUBMITTED"} |{" "}
-                  <strong>Submitted At:</strong> {detail.submittedAt}
+                  <strong>Submitted At:</strong>{" "}
+                  {detail.submittedAt
+                    ? (() => {
+                        const normalized = /[Z+-]\d{2}:?\d{2}$|Z$/i.test(detail.submittedAt)
+                          ? detail.submittedAt
+                          : `${detail.submittedAt}Z`;
+                        const d = new Date(normalized);
+                        return Number.isNaN(d.getTime())
+                          ? detail.submittedAt
+                          : new Intl.DateTimeFormat("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                            }).format(d);
+                      })()
+                    : "—"}
                 </Typography>
               </Stack>
               <Divider />

@@ -108,6 +108,7 @@ export default function EmailDistributionDialog({
       const sentCount = results.filter((r) => r.emailStatus === "SENT").length;
       const failedCount = results.filter((r) => r.emailStatus === "FAILED").length;
       if (failedCount === 0 && sentCount > 0) {
+        onClose();
         Swal.fire("Success", `Invitations sent to ${sentCount} recipient(s).`, "success");
       } else if (sentCount === 0) {
         Swal.fire("Error", "Failed to send invitation emails. Please check SMTP configuration.", "error");

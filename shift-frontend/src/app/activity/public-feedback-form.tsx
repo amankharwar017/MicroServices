@@ -425,7 +425,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
   return (
     <Container maxWidth="md" sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1.5, sm: 3 } }}>
       <Paper sx={{ p: { xs: 2, sm: 4 } }}>
-        <Stack spacing={2} component="form" onSubmit={handleSubmit}>
+        <Stack spacing={2} component="form" noValidate onSubmit={handleSubmit}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" } }}>
             <Box>
               <Typography variant="h5" sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
@@ -518,7 +518,12 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                           borderColor: "primary.light",
                         }}
                       >
-                        <Typography variant="body2" sx={{ fontWeight: 500 }} gutterBottom>
+                        <Typography
+                          variant="body2"
+                          color={questionErrors[node.id] ? "error" : "text.primary"}
+                          sx={{ fontWeight: 500 }}
+                          gutterBottom
+                        >
                           {labelPrefix}. {getQuestionLabel(node)}
                           {node.mandatory && (
                             <Box component="span" sx={{ color: "error.main", ml: 0.5 }}>
