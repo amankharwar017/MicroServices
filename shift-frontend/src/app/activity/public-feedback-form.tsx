@@ -387,22 +387,6 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                 {data.questionnaireName}
               </Typography>
             </Box>
-            {data.languages?.length > 1 && (
-              <TextField
-                select
-                label="Language"
-                size="small"
-                value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value)}
-                sx={{ minWidth: 120 }}
-              >
-                {data.languages.map((lang) => (
-                  <MenuItem key={lang} value={lang}>
-                    {lang.toUpperCase()}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
           </Stack>
 
           {error && <Alert severity="error">{error}</Alert>}
