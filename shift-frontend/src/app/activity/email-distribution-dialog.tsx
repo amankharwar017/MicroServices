@@ -100,7 +100,11 @@ export default function EmailDistributionDialog({
         emailMessage,
         baseFeedbackUrl,
       });
-      const results = Array.isArray(responseData) ? responseData : [];
+      const results = Array.isArray(responseData)
+        ? responseData
+        : Array.isArray((responseData as { data?: Invitation[] })?.data)
+        ? (responseData as { data: Invitation[] }).data
+        : [];
       const sentCount = results.filter((r) => r.emailStatus === "SENT").length;
       const failedCount = results.filter((r) => r.emailStatus === "FAILED").length;
       if (failedCount === 0 && sentCount > 0) {
