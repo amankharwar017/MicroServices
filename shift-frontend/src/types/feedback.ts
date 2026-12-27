@@ -35,6 +35,8 @@ export interface QuestionOption {
 export interface Question {
   id: number;
   sectionId: number;
+  sectionName?: string;
+  questionnaireId?: number;
   parentQuestionId?: number | null;
   answerType: string;
   mandatory: boolean;
@@ -53,6 +55,8 @@ export interface Question {
 
 export interface QuestionRequest {
   sectionId: number;
+  sectionName?: string;
+  questionnaireId?: number;
   parentQuestionId?: number | null;
   answerType: string;
   mandatory: boolean;
@@ -151,15 +155,10 @@ export interface FeedbackSubmissionDetail {
 }
 
 export interface PublicQuestionnaireResponse {
-  questionnaireId: number;
   questionnaireName: string;
-  questionnaireCode?: string;
-  description?: string;
   languages: string[];
-  responseMode: string;
-  allowSingleSubmission?: boolean;
-  recipientEmail: string;
-  sections: Section[];
+  totalQuestions: number;
+  questions: Record<string, Question>;
 }
 
 export interface FeedbackSubmissionRequest {

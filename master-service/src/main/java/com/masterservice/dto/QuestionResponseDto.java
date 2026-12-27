@@ -31,6 +31,8 @@ public class QuestionResponseDto {
     private Integer displayOrder;
     private Long parentQuestionId;
     private Long sectionId;
+    private String sectionName;
+    private Long questionnaireId;
     private Map<String, Object> translations;
     private boolean status;
     private LocalDateTime createdAt;

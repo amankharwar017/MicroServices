@@ -36,6 +36,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState("en");
+  const [languageChosen, setLanguageChosen] = useState(false);
   const [respondentName, setRespondentName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -50,6 +51,11 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
         setData(res.data);
         if (res.data.languages?.length) {
           setSelectedLanguage(res.data.languages[0]);
+          if (res.data.languages.length <= 1) {
+            setLanguageChosen(true);
+          }
+        } else {
+          setLanguageChosen(true);
         }
       })
       .catch((err) => {
@@ -96,12 +102,10 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
       return;
     }
 
-    for (const sec of data.sections || []) {
-      for (const q of sec.questions || []) {
-        if (q.mandatory && !answers[q.id]?.trim()) {
-          setError(`Please answer: ${getQuestionLabel(q)}`);
-          return;
-        }
+    for (const q of Object.values(data.questions || {})) {
+      if (q.mandatory && !answers[q.id]?.trim()) {
+        setError(`Please answer: ${getQuestionLabel(q)}`);
+        return;
       }
     }
 
@@ -282,22 +286,61 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
     }
   };
 
+  if (!languageChosen && (data.languages?.length || 0) > 1) {
+    return (
+      <Container maxWidth="sm" sx={{ py: { xs: 4, sm: 8 }, px: { xs: 2, sm: 3 } }}>
+        <Paper sx={{ p: { xs: 3, sm: 4 }, textAlign: "center" }}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+            {data.questionnaireName}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Please select your preferred language to continue
+          </Typography>
+          <Stack spacing={1.5}>
+            {data.languages.map((lang) => (
+              <Button
+                key={lang}
+                variant={selectedLanguage === lang ? "contained" : "outlined"}
+                size="large"
+                fullWidth
+                onClick={() => {
+                  setSelectedLanguage(lang);
+                  setLanguageChosen(true);
+                }}
+              >
+                {lang === "en" ? "English (EN)" : lang === "hi" ? "हिन्दी (HI)" : lang.toUpperCase()}
+              </Button>
+            ))}
+          </Stack>
+        </Paper>
+      </Container>
+    );
+  }
+
+  const groupedSections = Object.values(data.questions || {}).reduce<
+    Array<{ sectionId: number; sectionName: string; questions: Question[] }>
+  >((acc, q) => {
+    const existing = acc.find((s) => s.sectionId === q.sectionId);
+    if (existing) {
+      existing.questions.push(q);
+    } else {
+      acc.push({
+        sectionId: q.sectionId,
+        sectionName: q.sectionName || `Section ${q.sectionId}`,
+        questions: [q],
+      });
+    }
+    return acc;
+  }, []);
+
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      <Paper sx={{ p: 4 }}>
+    <Container maxWidth="md" sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1.5, sm: 3 } }}>
+      <Paper sx={{ p: { xs: 2, sm: 4 } }}>
         <Stack spacing={2} component="form" onSubmit={handleSubmit}>
-          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" } }}>
             <Box>
-              <Typography variant="h5" sx={{ fontWeight: 700 }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
                 {data.questionnaireName}
-              </Typography>
-              {data.description && (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  {data.description}
-                </Typography>
-              )}
-              <Typography variant="caption" color="text.secondary">
-                Invited Email: {data.recipientEmail}
               </Typography>
             </Box>
             {data.languages?.length > 1 && (
@@ -355,8 +398,8 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
 
           <Divider />
 
-          {(data.sections || []).map((sec) => (
-            <Box key={sec.id} sx={{ mb: 2 }}>
+          {groupedSections.map((sec) => (
+            <Box key={sec.sectionId} sx={{ mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                 {sec.sectionName}
               </Typography>

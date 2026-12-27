@@ -42,16 +42,21 @@ public class PublicFeedbackService {
             recipientEmail = invitation.getRecipientEmail();
         }
         List<SectionResponseDto> sections = sectionService.getSectionsByQuestionnaire(q.getId()).stream().filter(SectionResponseDto::isStatus).toList();
+        Map<String, QuestionResponseDto> questionsMap = new LinkedHashMap<>();
+        for (SectionResponseDto sec : sections) {
+            if (sec.getQuestions() != null) {
+                for (QuestionResponseDto question : sec.getQuestions()) {
+                    if (question.isStatus()) {
+                        questionsMap.put(String.valueOf(question.getId()), question);
+                    }
+                }
+            }
+        }
         return ResponseEntity.ok(PublicQuestionnaireResponseDto.builder()
-                .questionnaireId(q.getId())
                 .questionnaireName(q.getQuestionnaireName())
-                .questionnaireCode(q.getQuestionnaireCode())
-                .description(q.getDescription())
                 .languages(q.getLanguages())
-                .responseMode(q.getResponseMode())
-                .allowSingleSubmission(q.isAllowSingleSubmission())
-                .recipientEmail(recipientEmail)
-                .sections(sections)
+                .totalQuestions(questionsMap.size())
+                .questions(questionsMap)
                 .build());
     }
 

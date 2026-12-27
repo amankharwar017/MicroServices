@@ -119,6 +119,8 @@ public class QuestionService {
         }
         dto.setParentQuestionId(q.getParentQuestion() != null ? q.getParentQuestion().getId() : null);
         dto.setSectionId(q.getSection().getId());
+        dto.setSectionName(q.getSection().getSectionName());
+        dto.setQuestionnaireId(q.getSection().getQuestionnaire() != null ? q.getSection().getQuestionnaire().getId() : null);
         return dto;
     }
 }
