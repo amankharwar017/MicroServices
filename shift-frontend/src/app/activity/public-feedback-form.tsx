@@ -287,31 +287,75 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
   };
 
   if (!languageChosen && (data.languages?.length || 0) > 1) {
+    const langMeta: Record<string, { symbol: string; label: string; sub: string }> = {
+      en: { symbol: "A", label: "English", sub: "EN" },
+      hi: { symbol: "ह", label: "Hindi", sub: "हिन्दी" },
+    };
     return (
-      <Container maxWidth="sm" sx={{ py: { xs: 4, sm: 8 }, px: { xs: 2, sm: 3 } }}>
-        <Paper sx={{ p: { xs: 3, sm: 4 }, textAlign: "center" }}>
-          <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+      <Container maxWidth="xs" sx={{ py: { xs: 6, sm: 10 }, px: 2 }}>
+        <Paper elevation={2} sx={{ p: { xs: 3, sm: 4 }, textAlign: "center", borderRadius: 3 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }} gutterBottom>
             {data.questionnaireName}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Please select your preferred language to continue
+            Select Language
           </Typography>
-          <Stack spacing={1.5}>
-            {data.languages.map((lang) => (
-              <Button
-                key={lang}
-                variant={selectedLanguage === lang ? "contained" : "outlined"}
-                size="large"
-                fullWidth
-                onClick={() => {
-                  setSelectedLanguage(lang);
-                  setLanguageChosen(true);
-                }}
-              >
-                {lang === "en" ? "English (EN)" : lang === "hi" ? "हिन्दी (HI)" : lang.toUpperCase()}
-              </Button>
-            ))}
-          </Stack>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, 1fr)",
+              gap: 2,
+            }}
+          >
+            {data.languages.map((lang) => {
+              const meta = langMeta[lang.toLowerCase()] || {
+                symbol: lang.slice(0, 1).toUpperCase(),
+                label: lang.toUpperCase(),
+                sub: "",
+              };
+              const isSelected = selectedLanguage === lang;
+              return (
+                <Paper
+                  key={lang}
+                  variant="outlined"
+                  onClick={() => {
+                    setSelectedLanguage(lang);
+                    setLanguageChosen(true);
+                  }}
+                  sx={{
+                    p: 2.5,
+                    borderRadius: 2.5,
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 0.75,
+                    borderWidth: isSelected ? 2 : 1,
+                    borderColor: isSelected ? "primary.main" : "divider",
+                    transition: "all 0.15s ease",
+                    "&:hover": {
+                      borderColor: "primary.main",
+                      bgcolor: "action.hover",
+                      transform: "translateY(-2px)",
+                    },
+                  }}
+                >
+                  <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                    {meta.symbol}
+                  </Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                    {meta.label}
+                  </Typography>
+                  {meta.sub && (
+                    <Typography variant="caption" color="text.secondary">
+                      {meta.sub}
+                    </Typography>
+                  )}
+                </Paper>
+              );
+            })}
+          </Box>
         </Paper>
       </Container>
     );
