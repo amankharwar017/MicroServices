@@ -93,12 +93,9 @@ export default function QuestionBuilderDialog({
       const { data: secs } = await getSectionsByQuestionnaire(questionnaire.id);
       setSections(secs || []);
       const qMap: Record<number, Question[]> = {};
-      await Promise.all(
-        (secs || []).map(async (sec) => {
-          const { data: qs } = await getQuestionsBySection(sec.id);
-          qMap[sec.id] = qs || [];
-        })
-      );
+      (secs || []).forEach((sec) => {
+        qMap[sec.id] = sec.questions || [];
+      });
       setQuestionsBySection(qMap);
     } catch (err) {
       Swal.fire("Error", parseFeedbackError(err, "Failed to load sections."), "error");

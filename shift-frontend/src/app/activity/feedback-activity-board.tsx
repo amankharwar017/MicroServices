@@ -227,7 +227,9 @@ export default function FeedbackActivityBoard() {
         title="Feedback Submission Details"
         footer={
           <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
-            <Button onClick={() => setDetailOpen(false)}>Close</Button>
+            <Button variant="contained" color="error" onClick={() => setDetailOpen(false)}>
+              CLOSE
+            </Button>
           </Stack>
         }
       >

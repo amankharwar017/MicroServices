@@ -111,13 +111,15 @@ export default function EmailDistributionDialog({
         onClose();
         Swal.fire("Success", `Invitations sent to ${sentCount} recipient(s).`, "success");
       } else if (sentCount === 0) {
+        onClose();
         Swal.fire("Error", "Failed to send invitation emails. Please check SMTP configuration.", "error");
       } else {
+        onClose();
         Swal.fire("Warning", `Sent to ${sentCount} recipient(s), failed for ${failedCount} recipient(s).`, "warning");
       }
       setEmailsInput("");
-      void loadInvitations();
     } catch (err) {
+      onClose();
       Swal.fire("Error", parseFeedbackError(err, "Failed to send invitations."), "error");
     } finally {
       setSending(false);

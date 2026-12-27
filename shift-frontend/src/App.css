@@ -1281,8 +1281,15 @@ body {
 
 .app-drawer-header {
   width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
   background-color: #0f172a;
   color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.05rem;
+  font-weight: 600;
   flex-shrink: 0;
   box-sizing: border-box;
 }

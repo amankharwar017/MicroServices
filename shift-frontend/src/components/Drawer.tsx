@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { Drawer as MuiDrawer, Box, Divider } from "@mui/material";
+import { Drawer as MuiDrawer, Box, Divider, IconButton } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 
 interface DrawerProps {
     open: boolean;
@@ -41,7 +42,15 @@ export default function Drawer({
             }}
         >
             <Box className="app-drawer-header">
-                {title}
+                <Box sx={{ flex: 1 }}>{title}</Box>
+                <IconButton
+                    size="small"
+                    onClick={onClose}
+                    aria-label="Close"
+                    sx={{ color: "#ffffff", ml: 1 }}
+                >
+                    <CloseIcon fontSize="small" />
+                </IconButton>
             </Box>
             <Divider />
             <Box className="app-drawer-body">

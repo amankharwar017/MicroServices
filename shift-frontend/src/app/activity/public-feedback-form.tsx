@@ -119,7 +119,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
     setQuestionErrors(nextQuestionErrors);
 
     if (Object.keys(nextFieldErrors).length > 0 || Object.keys(nextQuestionErrors).length > 0) {
-      setError("Please fill all mandatory fields highlighted in red.");
+      setError("");
       return;
     }
 
@@ -532,11 +532,6 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                           )}
                         </Typography>
                         {renderQuestionInput(node)}
-                        {questionErrors[node.id] && (
-                          <Typography variant="caption" color="error" sx={{ mt: 0.5, display: "block" }}>
-                            {questionErrors[node.id]}
-                          </Typography>
-                        )}
                         {subQuestions.map((subQ, sIdx) =>
                           renderQuestionNode(subQ, `${labelPrefix}.${sIdx + 1}`, depth + 1)
                         )}
