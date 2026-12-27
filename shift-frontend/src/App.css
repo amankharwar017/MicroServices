@@ -1265,8 +1265,8 @@ body {
 .app-drawer-paper {
   width: 60%;
   min-width: 620px;
-  top: 64px !important;
-  height: calc(100% - 64px) !important;
+  top: 56px !important;
+  height: calc(100% - 56px) !important;
   display: flex;
   flex-direction: column;
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15) !important;

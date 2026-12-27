@@ -41,6 +41,8 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<{ respondentName?: string; mobileNumber?: string; email?: string }>({});
+  const [questionErrors, setQuestionErrors] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -66,6 +68,12 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
 
   const setAnswer = (questionId: number, value: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
+    setQuestionErrors((prev) => {
+      if (!prev[questionId]) return prev;
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
   };
 
   const toggleCheckbox = (questionId: number, option: string) => {
@@ -89,24 +97,30 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
     e.preventDefault();
     if (!data || submitting || submitted) return;
 
+    const nextFieldErrors: { respondentName?: string; mobileNumber?: string; email?: string } = {};
     if (!respondentName.trim()) {
-      setError("Respondent Name is required.");
-      return;
+      nextFieldErrors.respondentName = "Respondent Name is required.";
     }
     if (!mobileNumber.trim()) {
-      setError("Mobile Number is required.");
-      return;
+      nextFieldErrors.mobileNumber = "Mobile Number is required.";
     }
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("A valid Email Address is required.");
-      return;
+      nextFieldErrors.email = "A valid Email Address is required.";
     }
 
+    const nextQuestionErrors: Record<number, string> = {};
     for (const q of Object.values(data.questions || {})) {
       if (q.mandatory && !answers[q.id]?.trim()) {
-        setError(`Please answer: ${getQuestionLabel(q)}`);
-        return;
+        nextQuestionErrors[q.id] = "This question is required.";
       }
+    }
+
+    setFieldErrors(nextFieldErrors);
+    setQuestionErrors(nextQuestionErrors);
+
+    if (Object.keys(nextFieldErrors).length > 0 || Object.keys(nextQuestionErrors).length > 0) {
+      setError("Please fill all mandatory fields highlighted in red.");
+      return;
     }
 
     setSubmitting(true);
@@ -264,6 +278,37 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
             onChange={(e) => setAnswer(q.id, e.target.value)}
           />
         );
+      case "EMOJI_RATING": {
+        const emojiOpts = options.length > 0 ? options : ["😡", "😞", "😐", "🙂", "😍"];
+        return (
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mt: 0.5 }}>
+            {emojiOpts.map((opt) => {
+              const selected = val === opt;
+              return (
+                <Paper
+                  key={opt}
+                  variant="outlined"
+                  onClick={() => setAnswer(q.id, opt)}
+                  sx={{
+                    px: 2,
+                    py: 1,
+                    cursor: "pointer",
+                    borderRadius: 2,
+                    fontSize: "1.5rem",
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? "primary.main" : "divider",
+                    bgcolor: selected ? "primary.50" : "background.paper",
+                    transition: "all 0.15s ease",
+                    "&:hover": { borderColor: "primary.main", transform: "scale(1.06)" },
+                  }}
+                >
+                  {opt}
+                </Paper>
+              );
+            })}
+          </Box>
+        );
+      }
       case "NUMBER":
         return (
           <TextField
@@ -399,7 +444,13 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
               <TextField
                 label="Respondent Name"
                 value={respondentName}
-                onChange={(e) => setRespondentName(e.target.value)}
+                onChange={(e) => {
+                  setRespondentName(e.target.value);
+                  if (fieldErrors.respondentName) setFieldErrors((p) => ({ ...p, respondentName: undefined }));
+                }}
+                error={Boolean(fieldErrors.respondentName)}
+                helperText={fieldErrors.respondentName}
+                slotProps={{ inputLabel: { sx: { "& .MuiFormLabel-asterisk": { color: "error.main" } } } }}
                 required
                 fullWidth
                 size="small"
@@ -407,7 +458,13 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
               <TextField
                 label="Mobile Number"
                 value={mobileNumber}
-                onChange={(e) => setMobileNumber(e.target.value)}
+                onChange={(e) => {
+                  setMobileNumber(e.target.value);
+                  if (fieldErrors.mobileNumber) setFieldErrors((p) => ({ ...p, mobileNumber: undefined }));
+                }}
+                error={Boolean(fieldErrors.mobileNumber)}
+                helperText={fieldErrors.mobileNumber}
+                slotProps={{ inputLabel: { sx: { "& .MuiFormLabel-asterisk": { color: "error.main" } } } }}
                 required
                 fullWidth
                 size="small"
@@ -416,7 +473,13 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                 label="Email Address"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                }}
+                error={Boolean(fieldErrors.email)}
+                helperText={fieldErrors.email}
+                slotProps={{ inputLabel: { sx: { "& .MuiFormLabel-asterisk": { color: "error.main" } } } }}
                 required
                 fullWidth
                 size="small"
@@ -457,9 +520,18 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
                       >
                         <Typography variant="body2" sx={{ fontWeight: 500 }} gutterBottom>
                           {labelPrefix}. {getQuestionLabel(node)}
-                          {node.mandatory && " *"}
+                          {node.mandatory && (
+                            <Box component="span" sx={{ color: "error.main", ml: 0.5 }}>
+                              *
+                            </Box>
+                          )}
                         </Typography>
                         {renderQuestionInput(node)}
+                        {questionErrors[node.id] && (
+                          <Typography variant="caption" color="error" sx={{ mt: 0.5, display: "block" }}>
+                            {questionErrors[node.id]}
+                          </Typography>
+                        )}
                         {subQuestions.map((subQ, sIdx) =>
                           renderQuestionNode(subQ, `${labelPrefix}.${sIdx + 1}`, depth + 1)
                         )}

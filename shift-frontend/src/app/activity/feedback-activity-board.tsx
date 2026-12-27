@@ -241,30 +241,38 @@ export default function FeedbackActivityBoard() {
               </Stack>
               <Divider />
               {(detail.hierarchy || []).map((node, idx) => {
-                const renderNode = (qNode: typeof node, label: string, depth = 0): React.ReactNode => (
-                  <Box
-                    key={qNode.questionId}
-                    sx={{
-                      p: 1.5,
-                      ml: depth * 2,
-                      mt: depth > 0 ? 1 : 0,
-                      bgcolor: depth === 0 ? "action.hover" : "background.paper",
-                      borderRadius: 1,
-                      borderLeft: depth > 0 ? "3px solid" : undefined,
-                      borderColor: depth > 0 ? "primary.main" : undefined,
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {label}. {qNode.question}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 0.5 }}>
-                      {qNode.answerValue || "—"}
-                    </Typography>
-                    {(qNode.subQuestions || []).map((sub, sIdx) =>
-                      renderNode(sub, `${label}.${sIdx + 1}`, depth + 1)
-                    )}
-                  </Box>
-                );
+                const hasAnswer = (qNode: typeof node): boolean =>
+                  Boolean(qNode.answerValue?.trim()) ||
+                  (qNode.subQuestions || []).some((sub) => hasAnswer(sub));
+
+                const renderNode = (qNode: typeof node, label: string, depth = 0): React.ReactNode => {
+                  if (depth > 0 && !hasAnswer(qNode)) return null;
+                  const answeredSubs = (qNode.subQuestions || []).filter((sub) => hasAnswer(sub));
+                  return (
+                    <Box
+                      key={qNode.questionId}
+                      sx={{
+                        p: 1.5,
+                        ml: depth * 2,
+                        mt: depth > 0 ? 1 : 0,
+                        bgcolor: depth === 0 ? "action.hover" : "background.paper",
+                        borderRadius: 1,
+                        borderLeft: depth > 0 ? "3px solid" : undefined,
+                        borderColor: depth > 0 ? "primary.main" : undefined,
+                      }}
+                    >
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {label}. {qNode.question}
+                      </Typography>
+                      <Typography variant="body2" sx={{ mt: 0.5 }}>
+                        {qNode.answerValue || "—"}
+                      </Typography>
+                      {answeredSubs.map((sub, sIdx) =>
+                        renderNode(sub, `${label}.${sIdx + 1}`, depth + 1)
+                      )}
+                    </Box>
+                  );
+                };
                 return renderNode(node, `${idx + 1}`);
               })}
             </Stack>
