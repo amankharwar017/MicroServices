@@ -1,30 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  CircularProgress,
-  Container,
-  Divider,
-  FormControlLabel,
-  FormGroup,
-  MenuItem,
-  Paper,
-  Radio,
-  RadioGroup,
-  Rating,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Checkbox, CircularProgress, Container, Divider, FormControlLabel, FormGroup, MenuItem, Paper, Radio, RadioGroup, Rating, Stack, TextField, Typography,} from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SendIcon from "@mui/icons-material/Send";
-import {
-  getPublicQuestionnaireApi,
-  parseFeedbackError,
-  submitPublicFeedbackApi,
-} from "../feedback-api";
+import { getPublicQuestionnaireApi, parseFeedbackError, submitPublicFeedbackApi,} from "../feedback-api";
 import type { PublicQuestionnaireResponse, Question } from "../../types/feedback";
 
 interface PublicFeedbackFormProps {
@@ -47,9 +25,10 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    getPublicQuestionnaireApi(token)
-      .then((res) => {
+    const fetchQuestionnaire = async () => {
+      setLoading(true);
+      try {
+        const res = await getPublicQuestionnaireApi(token);
         setData(res.data);
         if (res.data.languages?.length) {
           setSelectedLanguage(res.data.languages[0]);
@@ -59,11 +38,14 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
         } else {
           setLanguageChosen(true);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         setError(parseFeedbackError(err, "Invalid or expired feedback link."));
-      })
-      .finally(() => setLoading(false));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchQuestionnaire();
   }, [token]);
 
   const setAnswer = (questionId: number, value: string) => {
@@ -279,7 +261,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
           />
         );
       case "EMOJI_RATING": {
-        const emojiOpts = options.length > 0 ? options : ["😡", "😞", "😐", "🙂", "😍"];
+        const emojiOpts = opts.length > 0 ? opts : ["😡", "😞", "😐", "🙂", "😍"];
         return (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mt: 0.5 }}>
             {emojiOpts.map((opt) => {
@@ -406,6 +388,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
     );
   }
 
+  //group question according to section
   const groupedSections = Object.values(data.questions || {}).reduce<
     Array<{ sectionId: number; sectionName: string; questions: Question[] }>
   >((acc, q) => {
@@ -488,7 +471,8 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
           </Paper>
 
           <Divider />
-
+          
+          //display question on ui
           {groupedSections.map((sec) => (
             <Box key={sec.sectionId} sx={{ mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>

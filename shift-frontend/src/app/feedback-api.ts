@@ -1,21 +1,11 @@
 import axios from "axios";
 import type {
-  FeedbackActivity,
-  FeedbackSubmissionDetail,
-  FeedbackSubmissionRequest,
-  Invitation,
-  InvitationRequest,
-  PublicQuestionnaireResponse,
-  Question,
-  QuestionRequest,
-  Questionnaire,
-  QuestionnaireRequest,
-  Section,
-  SectionRequest,
-} from "../types/feedback";
+  FeedbackActivity, FeedbackSubmissionDetail, FeedbackSubmissionRequest, Invitation, InvitationRequest,
+  PublicQuestionnaireResponse, Question, QuestionRequest, Questionnaire, QuestionnaireRequest, Section,
+  SectionRequest,} from "../types/feedback";
 
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "https://api-gateway-b427.onrender.com",
+  baseURL: "http://localhost:8086",
 });
 
 axiosInstance.interceptors.request.use(
@@ -113,7 +103,7 @@ export const getFeedbackSubmissionDetailApi = (submissionId: number) =>
 
 // Public Feedback Form (no auth required)
 const publicAxios = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "https://api-gateway-b427.onrender.com",
+  baseURL: "http://localhost:8086",
 });
 
 export const getPublicQuestionnaireApi = (token: string) =>
