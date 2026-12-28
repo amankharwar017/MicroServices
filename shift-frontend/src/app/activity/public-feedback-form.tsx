@@ -472,7 +472,7 @@ export default function PublicFeedbackForm({ token }: PublicFeedbackFormProps) {
 
           <Divider />
           
-          //display question on ui
+          
           {groupedSections.map((sec) => (
             <Box key={sec.sectionId} sx={{ mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
